@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTimeWithoutSeconds } from "@/shared/lib/datetime";
 import { Button } from "@/shared/ui/button";
 import {
   Dialog,
@@ -222,7 +223,7 @@ export function ChristmasCardDialog({
         </p>
         <div className="flex shrink-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <time className="min-w-0 text-xs text-[#63322d]" dateTime={selectedCard.created_at}>
-            {new Date(selectedCard.created_at).toLocaleString("ko-KR")}
+            {formatDateTimeWithoutSeconds(selectedCard.created_at)}
           </time>
           <Button
             className={`font-display w-full shrink-0 sm:w-32 ${christmasCardSecondaryButtonClassName}`}

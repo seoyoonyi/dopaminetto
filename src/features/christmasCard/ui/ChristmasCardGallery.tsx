@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { formatShortDate } from "@/shared/lib/datetime";
 import { Button } from "@/shared/ui/button";
 import {
   Carousel,
@@ -228,7 +229,7 @@ export function ChristmasCardGallery({
                           From. {card.nickname}
                         </span>
                         <time className="text-right text-xs" dateTime={card.created_at}>
-                          {new Date(card.created_at).toLocaleString("ko-KR")}
+                          {formatShortDate(card.created_at)}
                         </time>
                       </span>
                       {isOwnedCard ? (

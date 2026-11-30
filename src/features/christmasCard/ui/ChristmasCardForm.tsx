@@ -9,7 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { List, Pencil, Send } from "lucide-react";
+import { CircleAlert, List, Pencil, Send } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -26,6 +26,12 @@ export const christmasCardSecondaryButtonClassName =
   "h-12 cursor-pointer gap-1.5 rounded-lg border border-[#713b20] bg-[#fff8ee] text-[13px] font-bold text-[#713b20] shadow-xs hover:bg-[#f7e7cf] hover:text-[#5a2a14] focus-visible:border-[#713b20] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]";
 
 const LIMIT_FEEDBACK_DURATION_MS = 3000;
+
+// 닉네임 오류·메시지 제한 경고·저장 오류가 같은 레드 톤과 아이콘을 쓴다.
+const alertTextClassName = "flex items-start gap-1 text-xs font-medium text-[#b4232c]";
+const alertIcon = <CircleAlert aria-hidden="true" className="mt-0.5 size-3 shrink-0" />;
+// 최대치 도달은 정상, 실제 초과(한글 조합 중)만 강조한다.
+const overLimitCounterClassName = "bg-[#f8e0dc] text-[#b4232c]";
 
 interface ChristmasCardFormProps {
   nickname: string;
@@ -226,7 +232,7 @@ export function ChristmasCardForm({
             <p
               className={cn(
                 "invisible col-start-1 row-start-1 rounded-full bg-[#fbefdc] px-2.5 py-0.5 font-medium tabular-nums group-focus-within:visible",
-                nickname.length >= CHRISTMAS_CARD_NICKNAME_MAX_LENGTH && "text-[#a14c3c]",
+                nickname.length > CHRISTMAS_CARD_NICKNAME_MAX_LENGTH && overLimitCounterClassName,
               )}
             >
               {Math.min(nickname.length, CHRISTMAS_CARD_NICKNAME_MAX_LENGTH)} /{" "}
@@ -235,14 +241,18 @@ export function ChristmasCardForm({
           </div>
         </div>
         {normalizedNickname.length === 0 ? (
-          <p className="text-xs text-destructive">닉네임을 입력해 주세요.</p>
+          <p className={alertTextClassName}>{alertIcon}닉네임을 입력해 주세요.</p>
         ) : null}
       </div>
       <div className="flex shrink-0 items-center justify-between gap-2 text-xs text-[#63322d]">
         {/* 기본 안내와 경고를 같은 칸에 겹쳐 가장 긴 경고 높이를 확보하므로 전환 시 레이아웃이 밀리지 않는다. */}
         <div className="grid min-w-0 break-keep">
-          <span aria-hidden="true" className="invisible col-start-1 row-start-1">
-            좁은 화면에서도 읽을 수 있도록 최대 {CHRISTMAS_CARD_MESSAGE_MAX_LINES}줄로 제한해요.
+          <span
+            aria-hidden="true"
+            className={cn("invisible col-start-1 row-start-1", alertTextClassName)}
+          >
+            {alertIcon}좁은 화면에서도 읽을 수 있도록 최대 {CHRISTMAS_CARD_MESSAGE_MAX_LINES}줄로
+            제한해요.
           </span>
           <label
             className={cn("col-start-1 row-start-1 text-[#713b20]", limitFeedback && "invisible")}
@@ -250,11 +260,25 @@ export function ChristmasCardForm({
           >
             최대 {CHRISTMAS_CARD_MESSAGE_MAX_LINES}줄까지 작성할 수 있어요.
           </label>
-          <p aria-live="polite" className="col-start-1 row-start-1 text-[#a14c3c]" role="status">
-            {limitFeedbackMessage}
+          <p
+            aria-live="polite"
+            className={cn("col-start-1 row-start-1", alertTextClassName)}
+            role="status"
+          >
+            {limitFeedbackMessage ? (
+              <>
+                {alertIcon}
+                {limitFeedbackMessage}
+              </>
+            ) : null}
           </p>
         </div>
-        <p className="shrink-0 rounded-full bg-[#fbefdc] px-2.5 py-0.5 font-medium tabular-nums">
+        <p
+          className={cn(
+            "shrink-0 rounded-full bg-[#fbefdc] px-2.5 py-0.5 font-medium tabular-nums",
+            messageCount > CHRISTMAS_CARD_MESSAGE_MAX_LENGTH && overLimitCounterClassName,
+          )}
+        >
           {messageCount} / {CHRISTMAS_CARD_MESSAGE_MAX_LENGTH}자
         </p>
       </div>
@@ -262,7 +286,8 @@ export function ChristmasCardForm({
         <p className="shrink-0 text-xs text-muted-foreground">카드 저장 기능은 준비 중이에요.</p>
       ) : null}
       {error ? (
-        <p className="shrink-0 text-xs text-destructive" role="alert">
+        <p className={cn("shrink-0", alertTextClassName)} role="alert">
+          {alertIcon}
           {error}
         </p>
       ) : null}

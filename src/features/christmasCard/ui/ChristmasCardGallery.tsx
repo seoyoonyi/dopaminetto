@@ -18,6 +18,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useChristmasCardsQuery } from "../hooks/useChristmasCardsQuery";
 import { CHRISTMAS_CARD_PAGE_SIZE } from "../model/christmasCard";
 import type { ChristmasCard, ChristmasCardPage } from "../model/christmasCard";
+import { christmasCardSecondaryButtonClassName } from "./ChristmasCardForm";
 import { ChristmasCardGallerySkeleton } from "./ChristmasCardGallerySkeleton";
 
 interface ChristmasCardGalleryProps {
@@ -151,7 +152,12 @@ export function ChristmasCardGallery({
                 <p className="text-sm text-[#63322d]" role="alert">
                   카드를 불러오지 못했어요.
                 </p>
-                <Button onClick={() => void query.refetch()} type="button" variant="outline">
+                <Button
+                  className={`font-display w-32 ${christmasCardSecondaryButtonClassName}`}
+                  onClick={() => void query.refetch()}
+                  type="button"
+                  variant="outline"
+                >
                   다시 시도
                 </Button>
               </div>
@@ -266,11 +272,17 @@ export function ChristmasCardGallery({
         aria-label="카드 목록 페이지"
         className="mt-auto flex items-center justify-center gap-4 pt-4"
       >
-        <CarouselPrevious aria-label="이전 페이지" className="static translate-y-0 rounded-md" />
+        <CarouselPrevious
+          aria-label="이전 페이지"
+          className="static translate-y-0 rounded-lg border-[#713b20] bg-[#fff8ee] text-[#713b20] shadow-xs hover:bg-[#f7e7cf] hover:text-[#5a2a14] focus-visible:border-[#713b20] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
+        />
         <p aria-live="polite" className="text-sm tabular-nums text-[#63322d]">
           {page} / {totalPages}
         </p>
-        <CarouselNext aria-label="다음 페이지" className="static translate-y-0 rounded-md" />
+        <CarouselNext
+          aria-label="다음 페이지"
+          className="static translate-y-0 rounded-lg border-[#713b20] bg-[#fff8ee] text-[#713b20] shadow-xs hover:bg-[#f7e7cf] hover:text-[#5a2a14] focus-visible:border-[#713b20] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
+        />
       </nav>
     </Carousel>
   );

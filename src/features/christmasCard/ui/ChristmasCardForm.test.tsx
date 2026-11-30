@@ -149,9 +149,9 @@ describe("ChristmasCardForm", () => {
     for (const button of [listButton, cardButton]) {
       expect(button?.className).toContain("w-full");
       expect(button?.className).toContain("sm:w-32");
-      expect(button?.className).toContain("px-2");
-      expect(button?.querySelector("span")?.className).toContain("justify-center");
-      expect(button?.querySelector("span")?.className).toContain("sm:justify-evenly");
+      // 선택 팝업 버튼처럼 아이콘과 글자를 버튼 가운데에 붙여 배치한다
+      expect(button?.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+      expect(button?.querySelector("span")).toBeNull();
     }
 
     const placeholder = container!.querySelector<HTMLElement>("[data-card-message-placeholder]");
@@ -805,10 +805,10 @@ describe("ChristmasCardForm", () => {
     const actionButtons = Array.from(container!.querySelectorAll("button"));
     const listButton = actionButtons.find((button) => button.textContent?.includes("목록 보기"));
     const closeButton = actionButtons.find((button) => button.textContent?.includes("닫기"));
-    expect(listButton?.className).toContain("w-24");
-    expect(closeButton?.className).toContain("w-24");
-    expect(listButton?.className).toContain("h-9");
-    expect(closeButton?.className).toContain("h-9");
+    expect(listButton?.className).toContain("w-32");
+    expect(closeButton?.className).toContain("w-32");
+    expect(listButton?.className).toContain("h-12");
+    expect(closeButton?.className).toContain("h-12");
     expect(listButton?.querySelector("svg")?.getAttribute("class")).not.toContain(
       "absolute left-3",
     );

@@ -76,6 +76,46 @@
   }
 }
 
+/* 카드 작성·목록 모달: christmas-card-scrollbar 위에 선택 팝업과 같은 스크롤바 디자인을 덮어쓴다 */
+.christmas-card-scrollbar.christmas-card-ivory-scrollbar,
+.christmas-card-ivory-scrollbar [data-slot="carousel-content"] {
+  scrollbar-color: auto;
+  scrollbar-width: auto;
+}
+
+.christmas-card-ivory-scrollbar::-webkit-scrollbar,
+.christmas-card-ivory-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar {
+  width: 6px;
+}
+
+.christmas-card-ivory-scrollbar::-webkit-scrollbar-track,
+.christmas-card-ivory-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar-track {
+  margin-block: 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: #f5e9d6;
+}
+
+.christmas-card-ivory-scrollbar::-webkit-scrollbar-thumb,
+.christmas-card-ivory-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar-thumb {
+  border: 0;
+  border-radius: 9999px;
+  background: #c8a88b;
+}
+
+.christmas-card-ivory-scrollbar::-webkit-scrollbar-thumb:hover,
+.christmas-card-ivory-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar-thumb:hover {
+  background: #a56b48;
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  .christmas-card-scrollbar.christmas-card-ivory-scrollbar,
+  .christmas-card-ivory-scrollbar [data-slot="carousel-content"] {
+    scrollbar-color: #c8a88b #f5e9d6;
+    scrollbar-width: thin;
+  }
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

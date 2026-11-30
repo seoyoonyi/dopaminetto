@@ -13,8 +13,16 @@ import { List, Send } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
+import Image from "next/image";
+
 import type { ChristmasCard } from "../model/christmasCard";
 import { ChristmasCardFace, measureChristmasCardMessage } from "./ChristmasCardFace";
+
+// 크리스마스 카드 선택 팝업의 주요/보조 버튼과 같은 스타일
+export const christmasCardPrimaryButtonClassName =
+  "h-12 cursor-pointer gap-1.5 rounded-lg border border-transparent bg-[#c62026] text-[13px] font-bold text-white shadow-xs hover:bg-[#a81b20] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]";
+export const christmasCardSecondaryButtonClassName =
+  "h-12 cursor-pointer gap-1.5 rounded-lg border border-[#713b20] bg-[#fff8ee] text-[13px] font-bold text-[#713b20] shadow-xs hover:bg-[#f7e7cf] hover:text-[#5a2a14] focus-visible:border-[#713b20] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]";
 
 interface ChristmasCardFormProps {
   nickname: string;
@@ -93,20 +101,33 @@ export function ChristmasCardForm({
 
   if (isComplete) {
     return (
-      <div className="flex flex-col gap-3 p-3">
-        <p className="text-center text-sm font-semibold" role="status">
-          카드를 남겼어요!
-        </p>
+      <div className="flex flex-col items-center gap-6 px-3 pt-5 pb-3">
+        <div className="flex flex-col items-center gap-4">
+          <Image
+            alt=""
+            className="h-auto w-43"
+            height={1024}
+            sizes="172px"
+            src="/assets/images/christmas-card-complete-dove.webp"
+            width={1536}
+          />
+          <div className="flex flex-col items-center gap-1 text-center" role="status">
+            <p className="font-display text-lg font-bold text-[#5a2a14]">카드를 남겼어요!</p>
+            <p className="text-sm text-balance break-keep text-[#713b20]">
+              따뜻한 마음이 크리스마스트리에 담겼어요.
+            </p>
+          </div>
+        </div>
         <div className="flex justify-between gap-2">
           <Button
-            className="font-display w-24 cursor-pointer bg-[#f1c6bd] text-[#63322d] hover:bg-[#e8b2a8]"
+            className={`font-display w-32 ${christmasCardPrimaryButtonClassName}`}
             onClick={onViewList}
             type="button"
           >
             <List aria-hidden="true" /> 목록 보기
           </Button>
           <Button
-            className="font-display w-24 cursor-pointer"
+            className={`font-display w-32 ${christmasCardSecondaryButtonClassName}`}
             onClick={onClose}
             type="button"
             variant="outline"
@@ -191,25 +212,19 @@ export function ChristmasCardForm({
       ) : null}
       <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:justify-between">
         <Button
-          className="font-display w-full cursor-pointer px-2 sm:w-32"
+          className={`font-display w-full sm:w-32 ${christmasCardSecondaryButtonClassName}`}
           onClick={onBack}
           type="button"
           variant="outline"
         >
-          <span className="flex w-full items-center justify-center gap-2 sm:justify-evenly">
-            <List aria-hidden="true" />
-            <span>목록 보기</span>
-          </span>
+          <List aria-hidden="true" /> 목록 보기
         </Button>
         <Button
-          className="font-display w-full cursor-pointer bg-[#f1c6bd] px-2 text-[#63322d] hover:bg-[#e8b2a8] sm:w-32"
+          className={`font-display w-full sm:w-32 ${christmasCardPrimaryButtonClassName}`}
           disabled={!canSubmit}
           type="submit"
         >
-          <span className="flex w-full items-center justify-center gap-2 sm:justify-evenly">
-            <Send aria-hidden="true" />
-            <span>{isSubmitting ? "보내는 중" : "카드 남기기"}</span>
-          </span>
+          <Send aria-hidden="true" /> {isSubmitting ? "보내는 중" : "카드 남기기"}
         </Button>
       </div>
     </form>

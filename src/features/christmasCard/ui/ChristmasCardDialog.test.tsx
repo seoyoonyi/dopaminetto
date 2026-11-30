@@ -443,9 +443,8 @@ describe("ChristmasGuestbook", () => {
     expect(galleryActions[0]?.className).toContain("font-display");
     expect(galleryActions[0]?.className).toContain("w-full");
     expect(galleryActions[0]?.className).toContain("sm:w-32");
-    expect(galleryActions[0]?.className).toContain("px-2");
-    expect(galleryActions[0]?.querySelector("span")?.className).toContain("justify-center");
-    expect(galleryActions[0]?.querySelector("span")?.className).toContain("sm:justify-evenly");
+    expect(galleryActions[0]?.className).toContain("bg-[#c62026]");
+    expect(galleryActions[0]?.querySelector("span")).toBeNull();
     expect(galleryActions[0]?.querySelector("svg")?.classList.contains("absolute")).toBe(false);
     expect(galleryActions[0]?.parentElement?.className).toContain("justify-center");
     await vi.waitFor(() =>
@@ -487,10 +486,13 @@ describe("ChristmasGuestbook", () => {
     await act(async () => cardButton?.click());
     expect(dialog()?.textContent).toContain("카드 상세 보기");
     expect(dialog()?.querySelector("section")?.className).not.toContain(
-      "h-[min(calc(100dvh-2rem),52.43rem)]",
+      "h-[min(calc(100dvh-2rem),53.56rem)]",
     );
     expect(dialog()?.querySelector("section")?.className).not.toContain("lg:h-[min(");
-    expect(dialog()?.querySelector("section")?.className).toContain("max-w-6xl");
+    expect(dialog()?.querySelector("section")?.className).toContain(
+      "max-w-[min(72rem,calc((100dvh-18rem)*16/9+4rem))]",
+    );
+    expect(dialog()?.querySelector("section")?.className).toContain("border-[#713b20]");
     expect(dialog()?.textContent).toContain("From. 눈사람");
     expect(dialog()?.textContent).toContain("따뜻한 겨울 보내세요!");
     const detailButton = Array.from(dialog()!.querySelectorAll("button")).find((button) =>
@@ -507,10 +509,9 @@ describe("ChristmasGuestbook", () => {
     expect(detailButton?.hasAttribute("autofocus")).toBe(false);
     expect(detailButton?.className).toContain("w-full");
     expect(detailButton?.className).toContain("sm:w-32");
-    expect(detailButton?.className).toContain("px-2");
+    expect(detailButton?.className).toContain("border-[#713b20]");
     expect(detailButton?.parentElement?.className).toContain("flex-col");
-    expect(detailButton?.querySelector("span")?.className).toContain("justify-center");
-    expect(detailButton?.querySelector("span")?.className).toContain("sm:justify-evenly");
+    expect(detailButton?.querySelector("span")).toBeNull();
     expect(detailButton?.querySelector("svg")?.classList.contains("lucide-list")).toBe(true);
     expect(detailButton?.parentElement?.querySelector("time")?.dateTime).toBe(
       "2026-11-10T00:00:00.000Z",
@@ -705,10 +706,14 @@ describe("ChristmasGuestbook", () => {
       "bg-black/50",
     );
     expect(dialog()?.className).toContain("!bg-transparent");
-    expect(dialog()?.querySelector("section")?.className).toContain("max-w-6xl");
+    expect(dialog()?.querySelector("section")?.className).toContain(
+      "max-w-[min(72rem,calc((100dvh-21rem)*16/9+5rem))]",
+    );
     expect(dialog()?.querySelector("section")?.className).toContain("max-h-[calc(100dvh-2rem)]");
     expect(dialog()?.querySelector("section")?.className).toContain("overflow-hidden");
     expect(dialog()?.querySelector("section")?.className).not.toContain("h-full");
+    // 헤더 닫기 버튼의 세로 가운데 정렬을 공통 dialog-close 위치 클래스가 덮어쓰지 않아야 한다
+    expect(dialog()?.className).not.toContain("[&_[data-slot=dialog-close]]:top-1");
     const writingContent = dialog()?.querySelector("[data-card-writing-content]");
     expect(writingContent?.className).toContain("min-h-0");
     expect(writingContent?.className).toContain("flex-1");
@@ -724,9 +729,8 @@ describe("ChristmasGuestbook", () => {
           button.className.includes("font-display") &&
           button.className.includes("w-full") &&
           button.className.includes("sm:w-32") &&
-          button.className.includes("px-2") &&
-          button.querySelector("span")?.className.includes("justify-center") &&
-          button.querySelector("span")?.className.includes("sm:justify-evenly"),
+          button.className.includes("h-12") &&
+          button.querySelector("span") === null,
       ),
     ).toBe(true);
     expect(formButtons[0]?.parentElement?.className).toContain("flex-col");
@@ -862,6 +866,9 @@ describe("ChristmasGuestbook", () => {
     expect(dialog()?.textContent).toContain("목록 보기");
     expect(dialog()?.textContent).toContain("닫기");
     expect(dialog()?.textContent).not.toContain("카드 상세 보기");
+    expect(dialog()?.querySelector('[data-slot="dialog-title"]')?.textContent).toBe(
+      "카드 작성 완료",
+    );
     expect(
       Array.from(dialog()!.querySelectorAll("[data-card-writing-content] button")).every((button) =>
         button.className.includes("font-display"),

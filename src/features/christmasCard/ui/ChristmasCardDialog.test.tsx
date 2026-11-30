@@ -442,7 +442,7 @@ describe("ChristmasGuestbook", () => {
     expect(galleryActions).toHaveLength(1);
     expect(galleryActions[0]?.className).toContain("font-display");
     expect(galleryActions[0]?.className).toContain("w-full");
-    expect(galleryActions[0]?.className).toContain("sm:w-32");
+    expect(galleryActions[0]?.className).toContain("sm:w-36");
     expect(galleryActions[0]?.className).toContain("bg-[#c62026]");
     expect(galleryActions[0]?.querySelector("span")).toBeNull();
     expect(galleryActions[0]?.querySelector("svg")?.classList.contains("absolute")).toBe(false);

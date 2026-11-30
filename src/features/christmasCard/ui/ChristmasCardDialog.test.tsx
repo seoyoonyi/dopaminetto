@@ -460,17 +460,17 @@ describe("ChristmasGuestbook", () => {
     expect(cardButton?.className).toContain("before:bg-[length:512px_512px]");
     expect(cardButton?.className).toContain("before:bg-repeat");
     expect(cardButton?.className).toContain("before:opacity-20");
-    expect(cardButton?.className).toContain("border-[#B5C9D8]");
+    expect(cardButton?.className).toContain("border-[#e6d3b4]");
     expect(cardButton?.className).toContain("bg-transparent");
-    expect(cardButton?.className).toContain("shadow-[0_2px_8px_rgba(65,99,121,0.08)]");
-    expect(cardButton?.className).toContain("hover:bg-[#D9E8F2]");
-    expect(cardButton?.className).toContain("hover:border-[#7FA6BC]");
+    expect(cardButton?.className).toContain("shadow-[0_2px_8px_rgba(113,59,32,0.08)]");
+    expect(cardButton?.className).toContain("hover:bg-[#fbefdc]");
+    expect(cardButton?.className).toContain("hover:border-[#c8a88b]");
     expect(cardButton?.className).toContain(
-      "hover:shadow-[inset_0_0_18px_rgba(255,255,255,0.55),0_4px_18px_rgba(75,126,157,0.22)]",
+      "hover:shadow-[inset_0_0_18px_rgba(255,255,255,0.55),0_4px_18px_rgba(113,59,32,0.16)]",
     );
     expect(cardButton?.className).toContain("focus-visible:outline-2");
     expect(cardButton?.className).toContain("focus-visible:outline-offset-2");
-    expect(cardButton?.className).toContain("focus-visible:outline-[#7FA6BC]");
+    expect(cardButton?.className).toContain("focus-visible:outline-[#dda65a]");
     const cardGrid = dialog()?.querySelector("ul");
     expect(cardGrid?.className).not.toContain("pr-2");
     expect(cardGrid?.className).toContain("pl-1");

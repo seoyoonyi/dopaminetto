@@ -183,18 +183,18 @@ export function ChristmasCardGallery({
                       data-owned-card={isOwnedCard ? "true" : undefined}
                       ref={card.id === selectedCardId ? selectedCardRef : undefined}
                       aria-label={`${card.nickname}님의 카드 보기${isOwnedCard ? ", 내가 작성한 카드" : ""}`}
-                      className="
-                        relative isolate flex h-full min-h-76 w-full cursor-pointer
+                      className={cn(
+                        `relative isolate flex h-full min-h-76 w-full cursor-pointer
                         flex-col gap-4 overflow-visible rounded-xl
-                        border border-[#B5C9D8]
+                        border border-[#e6d3b4]
                         bg-transparent
-                        p-4 text-left text-[#334B5C]
-                        shadow-[0_2px_8px_rgba(65,99,121,0.08)]
+                        p-4 text-left text-[#63322d]
+                        shadow-[0_2px_8px_rgba(113,59,32,0.08)]
                         transition-[background-color,border-color,box-shadow]
                         duration-300 ease-out
-                        hover:bg-[#D9E8F2]
-                        hover:border-[#7FA6BC]
-                        hover:shadow-[inset_0_0_18px_rgba(255,255,255,0.55),0_4px_18px_rgba(75,126,157,0.22)]
+                        hover:bg-[#fbefdc]
+                        hover:border-[#c8a88b]
+                        hover:shadow-[inset_0_0_18px_rgba(255,255,255,0.55),0_4px_18px_rgba(113,59,32,0.16)]
                         active:scale-[0.99]
                         before:pointer-events-none before:absolute before:inset-0
                         before:-z-10 before:rounded-[inherit]
@@ -203,8 +203,10 @@ export function ChristmasCardGallery({
                         before:bg-repeat before:opacity-20
                         focus-visible:outline-2
                         focus-visible:outline-offset-2
-                        focus-visible:outline-[#7FA6BC]
-                      "
+                        focus-visible:outline-[#dda65a]`,
+                        isOwnedCard &&
+                          "border-[#c98b65] bg-[#fff2e4] hover:border-[#a56b48] hover:bg-[#f9e3cc]",
+                      )}
                       onClick={() => onSelect(card)}
                       onFocus={(event) => {
                         if (isOwnedCard && event.currentTarget.matches(":focus-visible")) {
@@ -216,12 +218,12 @@ export function ChristmasCardGallery({
                       }}
                       type="button"
                     >
-                      <span className="relative z-10 flex-1 whitespace-pre-wrap break-words bg-[repeating-linear-gradient(to_bottom,transparent_0_calc(1.625rem-1px),rgb(85_117_139_/_18%)_calc(1.625rem-1px)_1.625rem)]">
+                      <span className="relative z-10 flex-1 whitespace-pre-wrap break-words bg-[repeating-linear-gradient(to_bottom,transparent_0_calc(1.625rem-1px),rgb(113_59_32_/_16%)_calc(1.625rem-1px)_1.625rem)]">
                         <span className="line-clamp-7 text-base leading-[1.625rem] sm:text-sm lg:text-base">
                           {card.content}
                         </span>
                       </span>
-                      <span className="relative z-10 flex flex-col gap-1 text-sm">
+                      <span className="relative z-10 flex flex-col gap-1 text-sm text-[#713b20]">
                         <span className="truncate text-right font-medium">
                           From. {card.nickname}
                         </span>
@@ -242,15 +244,15 @@ export function ChristmasCardGallery({
                             >
                               <Pin
                                 aria-hidden="true"
-                                className="size-5 rotate-[25deg] fill-[#55758B] text-[#55758B] drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]"
+                                className="size-5 rotate-[25deg] fill-[#c62026] text-[#a81b20] drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]"
                                 strokeWidth={1.8}
                               />
                             </span>
                           </TooltipTrigger>
                           <TooltipContent
                             align="end"
-                            arrowClassName="-translate-x-2.5 -translate-y-px fill-[#426B84]"
-                            className="border border-[#B5C9D8] bg-[#426B84] text-[#EAF4FC]"
+                            arrowClassName="-translate-x-2.5 -translate-y-px fill-[#713b20]"
+                            className="border border-[#5a2a14] bg-[#713b20] text-[#fff8ee]"
                             side="top"
                             sideOffset={6}
                           >

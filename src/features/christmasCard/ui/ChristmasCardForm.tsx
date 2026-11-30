@@ -9,7 +9,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { List, Send } from "lucide-react";
+import { List, Pencil, Send } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -197,18 +197,42 @@ export function ChristmasCardForm({
         }}
       />
       <div className="flex shrink-0 flex-col gap-1">
-        <div className="flex items-center gap-1 border-b border-[#c8a88b] px-1 py-1 text-sm text-[#63322d]">
+        {/* 포커스 표시는 ring 대신 편지지 밑줄 색으로 대신하며, 두께가 같아 레이아웃이 밀리지 않는다. */}
+        <div className="group flex items-center gap-1 border-b border-[#c8a88b] px-1 py-1 text-sm text-[#63322d] transition-colors focus-within:border-[#5a2a14]">
           <label className="shrink-0 font-serif italic" htmlFor="christmas-card-nickname">
             From.
           </label>
           <Input
             autoComplete="off"
-            className="h-auto min-w-0 flex-1 border-0 bg-transparent px-1 py-0 text-sm text-[#63322d] shadow-none focus-visible:ring-1 focus-visible:ring-[#a56b48]"
+            className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 py-0 text-sm text-[#63322d] caret-[#713b20] shadow-none selection:bg-[#f3e2c7] selection:text-[#5a2a14] focus-visible:ring-0"
             id="christmas-card-nickname"
             maxLength={CHRISTMAS_CARD_NICKNAME_MAX_LENGTH}
             onChange={(event) => setNickname(event.target.value)}
+            // 한글 조합 중에는 maxLength가 적용되지 않아 13자가 남을 수 있으므로 조합이 끝나면 자른다.
+            onCompositionEnd={(event) =>
+              setNickname(event.currentTarget.value.slice(0, CHRISTMAS_CARD_NICKNAME_MAX_LENGTH))
+            }
             value={nickname}
           />
+          {/* 수정 안내와 글자 수를 같은 칸에 겹쳐 포커스 전환 시 크기가 변하지 않는다. */}
+          <div className="grid shrink-0 items-center justify-items-end text-xs whitespace-nowrap">
+            <label
+              className="col-start-1 row-start-1 flex cursor-pointer items-center gap-1 text-[#a56b48] group-focus-within:invisible hover:text-[#713b20]"
+              htmlFor="christmas-card-nickname"
+            >
+              <Pencil aria-hidden="true" className="size-3" />
+              닉네임 수정
+            </label>
+            <p
+              className={cn(
+                "invisible col-start-1 row-start-1 rounded-full bg-[#fbefdc] px-2.5 py-0.5 font-medium tabular-nums group-focus-within:visible",
+                nickname.length >= CHRISTMAS_CARD_NICKNAME_MAX_LENGTH && "text-[#a14c3c]",
+              )}
+            >
+              {Math.min(nickname.length, CHRISTMAS_CARD_NICKNAME_MAX_LENGTH)} /{" "}
+              {CHRISTMAS_CARD_NICKNAME_MAX_LENGTH}자
+            </p>
+          </div>
         </div>
         {normalizedNickname.length === 0 ? (
           <p className="text-xs text-destructive">닉네임을 입력해 주세요.</p>

@@ -757,6 +757,26 @@ describe("ChristmasCardForm", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("한글 조합으로 닉네임이 12자를 넘어도 카운터는 12자까지만 표시하고 조합이 끝나면 12자로 자른다", async () => {
+    await render({ nickname: "가".repeat(11) });
+
+    const nicknameField = container!.querySelector<HTMLInputElement>("#christmas-card-nickname")!;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setter.call(nicknameField, "가".repeat(13));
+      nicknameField.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(container!.textContent).toContain("12 / 12자");
+    expect(container!.textContent).not.toContain("13 / 12자");
+
+    await act(async () => {
+      nicknameField.dispatchEvent(
+        new CompositionEvent("compositionend", { bubbles: true, data: "가" }),
+      );
+    });
+    expect(nicknameField.value).toBe("가".repeat(12));
+  });
+
   it("작성 콜백이 없으면 메시지를 입력해도 실제 저장처럼 제출할 수 없다", async () => {
     const onSubmit = vi.fn();
     await render({ onSubmit: undefined });

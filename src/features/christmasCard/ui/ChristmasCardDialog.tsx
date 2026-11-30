@@ -334,7 +334,7 @@ export function ChristmasCardDialog({
         }
       >
         {isFullScreen ? (
-          <div className="pointer-events-none flex h-dvh w-full items-center justify-center p-4 sm:p-8">
+          <div className="pointer-events-none flex h-dvh w-full min-w-0 items-center justify-center p-4 sm:p-8">
             <section
               className={`pointer-events-auto flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-2xl border-2 border-[#713b20] bg-[#fff8ee] shadow-lg sm:max-h-[calc(100dvh-4rem)] ${
                 screen === "writing"

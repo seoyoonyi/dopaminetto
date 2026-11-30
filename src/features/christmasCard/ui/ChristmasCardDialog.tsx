@@ -148,7 +148,7 @@ export function ChristmasCardDialog({
             alt=""
             className="h-48 max-h-[25dvh] w-auto"
             height={1402}
-            src="/assets/images/christmas-card-menu-tree.png"
+            src="/assets/images/christmas-card-menu-tree.webp"
             width={1122}
           />
           <Sparkle

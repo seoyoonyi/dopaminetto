@@ -66,7 +66,7 @@ export function useCardMenuPosition({
         maxHeight,
       );
       const preferredLeft = anchor ? anchor.x - width / 2 : (left + right - width) / 2;
-      const preferredTop = anchor ? anchor.y - 64 : (top + bottom - height) / 2;
+      const preferredTop = anchor ? anchor.y - height / 2 : (top + bottom - height) / 2;
       const clampedLeft = Math.min(Math.max(preferredLeft, minLeft), right - gap - width);
       const clampedTop = Math.min(Math.max(preferredTop, minTop), bottom - gap - height);
 

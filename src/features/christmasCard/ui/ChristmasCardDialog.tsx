@@ -262,7 +262,7 @@ export function ChristmasCardDialog({
         )}
         <DialogFooter className="w-full shrink-0 justify-center">
           <Button
-            className={`font-display w-full sm:w-32 ${christmasCardPrimaryButtonClassName}`}
+            className={`font-display w-full sm:w-36 ${christmasCardPrimaryButtonClassName}`}
             onClick={() => setScreen("writing")}
             type="button"
           >

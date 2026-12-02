@@ -21,12 +21,12 @@ import Image from "next/image";
 import { useCardMenuPosition } from "../hooks/useCardMenuPosition";
 import type { ChristmasCard, ChristmasCardPage } from "../model/christmasCard";
 import { ChristmasCardFace } from "./ChristmasCardFace";
+import { ChristmasCardForm } from "./ChristmasCardForm";
+import { ChristmasCardGallery } from "./ChristmasCardGallery";
 import {
-  ChristmasCardForm,
   christmasCardPrimaryButtonClassName,
   christmasCardSecondaryButtonClassName,
-} from "./ChristmasCardForm";
-import { ChristmasCardGallery } from "./ChristmasCardGallery";
+} from "./christmasCardButtonStyles";
 
 interface ChristmasCardDialogProps {
   open: boolean;

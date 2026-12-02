@@ -19,8 +19,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useChristmasCardsQuery } from "../hooks/useChristmasCardsQuery";
 import { CHRISTMAS_CARD_PAGE_SIZE } from "../model/christmasCard";
 import type { ChristmasCard, ChristmasCardPage } from "../model/christmasCard";
-import { christmasCardSecondaryButtonClassName } from "./ChristmasCardForm";
 import { ChristmasCardGallerySkeleton } from "./ChristmasCardGallerySkeleton";
+import { christmasCardSecondaryButtonClassName } from "./christmasCardButtonStyles";
 
 interface ChristmasCardGalleryProps {
   page: number;

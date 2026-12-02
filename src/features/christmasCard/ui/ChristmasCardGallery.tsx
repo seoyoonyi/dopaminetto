@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { formatShortDate } from "@/shared/lib/datetime";
 import { Button } from "@/shared/ui/button";
 import {
   Carousel,
@@ -19,6 +20,7 @@ import { useChristmasCardsQuery } from "../hooks/useChristmasCardsQuery";
 import { CHRISTMAS_CARD_PAGE_SIZE } from "../model/christmasCard";
 import type { ChristmasCard, ChristmasCardPage } from "../model/christmasCard";
 import { ChristmasCardGallerySkeleton } from "./ChristmasCardGallerySkeleton";
+import { christmasCardSecondaryButtonClassName } from "./christmasCardButtonStyles";
 
 interface ChristmasCardGalleryProps {
   page: number;
@@ -151,7 +153,12 @@ export function ChristmasCardGallery({
                 <p className="text-sm text-[#63322d]" role="alert">
                   카드를 불러오지 못했어요.
                 </p>
-                <Button onClick={() => void query.refetch()} type="button" variant="outline">
+                <Button
+                  className={`font-display w-32 ${christmasCardSecondaryButtonClassName}`}
+                  onClick={() => void query.refetch()}
+                  type="button"
+                  variant="outline"
+                >
                   다시 시도
                 </Button>
               </div>
@@ -177,18 +184,18 @@ export function ChristmasCardGallery({
                       data-owned-card={isOwnedCard ? "true" : undefined}
                       ref={card.id === selectedCardId ? selectedCardRef : undefined}
                       aria-label={`${card.nickname}님의 카드 보기${isOwnedCard ? ", 내가 작성한 카드" : ""}`}
-                      className="
-                        relative isolate flex h-full min-h-76 w-full cursor-pointer
+                      className={cn(
+                        `relative isolate flex h-full min-h-76 w-full cursor-pointer
                         flex-col gap-4 overflow-visible rounded-xl
-                        border border-[#B5C9D8]
+                        border border-[#e6d3b4]
                         bg-transparent
-                        p-4 text-left text-[#334B5C]
-                        shadow-[0_2px_8px_rgba(65,99,121,0.08)]
+                        p-4 text-left text-[#63322d]
+                        shadow-[0_2px_8px_rgba(113,59,32,0.08)]
                         transition-[background-color,border-color,box-shadow]
                         duration-300 ease-out
-                        hover:bg-[#D9E8F2]
-                        hover:border-[#7FA6BC]
-                        hover:shadow-[inset_0_0_18px_rgba(255,255,255,0.55),0_4px_18px_rgba(75,126,157,0.22)]
+                        hover:bg-[#fbefdc]
+                        hover:border-[#c8a88b]
+                        hover:shadow-[inset_0_0_18px_rgba(255,255,255,0.55),0_4px_18px_rgba(113,59,32,0.16)]
                         active:scale-[0.99]
                         before:pointer-events-none before:absolute before:inset-0
                         before:-z-10 before:rounded-[inherit]
@@ -197,8 +204,10 @@ export function ChristmasCardGallery({
                         before:bg-repeat before:opacity-20
                         focus-visible:outline-2
                         focus-visible:outline-offset-2
-                        focus-visible:outline-[#7FA6BC]
-                      "
+                        focus-visible:outline-[#dda65a]`,
+                        isOwnedCard &&
+                          "border-[#c98b65] bg-[#fff2e4] hover:border-[#a56b48] hover:bg-[#f9e3cc]",
+                      )}
                       onClick={() => onSelect(card)}
                       onFocus={(event) => {
                         if (isOwnedCard && event.currentTarget.matches(":focus-visible")) {
@@ -210,17 +219,17 @@ export function ChristmasCardGallery({
                       }}
                       type="button"
                     >
-                      <span className="relative z-10 flex-1 whitespace-pre-wrap break-words bg-[repeating-linear-gradient(to_bottom,transparent_0_calc(1.625rem-1px),rgb(85_117_139_/_18%)_calc(1.625rem-1px)_1.625rem)]">
+                      <span className="relative z-10 flex-1 whitespace-pre-wrap break-words bg-[repeating-linear-gradient(to_bottom,transparent_0_calc(1.625rem-1px),rgb(113_59_32_/_16%)_calc(1.625rem-1px)_1.625rem)]">
                         <span className="line-clamp-7 text-base leading-[1.625rem] sm:text-sm lg:text-base">
                           {card.content}
                         </span>
                       </span>
-                      <span className="relative z-10 flex flex-col gap-1 text-sm">
+                      <span className="relative z-10 flex flex-col gap-1 text-sm text-[#713b20]">
                         <span className="truncate text-right font-medium">
                           From. {card.nickname}
                         </span>
                         <time className="text-right text-xs" dateTime={card.created_at}>
-                          {new Date(card.created_at).toLocaleString("ko-KR")}
+                          {formatShortDate(card.created_at)}
                         </time>
                       </span>
                       {isOwnedCard ? (
@@ -236,15 +245,15 @@ export function ChristmasCardGallery({
                             >
                               <Pin
                                 aria-hidden="true"
-                                className="size-5 rotate-[25deg] fill-[#55758B] text-[#55758B] drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]"
+                                className="size-5 rotate-[25deg] fill-[#c62026] text-[#a81b20] drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]"
                                 strokeWidth={1.8}
                               />
                             </span>
                           </TooltipTrigger>
                           <TooltipContent
                             align="end"
-                            arrowClassName="-translate-x-2.5 -translate-y-px fill-[#426B84]"
-                            className="border border-[#B5C9D8] bg-[#426B84] text-[#EAF4FC]"
+                            arrowClassName="-translate-x-2.5 -translate-y-px fill-[#713b20]"
+                            className="border border-[#5a2a14] bg-[#713b20] text-[#fff8ee]"
                             side="top"
                             sideOffset={6}
                           >
@@ -266,11 +275,17 @@ export function ChristmasCardGallery({
         aria-label="카드 목록 페이지"
         className="mt-auto flex items-center justify-center gap-4 pt-4"
       >
-        <CarouselPrevious aria-label="이전 페이지" className="static translate-y-0 rounded-md" />
+        <CarouselPrevious
+          aria-label="이전 페이지"
+          className="static translate-y-0 rounded-lg border-[#713b20] bg-[#fff8ee] text-[#713b20] shadow-xs hover:bg-[#f7e7cf] hover:text-[#5a2a14] focus-visible:border-[#713b20] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
+        />
         <p aria-live="polite" className="text-sm tabular-nums text-[#63322d]">
           {page} / {totalPages}
         </p>
-        <CarouselNext aria-label="다음 페이지" className="static translate-y-0 rounded-md" />
+        <CarouselNext
+          aria-label="다음 페이지"
+          className="static translate-y-0 rounded-lg border-[#713b20] bg-[#fff8ee] text-[#713b20] shadow-xs hover:bg-[#f7e7cf] hover:text-[#5a2a14] focus-visible:border-[#713b20] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
+        />
       </nav>
     </Carousel>
   );

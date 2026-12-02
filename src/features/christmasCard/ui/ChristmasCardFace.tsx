@@ -166,6 +166,7 @@ interface ChristmasCardFaceProps {
   onMessageCountChange?: (count: number, lineCount: number, exceedsLimits: boolean) => void;
   onLimitFeedbackChange?: (reason: "characters" | "lines" | "paste" | null) => void;
   onComposingChange?: (isComposing: boolean) => void;
+  onCompositionDraftChange?: (draft: string | null) => void;
 }
 
 export function ChristmasCardFace({
@@ -177,8 +178,13 @@ export function ChristmasCardFace({
   onMessageCountChange,
   onLimitFeedbackChange,
   onComposingChange,
+  onCompositionDraftChange,
 }: ChristmasCardFaceProps) {
-  const [compositionDraft, setCompositionDraft] = useState<string | null>(null);
+  const [compositionDraft, setCompositionDraftState] = useState<string | null>(null);
+  const setCompositionDraft = (draft: string | null) => {
+    setCompositionDraftState(draft);
+    onCompositionDraftChange?.(draft);
+  };
   const composition = useRef<{ value: string; start: number; end: number } | null>(null);
   const selectionBeforeInput = useRef<{ start: number; end: number } | null>(null);
   const completedComposition = useRef<{
@@ -401,6 +407,14 @@ export function ChristmasCardFace({
                     metrics.lineCount,
                     metrics.exceedsLimits,
                   );
+                  // 저장 버튼이 막히는 순간 이유도 함께 보이도록 조합 종료를 기다리지 않는다.
+                  onLimitFeedbackChange?.(
+                    metrics.exceedsLimits
+                      ? metrics.exceedsLineLimit
+                        ? "lines"
+                        : "characters"
+                      : null,
+                  );
                   return;
                 }
                 // 조합 종료 직후 뒤따르는 input이 거절한 후보를 다시 삽입하지 않게 한다.
@@ -439,7 +453,7 @@ export function ChristmasCardFace({
                 className="pointer-events-none absolute inset-0 z-10 flex items-start justify-center px-1 pt-0 pb-0 text-center text-sm leading-5 text-[#8a8075] sm:px-1.5 sm:pt-3 sm:text-base sm:leading-6 md:text-lg md:leading-7 lg:px-2 lg:pt-4 lg:text-xl lg:leading-8 xl:leading-9 max-[920px]:text-sm max-[920px]:leading-5 max-[501px]:!text-[0.8125rem] [@media(min-width:501px)_and_(max-width:540px)]:!text-[0.84375rem] [@media(min-width:541px)_and_(max-width:711px)]:!text-[0.875rem] [@media(min-width:712px)_and_(max-width:920px)]:!text-[1rem]"
                 data-card-message-placeholder
               >
-                도파민또에 남기고 싶은 이야기를 180자 안에 담아보세요. 🎄
+                도파민또에 남기고 싶은 이야기를 담아보세요. 🎄
               </span>
             ) : null}
           </>

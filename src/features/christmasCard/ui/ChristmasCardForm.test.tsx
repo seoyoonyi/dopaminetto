@@ -16,6 +16,7 @@ afterEach(() => {
   container?.remove();
   root = null;
   container = null;
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.clearAllMocks();
   Object.defineProperty(window, "matchMedia", {
@@ -59,6 +60,10 @@ const form = () => container!.querySelector<HTMLFormElement>("form")!;
 const messageField = () =>
   container!.querySelector<HTMLTextAreaElement>("#christmas-card-message")!;
 const submitButton = () => form().querySelector<HTMLButtonElement>('button[type="submit"]')!;
+// 경고 높이를 잡는 숨은 문구가 있으므로 경고 표시 여부는 상태 영역 내용으로 확인한다.
+const limitFeedback = () => form().querySelector('[role="status"]')?.textContent ?? "";
+const limitGuide = () =>
+  container!.querySelector<HTMLLabelElement>('label[for="christmas-card-message"]')!;
 
 async function setMessage(value: string, inputType = "") {
   await act(async () => {
@@ -138,7 +143,7 @@ describe("ChristmasCardForm", () => {
     await render();
 
     expect(form().querySelector('label[for="christmas-card-message"]')?.textContent).toBe(
-      "메시지 제한: 최대 180자 · 최대 7줄",
+      "최대 7줄까지 작성할 수 있어요.",
     );
     expect(container!.textContent).toContain("0 / 180자");
 
@@ -149,15 +154,13 @@ describe("ChristmasCardForm", () => {
     for (const button of [listButton, cardButton]) {
       expect(button?.className).toContain("w-full");
       expect(button?.className).toContain("sm:w-32");
-      expect(button?.className).toContain("px-2");
-      expect(button?.querySelector("span")?.className).toContain("justify-center");
-      expect(button?.querySelector("span")?.className).toContain("sm:justify-evenly");
+      // 선택 팝업 버튼처럼 아이콘과 글자를 버튼 가운데에 붙여 배치한다
+      expect(button?.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+      expect(button?.querySelector("span")).toBeNull();
     }
 
     const placeholder = container!.querySelector<HTMLElement>("[data-card-message-placeholder]");
-    expect(placeholder?.textContent).toBe(
-      "도파민또에 남기고 싶은 이야기를 180자 안에 담아보세요. 🎄",
-    );
+    expect(placeholder?.textContent).toBe("도파민또에 남기고 싶은 이야기를 담아보세요. 🎄");
     expect(placeholder?.className).toContain("items-start");
     expect(placeholder?.className).toContain("justify-center");
     expect(placeholder?.className).toContain("max-[501px]:!text-[0.8125rem]");
@@ -204,7 +207,7 @@ describe("ChristmasCardForm", () => {
 
     await setMessage(`${sevenLines}\n내용`);
     expect(messageField().value).toBe(sevenLines);
-    expect(container!.textContent).toContain("좁은 화면에서도 읽을 수 있도록 최대 7줄로 제한해요.");
+    expect(limitFeedback()).toBe("좁은 화면에서도 읽을 수 있도록 최대 7줄로 제한해요.");
   });
 
   it("세 줄 문자열은 명시적 줄바꿈도 문자 수에 포함한다", async () => {
@@ -215,13 +218,14 @@ describe("ChristmasCardForm", () => {
     expect(container!.textContent).not.toContain("현재 3 / 7줄");
   });
 
-  it("7행에 한 글자씩 입력하면 원문 문자 수만 표시하고 행 제한을 안내한다", async () => {
+  it("7행을 채워도 초과 입력을 시도하기 전에는 경고 없이 기본 안내를 유지한다", async () => {
     await render();
     await setMessage(Array(7).fill("ㅎ").join("\n"));
 
     expect(container!.textContent).toContain("13 / 180자");
     expect(container!.textContent).not.toContain("현재 7 / 7줄");
-    expect(container!.textContent).toContain("좁은 화면에서도 읽을 수 있도록 최대 7줄로 제한해요.");
+    expect(limitFeedback()).toBe("");
+    expect(limitGuide().className).not.toContain("invisible");
   });
 
   it("넓은 화면에서는 현재 줄 수를 표시하면서 좁은 화면 기준 제한은 유지한다", async () => {
@@ -240,9 +244,7 @@ describe("ChristmasCardForm", () => {
     expect(messageField().value).toBe(candidate);
     expect(container!.textContent).toContain("150 / 180자");
     expect(container!.textContent).not.toContain("현재 4 / 7줄");
-    expect(container!.textContent).not.toContain(
-      "좁은 화면에서도 읽을 수 있도록 최대 7줄로 제한해요.",
-    );
+    expect(limitFeedback()).toBe("");
   });
 
   it("실제 줄바꿈을 포함한 180자는 허용하고 181자는 거절한다", async () => {
@@ -307,9 +309,7 @@ describe("ChristmasCardForm", () => {
       expect(field.selectionEnd).toBe(original.length);
       expect(container!.textContent).toContain("114 / 180자");
       expect(container!.textContent).not.toContain("/ 7줄");
-      expect(container!.textContent).toContain(
-        "좁은 화면에서도 읽을 수 있도록 최대 7줄로 제한해요.",
-      );
+      expect(limitFeedback()).toBe("좁은 화면에서도 읽을 수 있도록 최대 7줄로 제한해요.");
     },
   );
 
@@ -426,7 +426,8 @@ describe("ChristmasCardForm", () => {
 
     expect(messageField().value).toBe(`${prefix}ㄱ`);
     expect(container!.textContent).toContain("180 / 180");
-    expect(submitButton().disabled).toBe(true);
+    // 조합 중이어도 보이는 입력값이 유효하면 버튼을 활성화한다.
+    expect(submitButton().disabled).toBe(false);
 
     await setMessage(`${prefix}가`);
     await compose("compositionend", "가");
@@ -446,7 +447,7 @@ describe("ChristmasCardForm", () => {
     expect(messageField().value).toBe(original);
     expect(messageField().selectionStart).toBe(179);
     expect(container!.textContent).toContain("180 / 180");
-    expect(container!.textContent).toContain("최대 180자까지 작성할 수 있어요.");
+    expect(limitFeedback()).toBe("최대 180자까지 작성할 수 있어요.");
     await setMessage(`${"가".repeat(179)}한끝`);
     expect(messageField().value).toBe(original);
     expect(messageField().selectionStart).toBe(179);
@@ -630,14 +631,10 @@ describe("ChristmasCardForm", () => {
     expect(messageField().maxLength).toBe(-1);
     expect(container!.textContent).toContain("0 / 180");
     expect(container!.querySelector('label[for="christmas-card-message"]')?.textContent).toBe(
-      "메시지 제한: 최대 180자 · 최대 7줄",
+      "최대 7줄까지 작성할 수 있어요.",
     );
-    expect(
-      container!.querySelector('label[for="christmas-card-message"]')?.parentElement?.className,
-    ).toContain("justify-between");
-    expect(
-      container!.querySelector('label[for="christmas-card-message"]')?.parentElement?.className,
-    ).toContain("text-[#63322d]");
+    expect(limitGuide().closest(".justify-between")?.className).toContain("justify-between");
+    expect(limitGuide().closest(".justify-between")?.className).toContain("text-[#63322d]");
     expect(container!.querySelectorAll('[data-card-template="true"]')).toHaveLength(1);
     expect(container!.querySelector('[data-card-template="true"]')?.className).toContain(
       "aspect-video",
@@ -760,6 +757,26 @@ describe("ChristmasCardForm", () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it("한글 조합으로 닉네임이 12자를 넘어도 카운터는 12자까지만 표시하고 조합이 끝나면 12자로 자른다", async () => {
+    await render({ nickname: "가".repeat(11) });
+
+    const nicknameField = container!.querySelector<HTMLInputElement>("#christmas-card-nickname")!;
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      setter.call(nicknameField, "가".repeat(13));
+      nicknameField.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(container!.textContent).toContain("12 / 12자");
+    expect(container!.textContent).not.toContain("13 / 12자");
+
+    await act(async () => {
+      nicknameField.dispatchEvent(
+        new CompositionEvent("compositionend", { bubbles: true, data: "가" }),
+      );
+    });
+    expect(nicknameField.value).toBe("가".repeat(12));
+  });
+
   it("작성 콜백이 없으면 메시지를 입력해도 실제 저장처럼 제출할 수 없다", async () => {
     const onSubmit = vi.fn();
     await render({ onSubmit: undefined });
@@ -805,10 +822,10 @@ describe("ChristmasCardForm", () => {
     const actionButtons = Array.from(container!.querySelectorAll("button"));
     const listButton = actionButtons.find((button) => button.textContent?.includes("목록 보기"));
     const closeButton = actionButtons.find((button) => button.textContent?.includes("닫기"));
-    expect(listButton?.className).toContain("w-24");
-    expect(closeButton?.className).toContain("w-24");
-    expect(listButton?.className).toContain("h-9");
-    expect(closeButton?.className).toContain("h-9");
+    expect(listButton?.className).toContain("w-32");
+    expect(closeButton?.className).toContain("w-32");
+    expect(listButton?.className).toContain("h-12");
+    expect(closeButton?.className).toContain("h-12");
     expect(listButton?.querySelector("svg")?.getAttribute("class")).not.toContain(
       "absolute left-3",
     );
@@ -867,5 +884,177 @@ describe("ChristmasCardForm", () => {
     );
     await act(async () => closeButton?.click());
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  describe("한글 조합 중 저장", () => {
+    it("조합 중인 마지막 글자까지 유효하면 포커스를 해제하지 않아도 한 번에 저장한다", async () => {
+      // 저장 중 상태를 유지해 뒤따르는 조합 이벤트와 중복 제출을 확인한다.
+      const onSubmit = vi.fn(() => new Promise<void>(() => {}));
+      await render({ onSubmit });
+      await setMessage("메리 크리스마");
+      await act(async () => messageField().focus());
+      await compose("compositionstart");
+      await setMessage("메리 크리스마스");
+      expect(submitButton().disabled).toBe(false);
+
+      // 버튼 클릭보다 blur가 늦는 브라우저처럼 조합이 끝나지 않은 채 제출한다.
+      await submit();
+      await submit();
+      // 브라우저가 blur 뒤에 보내는 compositionend와 input이 글자를 중복시키지 않아야 한다.
+      await compose("compositionend", "스");
+      await setMessage("메리 크리스마스");
+
+      expect(messageField().value).toBe("메리 크리스마스");
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith("눈사람", "메리 크리스마스");
+    });
+
+    it("버튼을 누르며 먼저 blur된 경우에도 마지막 글자를 포함해 한 번만 저장한다", async () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      await render({ onSubmit });
+      await act(async () => messageField().focus());
+      await compose("compositionstart");
+      await setMessage("안녕");
+      await act(async () => messageField().blur());
+      await compose("compositionend", "녕");
+      expect(messageField().value).toBe("안녕");
+      await submit();
+
+      expect(onSubmit).toHaveBeenCalledExactlyOnceWith("눈사람", "안녕");
+    });
+
+    it("조합 중 보이는 값이 제한을 넘으면 버튼을 비활성화하고 저장하지 않는다", async () => {
+      const onSubmit = vi.fn().mockResolvedValue(undefined);
+      await render({ onSubmit });
+      await setMessage("가".repeat(180));
+      await act(async () => messageField().focus());
+      await compose("compositionstart");
+      await setMessage(`${"가".repeat(180)}ㅎ`);
+      expect(submitButton().disabled).toBe(true);
+
+      await submit();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("닉네임 한글 조합을 확정하는 Enter는 제출로 이어지지 않는다", async () => {
+      await render({ onSubmit: vi.fn() });
+      const nicknameField = container!.querySelector<HTMLInputElement>("#christmas-card-nickname")!;
+      const composingEnter = new KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        isComposing: true,
+        key: "Enter",
+      });
+      const plainEnter = new KeyboardEvent("keydown", {
+        bubbles: true,
+        cancelable: true,
+        key: "Enter",
+      });
+      await act(async () => {
+        nicknameField.dispatchEvent(composingEnter);
+        nicknameField.dispatchEvent(plainEnter);
+      });
+
+      expect(composingEnter.defaultPrevented).toBe(true);
+      expect(plainEnter.defaultPrevented).toBe(false);
+    });
+  });
+
+  describe("입력 제한 경고", () => {
+    const sevenLines = Array(7).fill("내용").join("\n");
+    const attemptEighthLine = () => setMessage(`${sevenLines}\n내용`);
+
+    const linesWarning = "좁은 화면에서도 읽을 수 있도록 최대 7줄로 제한해요.";
+    const charactersWarning = "최대 180자까지 작성할 수 있어요.";
+
+    it("초과 상태가 이어지면 시간이 지나도 경고를 유지하고 제한도 유지한다", async () => {
+      vi.useFakeTimers();
+      await render();
+      await setMessage(sevenLines);
+      await attemptEighthLine();
+      expect(limitFeedback()).toBe(linesWarning);
+      expect(limitGuide().className).toContain("invisible");
+
+      await act(async () => vi.advanceTimersByTime(10_000));
+      expect(limitFeedback()).toBe(linesWarning);
+
+      await attemptEighthLine();
+      expect(messageField().value).toBe(sevenLines);
+      expect(limitFeedback()).toBe(linesWarning);
+    });
+
+    it("유효한 내용으로 수정하면 경고를 즉시 지운다", async () => {
+      await render();
+      await setMessage(sevenLines);
+      await attemptEighthLine();
+      expect(limitFeedback()).not.toBe("");
+
+      await setMessage(Array(6).fill("내용").join("\n"));
+      expect(limitFeedback()).toBe("");
+      expect(limitGuide().className).not.toContain("invisible");
+    });
+
+    it("한글 조합 중 180자를 넘으면 조합이 끝나기 전에 경고를 표시하고 버튼을 비활성화한다", async () => {
+      await render({ onSubmit: vi.fn() });
+      await setMessage("가".repeat(180));
+      await compose("compositionstart");
+      expect(limitFeedback()).toBe("");
+
+      await setMessage(`${"가".repeat(180)}ㅎ`);
+      expect(limitFeedback()).toBe(charactersWarning);
+      expect(submitButton().disabled).toBe(true);
+    });
+
+    it("한글 조합 중 8번째 줄이 생기면 조합이 끝나기 전에 줄 수 경고를 표시한다", async () => {
+      await render({ onSubmit: vi.fn() });
+      await setMessage(sevenLines);
+      await compose("compositionstart");
+      await setMessage(`${sevenLines}\nㅎ`);
+
+      expect(limitFeedback()).toBe(linesWarning);
+      expect(submitButton().disabled).toBe(true);
+    });
+
+    it("조합 초과 입력이 차단돼도 경고를 유지하고, 반복 시도와 시간 경과에도 사라지지 않다가 삭제하면 지운다", async () => {
+      vi.useFakeTimers();
+      await render({ onSubmit: vi.fn() });
+      const original = "가".repeat(180);
+      await setMessage(original);
+
+      for (const syllable of ["한", "글"]) {
+        await compose("compositionstart");
+        await setMessage(`${original}${syllable}`);
+        expect(limitFeedback()).toBe(charactersWarning);
+        await compose("compositionend", syllable);
+        expect(messageField().value).toBe(original);
+        expect(limitFeedback()).toBe(charactersWarning);
+        // 조합 종료 뒤 브라우저가 거절된 후보를 다시 보내도 경고를 유지한다.
+        await setMessage(`${original}${syllable}`);
+        expect(messageField().value).toBe(original);
+        expect(limitFeedback()).toBe(charactersWarning);
+      }
+      // 차단 뒤 남은 180자는 유효하므로 저장할 수 있다.
+      expect(submitButton().disabled).toBe(false);
+
+      await act(async () => vi.advanceTimersByTime(10_000));
+      expect(limitFeedback()).toBe(charactersWarning);
+
+      await setMessage(original.slice(0, -1), "deleteContentBackward");
+      expect(limitFeedback()).toBe("");
+      expect(limitGuide().className).not.toContain("invisible");
+      expect(submitButton().disabled).toBe(false);
+    });
+
+    it("조합 중 초과했다가 조합 글자를 지워 정상 범위로 돌아오면 경고를 지우고 버튼을 활성화한다", async () => {
+      await render({ onSubmit: vi.fn() });
+      const original = "가".repeat(180);
+      await setMessage(original);
+      await compose("compositionstart");
+      await setMessage(`${original}ㅎ`);
+      expect(limitFeedback()).toBe(charactersWarning);
+
+      await setMessage(original);
+      expect(limitFeedback()).toBe("");
+      expect(submitButton().disabled).toBe(false);
+    });
   });
 });

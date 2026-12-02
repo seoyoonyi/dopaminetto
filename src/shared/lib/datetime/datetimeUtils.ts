@@ -11,6 +11,20 @@ const dateFormatter = new Intl.DateTimeFormat("ko-KR", {
   weekday: "long",
 });
 
+const shortDateFormatter = new Intl.DateTimeFormat("ko-KR", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+});
+
+const dateTimeWithoutSecondsFormatter = new Intl.DateTimeFormat("ko-KR", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+
 export const toDate = (created_at: string): Date => {
   return new Date(created_at);
 };
@@ -31,6 +45,16 @@ export const formatTime = (created_at: string): string => {
 
 export const formatDate = (created_at: string): string => {
   return dateFormatter.format(toDate(created_at));
+};
+
+/** 예: 2026년 11월 30일 */
+export const formatShortDate = (created_at: string): string => {
+  return shortDateFormatter.format(toDate(created_at));
+};
+
+/** 예: 2026년 11월 30일 오후 7:21 */
+export const formatDateTimeWithoutSeconds = (created_at: string): string => {
+  return dateTimeWithoutSecondsFormatter.format(toDate(created_at));
 };
 
 export const formatJoinedTime = (joinedAt?: string): string => {

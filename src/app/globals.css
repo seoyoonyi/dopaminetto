@@ -3,6 +3,7 @@
 
 @tailwind base;
 
+/* 크리스마스 카드 작성·목록·상세 모달의 스크롤 컨테이너 */
 .christmas-card-scrollbar {
   min-height: 0;
 }
@@ -10,8 +11,6 @@
 .christmas-card-scrollbar,
 .christmas-card-scrollbar [data-slot="carousel-content"] {
   scroll-behavior: smooth;
-  scrollbar-color: #b8ccda transparent;
-  scrollbar-width: thin;
 }
 
 .christmas-card-scrollbar [data-slot="carousel-content"] {
@@ -20,32 +19,52 @@
   overflow-y: auto;
 }
 
+/* 크리스마스 카드 공통 스크롤바 디자인: 모달(christmas-card-scrollbar)과 선택 팝업(christmas-card-menu-scrollbar) */
 .christmas-card-scrollbar::-webkit-scrollbar,
-.christmas-card-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar {
-  width: 16px;
+.christmas-card-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar,
+.christmas-card-menu-scrollbar::-webkit-scrollbar {
+  width: 6px;
 }
 
 .christmas-card-scrollbar::-webkit-scrollbar-track,
-.christmas-card-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar-track {
-  border-left: 12px solid transparent;
+.christmas-card-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar-track,
+.christmas-card-menu-scrollbar::-webkit-scrollbar-track {
   border-radius: 9999px;
-  background: #d9e8f2;
-  background-clip: padding-box;
+  background: #f5e9d6;
+}
+
+/* 스크롤바 track 여백: 둥근 모서리에 닿는 쪽만 띄운다 (카드 목록은 위아래 모두 닿지 않아 여백 없음) */
+/* 작성·상세 모달: 위는 헤더 경계선, 아래는 모달의 둥근 모서리 */
+.christmas-card-scrollbar::-webkit-scrollbar-track {
+  margin-block-end: 12px;
+}
+
+/* 선택 팝업: 위아래 모두 둥근 모서리이고 위에 닫기 버튼이 있음 */
+.christmas-card-menu-scrollbar::-webkit-scrollbar-track {
+  margin-block: 12px;
 }
 
 .christmas-card-scrollbar::-webkit-scrollbar-thumb,
-.christmas-card-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-left-width: 10px;
+.christmas-card-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar-thumb,
+.christmas-card-menu-scrollbar::-webkit-scrollbar-thumb {
   border-radius: 9999px;
-  background: #b8ccda;
-  background-clip: content-box;
+  background: #c8a88b;
 }
 
 .christmas-card-scrollbar::-webkit-scrollbar-thumb:hover,
-.christmas-card-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar-thumb:hover {
-  background: #7fa6bc;
-  background-clip: content-box;
+.christmas-card-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar-thumb:hover,
+.christmas-card-menu-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #a56b48;
+}
+
+/* Chrome은 scrollbar-color가 있으면 ::-webkit-scrollbar를 무시하므로 미지원 브라우저(Firefox)에만 적용한다 */
+@supports not selector(::-webkit-scrollbar) {
+  .christmas-card-scrollbar,
+  .christmas-card-scrollbar [data-slot="carousel-content"],
+  .christmas-card-menu-scrollbar {
+    scrollbar-color: #c8a88b #f5e9d6;
+    scrollbar-width: thin;
+  }
 }
 
 @custom-variant dark (&:is(.dark *));

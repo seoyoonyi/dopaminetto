@@ -6,15 +6,28 @@ import {
   CHRISTMAS_CARD_NICKNAME_MAX_LENGTH,
   validateChristmasCardMessage,
 } from "@/features/christmasCard/model/christmasCardMessage";
+import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
-import { List, Send } from "lucide-react";
+import { CircleAlert, List, Pencil, Send } from "lucide-react";
 
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
+import Image from "next/image";
+
 import type { ChristmasCard } from "../model/christmasCard";
 import { ChristmasCardFace, measureChristmasCardMessage } from "./ChristmasCardFace";
+import {
+  christmasCardPrimaryButtonClassName,
+  christmasCardSecondaryButtonClassName,
+} from "./christmasCardButtonStyles";
+
+// 닉네임 오류·메시지 제한 경고·저장 오류가 같은 레드 톤과 아이콘을 쓴다.
+const alertTextClassName = "flex items-start gap-1 text-xs font-medium text-[#b4232c]";
+const alertIcon = <CircleAlert aria-hidden="true" className="mt-0.5 size-3 shrink-0" />;
+// 최대치 도달은 정상, 실제 초과(한글 조합 중)만 강조한다.
+const overLimitCounterClassName = "bg-[#f8e0dc] text-[#b4232c]";
 
 interface ChristmasCardFormProps {
   nickname: string;
@@ -36,10 +49,10 @@ export function ChristmasCardForm({
   const [nickname, setNickname] = useState(initialNickname);
   const [message, setMessage] = useState("");
   const [messageCount, setMessageCount] = useState(0);
-  const [messageLineCount, setMessageLineCount] = useState(1);
   const [messageExceedsLimits, setMessageExceedsLimits] = useState(false);
+  // 경고는 유효한 입력으로 돌아올 때까지 유지한다.
   const [limitFeedback, setLimitFeedback] = useState<"characters" | "lines" | "paste" | null>(null);
-  const [isComposing, setIsComposing] = useState(false);
+  const [compositionDraft, setCompositionDraft] = useState<string | null>(null);
   const composing = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -53,25 +66,39 @@ export function ChristmasCardForm({
     };
   }, []);
   const normalizedNickname = nickname.trim();
-  const { normalizedMessage, isValid } = validateChristmasCardMessage(message);
+  // 조합 중인 마지막 글자까지 포함한 입력값으로 버튼 활성화를 판단한다.
+  const { isValid } = validateChristmasCardMessage(compositionDraft ?? message);
   const canSubmit =
     Boolean(onSubmit) &&
     normalizedNickname.length > 0 &&
     normalizedNickname.length <= CHRISTMAS_CARD_NICKNAME_MAX_LENGTH &&
     isValid &&
     !messageExceedsLimits &&
-    !isComposing &&
     !isSubmitting;
+  const limitFeedbackMessage =
+    limitFeedback === "paste"
+      ? "제한에 맞춰 일부 내용만 붙여넣었어요."
+      : limitFeedback === "characters"
+        ? `최대 ${CHRISTMAS_CARD_MESSAGE_MAX_LENGTH}자까지 작성할 수 있어요.`
+        : limitFeedback === "lines"
+          ? `좁은 화면에서도 읽을 수 있도록 최대 ${CHRISTMAS_CARD_MESSAGE_MAX_LINES}줄로 제한해요.`
+          : "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (composing.current || !canSubmit || !onSubmit || submitLock.current) return;
+    if (!canSubmit || !onSubmit || submitLock.current) return;
 
     const field = event.currentTarget.elements.namedItem("christmas-card-message");
-    if (
-      field instanceof HTMLTextAreaElement &&
-      measureChristmasCardMessage(field, message).exceedsLimits
-    ) {
+    if (!(field instanceof HTMLTextAreaElement)) return;
+    // 클릭이 입력창 blur보다 먼저 도착해도 blur로 조합을 확정한 뒤 확정값만 저장한다.
+    if (composing.current) field.blur();
+    if (composing.current) return;
+
+    const { normalizedMessage, isValid: isFinalMessageValid } = validateChristmasCardMessage(
+      field.value,
+    );
+    if (!isFinalMessageValid) return;
+    if (measureChristmasCardMessage(field, field.value).exceedsLimits) {
       setError("카드 안에 들어가도록 메시지를 줄여 주세요.");
       return;
     }
@@ -93,20 +120,33 @@ export function ChristmasCardForm({
 
   if (isComplete) {
     return (
-      <div className="flex flex-col gap-3 p-3">
-        <p className="text-center text-sm font-semibold" role="status">
-          카드를 남겼어요!
-        </p>
+      <div className="flex flex-col items-center gap-6 px-3 pt-5 pb-3">
+        <div className="flex flex-col items-center gap-4">
+          <Image
+            alt=""
+            className="h-auto w-43"
+            height={1024}
+            sizes="172px"
+            src="/assets/images/christmas-card-complete-dove.webp"
+            width={1536}
+          />
+          <div className="flex flex-col items-center gap-1 text-center" role="status">
+            <p className="font-display text-lg font-bold text-[#5a2a14]">카드를 남겼어요!</p>
+            <p className="text-sm text-balance break-keep text-[#713b20]">
+              따뜻한 마음이 크리스마스트리에 담겼어요.
+            </p>
+          </div>
+        </div>
         <div className="flex justify-between gap-2">
           <Button
-            className="font-display w-24 cursor-pointer bg-[#f1c6bd] text-[#63322d] hover:bg-[#e8b2a8]"
+            className={`font-display w-32 ${christmasCardPrimaryButtonClassName}`}
             onClick={onViewList}
             type="button"
           >
             <List aria-hidden="true" /> 목록 보기
           </Button>
           <Button
-            className="font-display w-24 cursor-pointer"
+            className={`font-display w-32 ${christmasCardSecondaryButtonClassName}`}
             onClick={onClose}
             type="button"
             variant="outline"
@@ -119,97 +159,142 @@ export function ChristmasCardForm({
   }
 
   return (
-    <form className="flex w-full flex-col gap-3 p-3" onSubmit={handleSubmit}>
+    <form
+      className="flex w-full flex-col gap-3 p-3"
+      onKeyDown={(event) => {
+        // 닉네임 한글 조합을 확정하는 Enter가 암시적 제출로 이어지지 않게 한다.
+        if (
+          event.key === "Enter" &&
+          event.target instanceof HTMLInputElement &&
+          (event.nativeEvent.isComposing || event.keyCode === 229)
+        ) {
+          event.preventDefault();
+        }
+      }}
+      onSubmit={handleSubmit}
+    >
       <ChristmasCardFace
         editable
         inputId="christmas-card-message"
         message={message}
-        onMessageCountChange={(count, lineCount, exceedsLimits) => {
+        onMessageCountChange={(count, _lineCount, exceedsLimits) => {
           setMessageCount(count);
-          setMessageLineCount(lineCount);
           setMessageExceedsLimits(exceedsLimits);
         }}
         onLimitFeedbackChange={setLimitFeedback}
         onComposingChange={(value) => {
           composing.current = value;
-          setIsComposing(value);
         }}
+        onCompositionDraftChange={setCompositionDraft}
         onMessageChange={(value) => {
           setMessage(value);
           setLimitFeedback(null);
         }}
       />
       <div className="flex shrink-0 flex-col gap-1">
-        <div className="flex items-center gap-1 border-b border-[#c8a88b] px-1 py-1 text-sm text-[#63322d]">
+        {/* 포커스 표시는 ring 대신 편지지 밑줄 색으로 대신하며, 두께가 같아 레이아웃이 밀리지 않는다. */}
+        <div className="group flex items-center gap-1 border-b border-[#c8a88b] px-1 py-1 text-sm text-[#63322d] transition-colors focus-within:border-[#5a2a14]">
           <label className="shrink-0 font-serif italic" htmlFor="christmas-card-nickname">
             From.
           </label>
           <Input
             autoComplete="off"
-            className="h-auto min-w-0 flex-1 border-0 bg-transparent px-1 py-0 text-sm text-[#63322d] shadow-none focus-visible:ring-1 focus-visible:ring-[#a56b48]"
+            className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 py-0 text-sm text-[#63322d] caret-[#713b20] shadow-none selection:bg-[#f3e2c7] selection:text-[#5a2a14] focus-visible:ring-0"
             id="christmas-card-nickname"
             maxLength={CHRISTMAS_CARD_NICKNAME_MAX_LENGTH}
             onChange={(event) => setNickname(event.target.value)}
+            // 한글 조합 중에는 maxLength가 적용되지 않아 13자가 남을 수 있으므로 조합이 끝나면 자른다.
+            onCompositionEnd={(event) =>
+              setNickname(event.currentTarget.value.slice(0, CHRISTMAS_CARD_NICKNAME_MAX_LENGTH))
+            }
             value={nickname}
           />
+          {/* 수정 안내와 글자 수를 같은 칸에 겹쳐 포커스 전환 시 크기가 변하지 않는다. */}
+          <div className="grid shrink-0 items-center justify-items-end text-xs whitespace-nowrap">
+            <label
+              className="col-start-1 row-start-1 flex cursor-pointer items-center gap-1 text-[#a56b48] group-focus-within:invisible hover:text-[#713b20]"
+              htmlFor="christmas-card-nickname"
+            >
+              <Pencil aria-hidden="true" className="size-3" />
+              닉네임 수정
+            </label>
+            <p
+              className={cn(
+                "invisible col-start-1 row-start-1 rounded-full bg-[#fbefdc] px-2.5 py-0.5 font-medium tabular-nums group-focus-within:visible",
+                nickname.length > CHRISTMAS_CARD_NICKNAME_MAX_LENGTH && overLimitCounterClassName,
+              )}
+            >
+              {Math.min(nickname.length, CHRISTMAS_CARD_NICKNAME_MAX_LENGTH)} /{" "}
+              {CHRISTMAS_CARD_NICKNAME_MAX_LENGTH}자
+            </p>
+          </div>
         </div>
         {normalizedNickname.length === 0 ? (
-          <p className="text-xs text-destructive">닉네임을 입력해 주세요.</p>
+          <p className={alertTextClassName}>{alertIcon}닉네임을 입력해 주세요.</p>
         ) : null}
       </div>
       <div className="flex shrink-0 items-center justify-between gap-2 text-xs text-[#63322d]">
-        <label className="font-medium" htmlFor="christmas-card-message">
-          메시지 제한: 최대 {CHRISTMAS_CARD_MESSAGE_MAX_LENGTH}자 · 최대{" "}
-          {CHRISTMAS_CARD_MESSAGE_MAX_LINES}줄
-        </label>
-        <p className="shrink-0 tabular-nums">
+        {/* 기본 안내와 경고를 같은 칸에 겹쳐 가장 긴 경고 높이를 확보하므로 전환 시 레이아웃이 밀리지 않는다. */}
+        <div className="grid min-w-0 break-keep">
+          <span
+            aria-hidden="true"
+            className={cn("invisible col-start-1 row-start-1", alertTextClassName)}
+          >
+            {alertIcon}좁은 화면에서도 읽을 수 있도록 최대 {CHRISTMAS_CARD_MESSAGE_MAX_LINES}줄로
+            제한해요.
+          </span>
+          <label
+            className={cn("col-start-1 row-start-1 text-[#713b20]", limitFeedback && "invisible")}
+            htmlFor="christmas-card-message"
+          >
+            최대 {CHRISTMAS_CARD_MESSAGE_MAX_LINES}줄까지 작성할 수 있어요.
+          </label>
+          <p
+            aria-live="polite"
+            className={cn("col-start-1 row-start-1", alertTextClassName)}
+            role="status"
+          >
+            {limitFeedbackMessage ? (
+              <>
+                {alertIcon}
+                {limitFeedbackMessage}
+              </>
+            ) : null}
+          </p>
+        </div>
+        <p
+          className={cn(
+            "shrink-0 rounded-full bg-[#fbefdc] px-2.5 py-0.5 font-medium tabular-nums",
+            messageCount > CHRISTMAS_CARD_MESSAGE_MAX_LENGTH && overLimitCounterClassName,
+          )}
+        >
           {messageCount} / {CHRISTMAS_CARD_MESSAGE_MAX_LENGTH}자
         </p>
       </div>
-      <p
-        aria-live="polite"
-        className={`-mt-2 min-h-4 text-xs text-[#a14c3c] transition-opacity duration-200 ${limitFeedback || messageLineCount >= CHRISTMAS_CARD_MESSAGE_MAX_LINES ? "opacity-100" : "opacity-0"}`}
-        role="status"
-      >
-        {limitFeedback === "paste"
-          ? "제한에 맞춰 일부 내용만 붙여넣었어요."
-          : limitFeedback === "characters"
-            ? `최대 ${CHRISTMAS_CARD_MESSAGE_MAX_LENGTH}자까지 작성할 수 있어요.`
-            : limitFeedback === "lines" ||
-                messageExceedsLimits ||
-                messageLineCount >= CHRISTMAS_CARD_MESSAGE_MAX_LINES
-              ? `좁은 화면에서도 읽을 수 있도록 최대 ${CHRISTMAS_CARD_MESSAGE_MAX_LINES}줄로 제한해요.`
-              : ""}
-      </p>
       {!onSubmit ? (
         <p className="shrink-0 text-xs text-muted-foreground">카드 저장 기능은 준비 중이에요.</p>
       ) : null}
       {error ? (
-        <p className="shrink-0 text-xs text-destructive" role="alert">
+        <p className={cn("shrink-0", alertTextClassName)} role="alert">
+          {alertIcon}
           {error}
         </p>
       ) : null}
       <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:justify-between">
         <Button
-          className="font-display w-full cursor-pointer px-2 sm:w-32"
+          className={`font-display w-full sm:w-32 ${christmasCardSecondaryButtonClassName}`}
           onClick={onBack}
           type="button"
           variant="outline"
         >
-          <span className="flex w-full items-center justify-center gap-2 sm:justify-evenly">
-            <List aria-hidden="true" />
-            <span>목록 보기</span>
-          </span>
+          <List aria-hidden="true" /> 목록 보기
         </Button>
         <Button
-          className="font-display w-full cursor-pointer bg-[#f1c6bd] px-2 text-[#63322d] hover:bg-[#e8b2a8] sm:w-32"
+          className={`font-display w-full sm:w-32 ${christmasCardPrimaryButtonClassName}`}
           disabled={!canSubmit}
           type="submit"
         >
-          <span className="flex w-full items-center justify-center gap-2 sm:justify-evenly">
-            <Send aria-hidden="true" />
-            <span>{isSubmitting ? "보내는 중" : "카드 남기기"}</span>
-          </span>
+          <Send aria-hidden="true" /> {isSubmitting ? "보내는 중" : "카드 남기기"}
         </Button>
       </div>
     </form>

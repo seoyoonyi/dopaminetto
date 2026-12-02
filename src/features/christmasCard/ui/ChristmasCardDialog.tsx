@@ -186,7 +186,7 @@ export function ChristmasCardDialog({
       </div>
     ) : isFormScreen ? (
       <div
-        className={`christmas-card-scrollbar christmas-card-ivory-scrollbar flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto px-3 pt-3 pb-4 sm:px-5 ${screen === "writing" ? "[scrollbar-gutter:stable]" : ""}`}
+        className={`christmas-card-scrollbar flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto px-3 pt-3 pb-4 sm:px-5 ${screen === "writing" ? "[scrollbar-gutter:stable]" : ""}`}
         data-card-writing-content
         key="writing"
       >
@@ -212,7 +212,7 @@ export function ChristmasCardDialog({
       </div>
     ) : screen === "detail" && selectedCard ? (
       <div
-        className="christmas-card-scrollbar christmas-card-ivory-scrollbar flex min-h-0 flex-col gap-3 overflow-y-auto p-6 [scrollbar-gutter:stable] sm:gap-4"
+        className="christmas-card-scrollbar flex min-h-0 flex-col gap-3 overflow-y-auto p-6 [scrollbar-gutter:stable] sm:gap-4"
         key="detail"
       >
         <div className="shrink-0">
@@ -238,7 +238,7 @@ export function ChristmasCardDialog({
     ) : screen === "list" ? (
       <div className="flex min-h-0 w-full flex-1 flex-col gap-4 p-6" key="list">
         {onLoadCards ? (
-          <div className="christmas-card-scrollbar christmas-card-ivory-scrollbar min-h-0 flex-1 overflow-hidden">
+          <div className="christmas-card-scrollbar min-h-0 flex-1 overflow-hidden">
             <ChristmasCardGallery
               userId={userId}
               onLoadCards={onLoadCards}

@@ -29,15 +29,19 @@
 .christmas-card-scrollbar::-webkit-scrollbar-track,
 .christmas-card-scrollbar [data-slot="carousel-content"]::-webkit-scrollbar-track,
 .christmas-card-menu-scrollbar::-webkit-scrollbar-track {
-  /* 모달은 위가 헤더 경계선이라 위 여백 없이 붙이고, 아래만 둥근 모서리를 피해 띄운다 */
-  margin-block-end: 12px;
   border-radius: 9999px;
   background: #f5e9d6;
 }
 
-/* 선택 팝업은 위쪽도 둥근 모서리이고 닫기 버튼이 있어 위 여백을 유지한다 */
+/* 스크롤바 track 여백: 둥근 모서리에 닿는 쪽만 띄운다 (카드 목록은 위아래 모두 닿지 않아 여백 없음) */
+/* 작성·상세 모달: 위는 헤더 경계선, 아래는 모달의 둥근 모서리 */
+.christmas-card-scrollbar::-webkit-scrollbar-track {
+  margin-block-end: 12px;
+}
+
+/* 선택 팝업: 위아래 모두 둥근 모서리이고 위에 닫기 버튼이 있음 */
 .christmas-card-menu-scrollbar::-webkit-scrollbar-track {
-  margin-block-start: 12px;
+  margin-block: 12px;
 }
 
 .christmas-card-scrollbar::-webkit-scrollbar-thumb,

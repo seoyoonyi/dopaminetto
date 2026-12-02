@@ -407,7 +407,14 @@ export function ChristmasCardFace({
                     metrics.lineCount,
                     metrics.exceedsLimits,
                   );
-                  if (!metrics.exceedsLimits) onLimitFeedbackChange?.(null);
+                  // 저장 버튼이 막히는 순간 이유도 함께 보이도록 조합 종료를 기다리지 않는다.
+                  onLimitFeedbackChange?.(
+                    metrics.exceedsLimits
+                      ? metrics.exceedsLineLimit
+                        ? "lines"
+                        : "characters"
+                      : null,
+                  );
                   return;
                 }
                 // 조합 종료 직후 뒤따르는 input이 거절한 후보를 다시 삽입하지 않게 한다.

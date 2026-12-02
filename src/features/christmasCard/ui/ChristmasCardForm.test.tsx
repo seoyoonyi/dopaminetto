@@ -963,40 +963,26 @@ describe("ChristmasCardForm", () => {
     const sevenLines = Array(7).fill("내용").join("\n");
     const attemptEighthLine = () => setMessage(`${sevenLines}\n내용`);
 
-    it("초과 입력 시도 3초 뒤 경고를 지우고 기본 안내로 돌아가며 제한은 유지한다", async () => {
+    const linesWarning = "좁은 화면에서도 읽을 수 있도록 최대 7줄로 제한해요.";
+    const charactersWarning = "최대 180자까지 작성할 수 있어요.";
+
+    it("초과 상태가 이어지면 시간이 지나도 경고를 유지하고 제한도 유지한다", async () => {
       vi.useFakeTimers();
       await render();
       await setMessage(sevenLines);
       await attemptEighthLine();
-      expect(limitFeedback()).toBe("좁은 화면에서도 읽을 수 있도록 최대 7줄로 제한해요.");
+      expect(limitFeedback()).toBe(linesWarning);
       expect(limitGuide().className).toContain("invisible");
 
-      await act(async () => vi.advanceTimersByTime(2999));
-      expect(limitFeedback()).not.toBe("");
-      await act(async () => vi.advanceTimersByTime(1));
-      expect(limitFeedback()).toBe("");
-      expect(limitGuide().className).not.toContain("invisible");
+      await act(async () => vi.advanceTimersByTime(10_000));
+      expect(limitFeedback()).toBe(linesWarning);
 
       await attemptEighthLine();
       expect(messageField().value).toBe(sevenLines);
-      expect(limitFeedback()).not.toBe("");
-    });
-
-    it("반복해서 초과 입력을 시도하면 표시 시간을 갱신한다", async () => {
-      vi.useFakeTimers();
-      await render();
-      await setMessage(sevenLines);
-      await attemptEighthLine();
-      await act(async () => vi.advanceTimersByTime(2000));
-      await attemptEighthLine();
-      await act(async () => vi.advanceTimersByTime(2000));
-      expect(limitFeedback()).not.toBe("");
-      await act(async () => vi.advanceTimersByTime(1000));
-      expect(limitFeedback()).toBe("");
+      expect(limitFeedback()).toBe(linesWarning);
     });
 
     it("유효한 내용으로 수정하면 경고를 즉시 지운다", async () => {
-      vi.useFakeTimers();
       await render();
       await setMessage(sevenLines);
       await attemptEighthLine();
@@ -1004,23 +990,71 @@ describe("ChristmasCardForm", () => {
 
       await setMessage(Array(6).fill("내용").join("\n"));
       expect(limitFeedback()).toBe("");
+      expect(limitGuide().className).not.toContain("invisible");
     });
 
-    it("폼이 닫히면 경고 타이머를 정리한다", async () => {
-      vi.useFakeTimers();
-      await render();
-      await setMessage(sevenLines);
-      const setTimeoutSpy = vi.spyOn(window, "setTimeout");
-      const clearTimeoutSpy = vi.spyOn(window, "clearTimeout");
-      await attemptEighthLine();
-      const feedbackTimerIndex = setTimeoutSpy.mock.calls.findIndex(([, delay]) => delay === 3000);
-      expect(feedbackTimerIndex).toBeGreaterThanOrEqual(0);
-      const feedbackTimer = setTimeoutSpy.mock.results[feedbackTimerIndex]?.value;
-      expect(clearTimeoutSpy).not.toHaveBeenCalledWith(feedbackTimer);
+    it("한글 조합 중 180자를 넘으면 조합이 끝나기 전에 경고를 표시하고 버튼을 비활성화한다", async () => {
+      await render({ onSubmit: vi.fn() });
+      await setMessage("가".repeat(180));
+      await compose("compositionstart");
+      expect(limitFeedback()).toBe("");
 
-      act(() => root!.unmount());
-      root = null;
-      expect(clearTimeoutSpy).toHaveBeenCalledWith(feedbackTimer);
+      await setMessage(`${"가".repeat(180)}ㅎ`);
+      expect(limitFeedback()).toBe(charactersWarning);
+      expect(submitButton().disabled).toBe(true);
+    });
+
+    it("한글 조합 중 8번째 줄이 생기면 조합이 끝나기 전에 줄 수 경고를 표시한다", async () => {
+      await render({ onSubmit: vi.fn() });
+      await setMessage(sevenLines);
+      await compose("compositionstart");
+      await setMessage(`${sevenLines}\nㅎ`);
+
+      expect(limitFeedback()).toBe(linesWarning);
+      expect(submitButton().disabled).toBe(true);
+    });
+
+    it("조합 초과 입력이 차단돼도 경고를 유지하고, 반복 시도와 시간 경과에도 사라지지 않다가 삭제하면 지운다", async () => {
+      vi.useFakeTimers();
+      await render({ onSubmit: vi.fn() });
+      const original = "가".repeat(180);
+      await setMessage(original);
+
+      for (const syllable of ["한", "글"]) {
+        await compose("compositionstart");
+        await setMessage(`${original}${syllable}`);
+        expect(limitFeedback()).toBe(charactersWarning);
+        await compose("compositionend", syllable);
+        expect(messageField().value).toBe(original);
+        expect(limitFeedback()).toBe(charactersWarning);
+        // 조합 종료 뒤 브라우저가 거절된 후보를 다시 보내도 경고를 유지한다.
+        await setMessage(`${original}${syllable}`);
+        expect(messageField().value).toBe(original);
+        expect(limitFeedback()).toBe(charactersWarning);
+      }
+      // 차단 뒤 남은 180자는 유효하므로 저장할 수 있다.
+      expect(submitButton().disabled).toBe(false);
+
+      await act(async () => vi.advanceTimersByTime(10_000));
+      expect(limitFeedback()).toBe(charactersWarning);
+
+      await setMessage(original.slice(0, -1), "deleteContentBackward");
+      expect(limitFeedback()).toBe("");
+      expect(limitGuide().className).not.toContain("invisible");
+      expect(submitButton().disabled).toBe(false);
+    });
+
+    it("조합 중 초과했다가 조합 글자를 지워 정상 범위로 돌아오면 경고를 지우고 버튼을 활성화한다", async () => {
+      await render({ onSubmit: vi.fn() });
+      const original = "가".repeat(180);
+      await setMessage(original);
+      await compose("compositionstart");
+      await setMessage(`${original}ㅎ`);
+      expect(limitFeedback()).toBe(charactersWarning);
+
+      await setMessage(original);
+      expect(limitFeedback()).toBe("");
+      expect(submitButton().disabled).toBe(false);
     });
   });
 });

@@ -26,8 +26,6 @@ export const christmasCardPrimaryButtonClassName =
 export const christmasCardSecondaryButtonClassName =
   "h-12 cursor-pointer gap-1.5 rounded-lg border px-2 has-[>svg]:px-2 border-[#713b20] bg-[#fff8ee] text-[13px] font-bold text-[#713b20] shadow-xs hover:bg-[#f7e7cf] hover:text-[#5a2a14] focus-visible:border-[#713b20] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]";
 
-const LIMIT_FEEDBACK_DURATION_MS = 3000;
-
 // 닉네임 오류·메시지 제한 경고·저장 오류가 같은 레드 톤과 아이콘을 쓴다.
 const alertTextClassName = "flex items-start gap-1 text-xs font-medium text-[#b4232c]";
 const alertIcon = <CircleAlert aria-hidden="true" className="mt-0.5 size-3 shrink-0" />;
@@ -55,10 +53,8 @@ export function ChristmasCardForm({
   const [message, setMessage] = useState("");
   const [messageCount, setMessageCount] = useState(0);
   const [messageExceedsLimits, setMessageExceedsLimits] = useState(false);
-  // 같은 사유로 다시 초과해도 새 객체로 바꿔 자동 제거 타이머를 갱신한다.
-  const [limitFeedback, setLimitFeedback] = useState<{
-    reason: "characters" | "lines" | "paste";
-  } | null>(null);
+  // 경고는 유효한 입력으로 돌아올 때까지 유지한다.
+  const [limitFeedback, setLimitFeedback] = useState<"characters" | "lines" | "paste" | null>(null);
   const [compositionDraft, setCompositionDraft] = useState<string | null>(null);
   const composing = useRef(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -72,11 +68,6 @@ export function ChristmasCardForm({
       isMounted.current = false;
     };
   }, []);
-  useEffect(() => {
-    if (!limitFeedback) return;
-    const timer = window.setTimeout(() => setLimitFeedback(null), LIMIT_FEEDBACK_DURATION_MS);
-    return () => window.clearTimeout(timer);
-  }, [limitFeedback]);
   const normalizedNickname = nickname.trim();
   // 조합 중인 마지막 글자까지 포함한 입력값으로 버튼 활성화를 판단한다.
   const { isValid } = validateChristmasCardMessage(compositionDraft ?? message);
@@ -88,11 +79,11 @@ export function ChristmasCardForm({
     !messageExceedsLimits &&
     !isSubmitting;
   const limitFeedbackMessage =
-    limitFeedback?.reason === "paste"
+    limitFeedback === "paste"
       ? "제한에 맞춰 일부 내용만 붙여넣었어요."
-      : limitFeedback?.reason === "characters"
+      : limitFeedback === "characters"
         ? `최대 ${CHRISTMAS_CARD_MESSAGE_MAX_LENGTH}자까지 작성할 수 있어요.`
-        : limitFeedback?.reason === "lines"
+        : limitFeedback === "lines"
           ? `좁은 화면에서도 읽을 수 있도록 최대 ${CHRISTMAS_CARD_MESSAGE_MAX_LINES}줄로 제한해요.`
           : "";
 
@@ -193,7 +184,7 @@ export function ChristmasCardForm({
           setMessageCount(count);
           setMessageExceedsLimits(exceedsLimits);
         }}
-        onLimitFeedbackChange={(reason) => setLimitFeedback(reason ? { reason } : null)}
+        onLimitFeedbackChange={setLimitFeedback}
         onComposingChange={(value) => {
           composing.current = value;
         }}

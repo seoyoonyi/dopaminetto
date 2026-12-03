@@ -438,7 +438,9 @@ export function TownVoiceClient({
         notifyAudioTogglingChange(false);
         notifyAudioControllerChange(false, null);
         setErrorMessage(
-          error instanceof Error ? error.message : "음성 연결 중 알 수 없는 오류가 발생했습니다.",
+          shouldRetry
+            ? "음성 서버에 연결하지 못했습니다. 다시 연결을 시도하고 있습니다."
+            : "음성 연결을 시작하지 못했습니다. 잠시 후 다시 시도해주세요.",
         );
 
         /**
@@ -511,7 +513,9 @@ export function TownVoiceClient({
 
   return (
     <>
-      {errorMessage ? <p className="font-display text-red-600">{errorMessage}</p> : null}
+      {errorMessage ? (
+        <p className="mx-2 break-words font-display text-red-600">{errorMessage}</p>
+      ) : null}
       {status === "connected" ? (
         <RealtimeKitProvider value={client}>
           <VoicePanel isSpeaker={voicePermissions.isSpeaker} listeningVolume={listeningVolume} />

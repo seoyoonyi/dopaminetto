@@ -172,7 +172,12 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
     expect(onConnectionChange).not.toHaveBeenCalledWith(true);
     expect(onConnectionStatusChange).toHaveBeenCalledWith("connecting");
     expect(onConnectionStatusChange).toHaveBeenLastCalledWith("error");
-    expect(container.textContent).toContain("Invalid auth token");
+    expect(container.textContent).toContain(
+      "음성 연결을 시작하지 못했습니다. 잠시 후 다시 시도해주세요.",
+    );
+    expect(container.textContent).not.toContain("Invalid auth token");
+    expect(container.querySelector("p")?.className).toContain("mx-2");
+    expect(container.querySelector("p")?.className).toContain("break-words");
 
     // 시간이 아무리 지나도 재시도가 걸리지 않는다 — 재시도 의미가 없는 오류이기 때문이다.
     await act(async () => {
@@ -194,7 +199,10 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
     });
 
     expect(joinRoom).toHaveBeenCalledTimes(1);
-    expect(container.textContent).toContain("Socket is not connected");
+    expect(container.textContent).toContain(
+      "음성 서버에 연결하지 못했습니다. 다시 연결을 시도하고 있습니다.",
+    );
+    expect(container.textContent).not.toContain("Socket is not connected");
 
     // 첫 재시도 backoff(1000ms, RECONNECT_BACKOFF_MS[0])이 지나면 자동으로 다시 시도한다.
     await act(async () => {
@@ -656,8 +664,10 @@ describe("TownVoiceClient — online/visible 복구 신호로 재연결", () => 
       await flushMicrotasks();
     });
 
-    // 최초 연결은 Failed to fetch로 실패하고, TypeError는 자동 재시도 대상이 아니다.
-    expect(container.textContent).toContain("Failed to fetch");
+    // 최초 토큰 요청은 Failed to fetch로 실패하지만, TypeError는 자동 재시도 대상이 아니다.
+    expect(container.textContent).toContain(
+      "음성 연결을 시작하지 못했습니다. 잠시 후 다시 시도해주세요.",
+    );
     expect(initMeetingMock).not.toHaveBeenCalled();
 
     await act(async () => {

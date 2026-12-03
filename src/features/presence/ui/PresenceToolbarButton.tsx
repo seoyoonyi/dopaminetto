@@ -45,9 +45,11 @@ export const PresenceToolbarButton = ({
       ) : (
         <span
           role="status"
-          className={`shrink-0 whitespace-nowrap text-[13px] font-normal ${
-            voiceConnectionStatus === "error" ? "text-red-600" : "text-muted-foreground"
-          }`}
+          className={`min-w-0 flex-1 text-[13px] font-normal ${
+            isSpeaker || voiceConnectionStatus === "error"
+              ? "text-left"
+              : "text-center min-[600px]:text-left"
+          } ${voiceConnectionStatus === "error" ? "text-red-600" : "text-muted-foreground"}`}
         >
           {voiceConnectionStatus === "connecting"
             ? "음성 연결 중…"
@@ -55,7 +57,7 @@ export const PresenceToolbarButton = ({
               ? "음성 연결 실패"
               : voiceConnectionStatus === "paused"
                 ? "음성 기능 일시 중단"
-                : "음성 연결 대기"}
+                : "방송이 시작되면 음성이 연결됩니다."}
         </span>
       )}
       <div className="ml-auto w-16 shrink-0 sm:w-auto">

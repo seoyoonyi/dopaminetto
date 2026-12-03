@@ -48,6 +48,34 @@ describe("PresenceToolbarButton", () => {
     expect(container.querySelector('[role="status"]')?.textContent).toBe("음성 연결 실패");
   });
 
+  it("방송자 연결 오류 문구는 왼쪽 정렬한다", () => {
+    useTownPresenceStore.setState({ voiceConnectionStatus: "error" });
+    act(() => root.render(<PresenceToolbarButton isSpeaker />));
+
+    const status = container.querySelector('[role="status"]');
+    const statusClasses = status?.className.split(/\s+/) ?? [];
+    expect(statusClasses).toContain("text-left");
+    expect(statusClasses).not.toContain("text-center");
+  });
+
+  it("방송자 연결 중 문구도 왼쪽 정렬한다", () => {
+    useTownPresenceStore.setState({ voiceConnectionStatus: "connecting" });
+    act(() => root.render(<PresenceToolbarButton isSpeaker />));
+
+    const statusClasses = container.querySelector('[role="status"]')?.className.split(/\s+/) ?? [];
+    expect(statusClasses).toContain("text-left");
+    expect(statusClasses).not.toContain("text-center");
+  });
+
+  it("방송이 없을 때는 방송 시작 시 음성이 연결된다고 안내한다", () => {
+    useTownPresenceStore.setState({ voiceConnectionStatus: "idle" });
+    act(() => root.render(<PresenceToolbarButton isSpeaker={false} />));
+
+    expect(container.querySelector('[role="status"]')?.textContent).toBe(
+      "방송이 시작되면 음성이 연결됩니다.",
+    );
+  });
+
   it("음성 기능이 임시 중단되면 중단 상태를 표시한다", () => {
     useTownPresenceStore.setState({ voiceConnectionStatus: "paused" });
     act(() => root.render(<PresenceToolbarButton isSpeaker={false} />));

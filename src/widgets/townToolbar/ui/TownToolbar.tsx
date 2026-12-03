@@ -29,6 +29,7 @@ export function TownToolbar({ isSpeaker, leadingSlot, trailingSlot }: TownToolba
       <span className="shrink-0 whitespace-nowrap text-[13px] font-normal text-muted-foreground">
         {isSpeaker ? "방송자" : "청취자"}
       </span>
+      <span aria-hidden className="mx-1 h-6 w-px shrink-0 bg-gray-200" />
       <PresenceToolbarButton
         isSpeaker={isSpeaker}
         isUsersPanel={isUsersPanel}

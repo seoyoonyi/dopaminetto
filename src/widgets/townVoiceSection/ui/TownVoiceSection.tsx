@@ -11,6 +11,7 @@ interface TownVoiceSectionProps {
 }
 
 export function TownVoiceSection({ userNickname, voiceRole, onRoleChange }: TownVoiceSectionProps) {
+  const voiceConnectionStatus = useTownPresenceStore((state) => state.voiceConnectionStatus);
   const setVoiceConnected = useTownPresenceStore((state) => state.setVoiceConnected);
   const setVoiceConnectionStatus = useTownPresenceStore((state) => state.setVoiceConnectionStatus);
   const setAudioEnabled = useTownPresenceStore((state) => state.setAudioEnabled);
@@ -18,7 +19,8 @@ export function TownVoiceSection({ userNickname, voiceRole, onRoleChange }: Town
   const listeningVolume = useListeningVolumeStore((state) => state.listeningVolume);
   const setAudioToggling = useTownPresenceStore((state) => state.setAudioToggling);
 
-  return (
+  // 클라이언트 마운트가 토큰 발급과 모든 자동 재연결 경로를 시작하므로 임시 중단 중에는 마운트하지 않는다.
+  return voiceConnectionStatus === "paused" ? null : (
     <TownVoiceClient
       nickname={userNickname}
       voiceRole={voiceRole}

@@ -227,7 +227,6 @@ export function TownVoiceClient({
         notifyConnectionStatusChange("connecting");
         setStatus("requesting-token");
         setErrorMessage(null);
-        notifyRoleChange(null);
         notifyAudioEnabledChange(false);
         notifyAudioTogglingChange(false);
         notifyAudioControllerChange(false, null);
@@ -433,7 +432,6 @@ export function TownVoiceClient({
           canAutoReconnectAfterRoomLeft(roomLeftRecoveryAttempts, MAX_ROOM_LEFT_RECOVERY_ATTEMPTS);
 
         setStatus(shouldRetry ? "requesting-token" : "error");
-        notifyRoleChange(null);
         notifyConnectionChange(false);
         notifyConnectionStatusChange(shouldRetry ? "connecting" : "error");
         notifyAudioEnabledChange(false);

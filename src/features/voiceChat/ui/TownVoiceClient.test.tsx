@@ -206,6 +206,36 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
     expect(joinRoom).toHaveBeenCalledTimes(2);
   });
 
+  it("스피커 join 실패를 재시도하는 동안 서버가 확정한 역할을 유지한다", async () => {
+    requestVoiceTokenMock.mockResolvedValue({
+      token: "test-token",
+      participantId: "p1",
+      role: "speaker",
+      presetName: "group_call_host",
+      speakerAccessDenied: false,
+    });
+    const joinRoom = vi.fn().mockRejectedValue(createClientError("Failed to join room", "0002"));
+    initMeetingMock.mockResolvedValue(createFakeMeeting(joinRoom));
+    const onRoleChange = vi.fn();
+
+    await act(async () => {
+      root.render(
+        <TownVoiceClient nickname="speaker" voiceRole={null} onRoleChange={onRoleChange} />,
+      );
+      await flushMicrotasks();
+    });
+
+    expect(onRoleChange.mock.calls.map(([role]) => role)).toEqual(["speaker"]);
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+      await flushMicrotasks();
+    });
+
+    expect(joinRoom).toHaveBeenCalledTimes(2);
+    expect(onRoleChange.mock.calls.map(([role]) => role)).toEqual(["speaker", "speaker"]);
+  });
+
   it("재시도 후 성공하면 정상적으로 connected 상태가 된다", async () => {
     const joinRoom = vi
       .fn()

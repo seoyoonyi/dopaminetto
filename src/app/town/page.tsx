@@ -7,7 +7,7 @@ import { useMovementStore } from "@/features/movement/model/useMovementStore";
 import { useTownPanelToggleStore } from "@/features/panelToggle";
 import { useTownPresence } from "@/features/presence";
 import { SingleTownTabBlockedNotice, useSingleTownTabEntry } from "@/features/singleTownTab";
-import type { VoiceRole } from "@/features/voiceChat";
+import { type VoiceRole, isSpeakerCandidate } from "@/features/voiceChat";
 import { useUserInfo } from "@/shared/hooks";
 import type { ConnectionStatus } from "@/shared/lib";
 import { useUserStore } from "@/shared/store/useUserStore";
@@ -79,6 +79,15 @@ function ActiveTownPage() {
   const router = useRouter();
   const { data: user, isLoading } = useUserInfo();
   const userNickname = user?.user_metadata?.nickname;
+  const speakerNickname = process.env.NEXT_PUBLIC_SPEAKER_NICKNAME;
+  const canStartSpeakerConnection =
+    typeof userNickname === "string" &&
+    typeof speakerNickname === "string" &&
+    isSpeakerCandidate({
+      hasSpeakerPermission: user?.app_metadata?.role === "speaker",
+      nickname: userNickname,
+      speakerNickname,
+    });
   const characterId = resolveCharacterId(user?.user_metadata?.characterId);
   const [voiceRole, setVoiceRole] = useState<VoiceRole | null>(null);
   const { setUserProfile } = useUserStore();
@@ -163,6 +172,7 @@ function ActiveTownPage() {
       {user?.id && userNickname ? (
         <TownVoiceSection
           userNickname={userNickname}
+          isSpeakerCandidate={canStartSpeakerConnection}
           voiceRole={voiceRole}
           onRoleChange={setVoiceRole}
         />

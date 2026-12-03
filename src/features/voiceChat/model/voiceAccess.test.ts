@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveVoiceAccess } from "./voiceAccess";
+import { isSpeakerCandidate, resolveVoiceAccess } from "./voiceAccess";
 
 describe("resolveVoiceAccess", () => {
   it.each([
@@ -51,5 +51,31 @@ describe("resolveVoiceAccess", () => {
     },
   ])("$name", ({ input, expected }) => {
     expect(resolveVoiceAccess(input)).toEqual(expected);
+  });
+});
+
+describe("isSpeakerCandidate", () => {
+  it("allows only the authorized speaker identity to start the initial connection", () => {
+    expect(
+      isSpeakerCandidate({
+        hasSpeakerPermission: true,
+        nickname: "방송자",
+        speakerNickname: "방송자",
+      }),
+    ).toBe(true);
+    expect(
+      isSpeakerCandidate({
+        hasSpeakerPermission: true,
+        nickname: "일반 사용자",
+        speakerNickname: "방송자",
+      }),
+    ).toBe(false);
+    expect(
+      isSpeakerCandidate({
+        hasSpeakerPermission: false,
+        nickname: "방송자",
+        speakerNickname: "방송자",
+      }),
+    ).toBe(false);
   });
 });

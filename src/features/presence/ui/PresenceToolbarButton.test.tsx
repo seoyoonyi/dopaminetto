@@ -47,4 +47,12 @@ describe("PresenceToolbarButton", () => {
     expect(container.querySelector('[aria-label="방송 음량"]')).toBeNull();
     expect(container.querySelector('[role="status"]')?.textContent).toBe("음성 연결 실패");
   });
+
+  it("음성 기능이 임시 중단되면 중단 상태를 표시한다", () => {
+    useTownPresenceStore.setState({ voiceConnectionStatus: "paused" });
+    act(() => root.render(<PresenceToolbarButton isSpeaker={false} />));
+
+    expect(container.querySelector('[aria-label="방송 음량"]')).toBeNull();
+    expect(container.querySelector('[role="status"]')?.textContent).toBe("음성 기능 일시 중단");
+  });
 });

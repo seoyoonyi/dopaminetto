@@ -261,6 +261,9 @@ export function makeScene(): {
         return image;
       }),
       graphics: vi.fn(() => ({
+        clear: vi.fn(),
+        setDepth: vi.fn().mockReturnThis(),
+        destroy: vi.fn(),
         fillStyle: vi.fn(),
         lineStyle: vi.fn(),
         fillRoundedRect: vi.fn(),

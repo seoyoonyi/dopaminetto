@@ -92,6 +92,9 @@ describe("TownScene 크리스마스 트리 연동", () => {
     expect(useGuestbookDialogStore.getState().isOpen).toBe(false);
     expect(treeBase?.destroy).toHaveBeenCalledOnce();
     expect(treeDecoration?.destroy).toHaveBeenCalledOnce();
+    expect(
+      images.find((image) => image.texture?.key === "christmas-tree-card")?.destroy,
+    ).toHaveBeenCalledOnce();
   });
 
   it("입장 직후에는 캐롤 컨트롤러를 만들지 않고 지연 시간이 지난 뒤 한 번만 만든다", () => {

@@ -1,5 +1,6 @@
+import { removeRealtimeTopic } from "@/shared/lib/realtime/realtimeTopicCleanup";
 import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useEffect } from "react";
@@ -67,22 +68,56 @@ export function useChristmasCardCountSync(supabase: SupabaseClient, userId: stri
       timer = setTimeout(() => void refetchCount(), wait);
     };
 
-    channelSequence += 1;
-    const channel = supabase
-      .channel(`christmas-card-count:${channelSequence}`)
-      // DELETE 이벤트에는 서버 filter가 적용되지 않으므로 event_type filter 없이 받고 실제 개수를 다시 조회한다.
-      .on("postgres_changes", { event: "*", schema: "public", table: "seasonal_cards" }, () =>
-        requestRefetch(),
-      )
-      .subscribe((status) => {
-        // 최초 연결과 재연결 모두, 구독 전 구간의 변경이 반영되도록 SUBSCRIBED 이후 개수로 맞춘다.
-        if (status === "SUBSCRIBED") requestRefetch();
-      });
+    const subscribeChannel = () => {
+      channelSequence += 1;
+      const name = `christmas-card-count:${channelSequence}`;
+      const channel: RealtimeChannel = supabase
+        .channel(name)
+        // DELETE 이벤트에는 서버 filter가 적용되지 않으므로 event_type filter 없이 받고 실제 개수를 다시 조회한다.
+        .on("postgres_changes", { event: "*", schema: "public", table: "seasonal_cards" }, () => {
+          // 교체된 이전 채널의 늦은 콜백은 무시한다.
+          if (channel === current.channel) requestRefetch();
+        })
+        .subscribe((status) => {
+          // 최초 연결·재연결·복구 모두, 구독 전 구간의 변경이 반영되도록 SUBSCRIBED 이후 개수로 맞춘다.
+          if (channel === current.channel && status === "SUBSCRIBED") requestRefetch();
+        });
+      return { name, channel };
+    };
+
+    // 같은 topic만 지우는 공용 정리로, removeChannel()로 빠지지 않는 teardown된 채널도 registry에서 제거한다.
+    const removeChannel = (name: string) =>
+      void removeRealtimeTopic(supabase, name, { logPrefix: "christmasCardCountSync" });
+
+    let current = subscribeChannel();
+
+    // realtime-js 2.99.1은 공용 소켓을 수동 disconnect()하면(townChannelManager 소켓 리셋) 모든 채널을
+    // 상태 콜백 없이 teardown("closed", 바인딩 제거)하고, connect() 뒤에도 다시 join하지 않는다.
+    // errored·joining은 rejoinTimer가 자동 재연결 중이고 joined는 정상이므로 그대로 둔다.
+    // 새 채널을 동기적으로 먼저 만들어 겹친 복구 신호는 새 채널을 보고 멈추고, 소켓에 채널이 남아 있어
+    // 이전 채널 제거가 공용 소켓을 끊지 않는다.
+    const recoverLostChannel = () => {
+      const { channel } = current;
+      if (channel.state !== "closed" && supabase.getChannels().includes(channel)) return;
+      const lost = current;
+      current = subscribeChannel();
+      removeChannel(lost.name);
+    };
+
+    const recoveryCheckTimer = setInterval(
+      recoverLostChannel,
+      CHRISTMAS_CARD_COUNT_SAFETY_REFETCH_MS,
+    );
+    document.addEventListener("visibilitychange", recoverLostChannel);
+    window.addEventListener("online", recoverLostChannel);
 
     return () => {
       active = false;
       clearTimeout(timer);
-      void supabase.removeChannel(channel);
+      clearInterval(recoveryCheckTimer);
+      document.removeEventListener("visibilitychange", recoverLostChannel);
+      window.removeEventListener("online", recoverLostChannel);
+      removeChannel(current.name);
     };
   }, [queryClient, supabase, userId]);
 }

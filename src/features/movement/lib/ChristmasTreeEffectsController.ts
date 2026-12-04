@@ -1,4 +1,5 @@
 import type { ChristmasTreeEffect } from "@/entities/village";
+import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
 import * as Phaser from "phaser";
 
 export const CHRISTMAS_TREE_BASE_ASSET_KEY = "christmas-tree-base";
@@ -7,6 +8,39 @@ export const CHRISTMAS_TREE_DECORATION_ASSET_KEY = "christmas-tree-decoration";
 export const CHRISTMAS_TREE_DECORATION_ASSET_URL = "/assets/images/christmas-tree-decoration.png";
 export const CHRISTMAS_TREE_FRAME_WIDTH = 320;
 export const CHRISTMAS_TREE_FRAME_HEIGHT = 357;
+export const CHRISTMAS_TREE_CARD_ASSET_KEY = "christmas-tree-card";
+export const CHRISTMAS_TREE_CARD_ASSET_URL = "/assets/images/christmas-tree-card.png";
+
+/**
+ * 대표 카드 배치값. 트리 기준점(밑동 가운데)에서 카드 윗변 가운데까지의 offset이다.
+ * 카드 높이는 원본 비율을 유지하도록 너비 기준 배율로 정한다.
+ */
+const CARD_OFFSET_X = 24;
+const CARD_OFFSET_Y = -223;
+const CARD_DISPLAY_WIDTH = 68;
+/** 개수 뱃지는 왼쪽 아래 모서리를 카드 우측 상단 안쪽에 겹치고, 글자가 늘면 오른쪽으로 넓어진다. */
+const COUNT_BADGE_OVERLAP_X = 28;
+const COUNT_BADGE_OVERLAP_Y = 12;
+const COUNT_BADGE_PADDING_X = 9;
+/** 한글이 글자 영역 안에서 아래로 치우쳐 보이므로 하단 여백을 상단보다 넓혀 시각적 중앙을 맞춘다. */
+const COUNT_BADGE_PADDING_TOP = 4;
+const COUNT_BADGE_PADDING_BOTTOM = 6;
+const COUNT_BADGE_RADIUS = 6;
+const COUNT_BADGE_BORDER_WIDTH = 2;
+const COUNT_BADGE_FILL_COLOR = 0xc62026;
+const COUNT_BADGE_BORDER_COLOR = 0xfff1cc;
+const COUNT_BADGE_TEXT_COLOR = "#fff8e7";
+/** 개수가 아무리 커져도 뱃지 폭이 일정 이상 늘지 않도록 이 값을 넘으면 "999+"로 줄여 표시한다. */
+const COUNT_BADGE_MAX_DISPLAY_COUNT = 999;
+/**
+ * 카드와 뱃지가 함께 쓰는 블러 없는 그림자. 오른쪽 아래로 살짝 내려 트리에서 떨어져 매달린 입체감을 준다.
+ * 어두운 초록 가지 위에서도 보이도록 짙은 브라운을 쓰고, 뱃지는 카드보다 약하게 둔다.
+ */
+const CARD_SHADOW_COLOR = 0x2b1608;
+const CARD_SHADOW_OFFSET_X = 1;
+const CARD_SHADOW_OFFSET_Y = 2;
+const CARD_SHADOW_ALPHA = 0.3;
+const COUNT_BADGE_SHADOW_ALPHA = 0.2;
 
 const CHRISTMAS_TREE_ANIMATION_KEY = "christmas-tree-pulse";
 const CHRISTMAS_TREE_ANIMATION_FRAME_COUNT = 24;
@@ -50,12 +84,19 @@ export class ChristmasTreeEffectsController {
         frameHeight: CHRISTMAS_TREE_FRAME_HEIGHT,
       },
     );
+    scene.load.image(CHRISTMAS_TREE_CARD_ASSET_KEY, CHRISTMAS_TREE_CARD_ASSET_URL);
   }
 
   private readonly scene: Phaser.Scene;
   private readonly base: Phaser.GameObjects.Image;
   private readonly decoration: Phaser.GameObjects.Sprite;
   private readonly hint: Phaser.GameObjects.Container;
+  /** 장식 전용 대표 카드와 개수 뱃지. interactive가 아니므로 트리 입력 판정을 가리지 않는다. */
+  private readonly card: Phaser.GameObjects.Image;
+  private readonly cardShadow?: Phaser.GameObjects.Image;
+  private readonly countBadgeBox: Phaser.GameObjects.Graphics;
+  private readonly countBadgeText: Phaser.GameObjects.Text;
+  private readonly unsubscribeMessageCount: () => void;
   /** WebGL이 아니면 preFX가 없으므로 glow 없이 기존 인터랙션만 유지한다. */
   private readonly glow?: Phaser.FX.Glow;
   private readonly onOpenGuestbook: (position: { x: number; y: number }) => void;
@@ -139,6 +180,79 @@ export class ChristmasTreeEffectsController {
     this.decoration = scene.add.sprite(effect.x, effect.y, CHRISTMAS_TREE_DECORATION_ASSET_KEY, 0);
     this.decoration.setOrigin(0.5, 1).setDepth(depth);
     this.decoration.play(CHRISTMAS_TREE_ANIMATION_KEY);
+
+    // 트리와 같은 depth로 장식 뒤에 생성해 가지에 매달린 장식처럼 트리와 장식 위에 그린다.
+    const cardX = effect.x + CARD_OFFSET_X;
+    const cardTop = effect.y + CARD_OFFSET_Y;
+    // 같은 텍스처를 단색으로 칠해 투명 영역을 뺀 실루엣 그림자를 만들고, 카드보다 먼저 생성해 뒤에 그린다.
+    // Canvas 렌더러는 tintFill을 지원하지 않아 반투명 카드 잔상이 되므로 WebGL(preFX 존재)에서만 만든다.
+    if (this.base.preFX) {
+      this.cardShadow = scene.add
+        .image(
+          cardX + CARD_SHADOW_OFFSET_X,
+          cardTop + CARD_SHADOW_OFFSET_Y,
+          CHRISTMAS_TREE_CARD_ASSET_KEY,
+        )
+        .setOrigin(0.5, 0)
+        .setTintFill(CARD_SHADOW_COLOR)
+        .setAlpha(CARD_SHADOW_ALPHA)
+        .setDepth(depth);
+      this.cardShadow.setScale(CARD_DISPLAY_WIDTH / this.cardShadow.width);
+    }
+    this.card = scene.add
+      .image(cardX, cardTop, CHRISTMAS_TREE_CARD_ASSET_KEY)
+      .setOrigin(0.5, 0)
+      .setDepth(depth);
+    this.card.setScale(CARD_DISPLAY_WIDTH / this.card.width);
+
+    const badgeLeft = cardX + CARD_DISPLAY_WIDTH / 2 - COUNT_BADGE_OVERLAP_X;
+    const badgeBottom = cardTop + COUNT_BADGE_OVERLAP_Y;
+    this.countBadgeBox = scene.add.graphics({ x: badgeLeft, y: badgeBottom }).setDepth(depth);
+    this.countBadgeText = scene.add
+      .text(badgeLeft + COUNT_BADGE_PADDING_X, badgeBottom - COUNT_BADGE_PADDING_BOTTOM, "", {
+        fontFamily: "galmuri9",
+        fontSize: TOOLTIP_FONT_SIZE,
+        color: COUNT_BADGE_TEXT_COLOR,
+      })
+      .setOrigin(0, 1)
+      .setDepth(depth);
+    // 오브젝트는 다시 만들지 않고, 개수가 바뀔 때 뱃지 문구와 배경만 다시 그린다.
+    this.setMessageCount(useChristmasCardCountStore.getState().count);
+    this.unsubscribeMessageCount = useChristmasCardCountStore.subscribe((state, previous) => {
+      if (state.count !== previous.count) this.setMessageCount(state.count);
+    });
+  }
+
+  /** 최초 조회 전(null)에는 뱃지를 숨기고, 개수가 있으면 문구와 글자 폭에 맞춘 배경을 다시 그린다. */
+  private setMessageCount(count: number | null): void {
+    const visible = count !== null;
+    this.countBadgeBox.setVisible(visible);
+    this.countBadgeText.setVisible(visible);
+    if (!visible) return;
+
+    this.countBadgeText.setText(
+      count > COUNT_BADGE_MAX_DISPLAY_COUNT
+        ? `메시지 ${COUNT_BADGE_MAX_DISPLAY_COUNT}+`
+        : `메시지 ${count}개`,
+    );
+
+    const width = Math.ceil(this.countBadgeText.width) + COUNT_BADGE_PADDING_X * 2;
+    const height =
+      Math.ceil(this.countBadgeText.height) + COUNT_BADGE_PADDING_TOP + COUNT_BADGE_PADDING_BOTTOM;
+    const box = this.countBadgeBox;
+    box.clear();
+    box.fillStyle(CARD_SHADOW_COLOR, COUNT_BADGE_SHADOW_ALPHA);
+    box.fillRoundedRect(
+      CARD_SHADOW_OFFSET_X,
+      CARD_SHADOW_OFFSET_Y - height,
+      width,
+      height,
+      COUNT_BADGE_RADIUS,
+    );
+    box.fillStyle(COUNT_BADGE_FILL_COLOR, 1);
+    box.lineStyle(COUNT_BADGE_BORDER_WIDTH, COUNT_BADGE_BORDER_COLOR, 1);
+    box.fillRoundedRect(0, -height, width, height, COUNT_BADGE_RADIUS);
+    box.strokeRoundedRect(0, -height, width, height, COUNT_BADGE_RADIUS);
   }
 
   destroy(): void {
@@ -148,9 +262,14 @@ export class ChristmasTreeEffectsController {
     // scene shutdown 시 DisplayList가 먼저 오브젝트를 파괴하므로 base.scene이 없을 수 있다.
     // Container.destroy()는 말풍선 Graphics·Text 자식까지 함께 파괴한다.
     // GameObject.destroy()가 리스너·인터랙션·커서·preFX(glow) 정리를 담당하고, 중복 호출은 무시된다.
+    this.unsubscribeMessageCount();
     this.hint.destroy();
     this.base.destroy();
     this.decoration.destroy();
+    this.cardShadow?.destroy();
+    this.card.destroy();
+    this.countBadgeBox.destroy();
+    this.countBadgeText.destroy();
   }
 }
 

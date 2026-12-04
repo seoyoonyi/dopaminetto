@@ -1,8 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ChristmasTreeEffectsController } from "./ChristmasTreeEffectsController";
 
 describe("ChristmasTreeEffectsController", () => {
+  afterEach(() => {
+    useChristmasCardCountStore.setState({ count: null });
+  });
+
   it("320×357 트리 본체와 24프레임 장식 시트를 미리 불러온다", () => {
     const image = vi.fn();
     const spritesheet = vi.fn();
@@ -17,6 +22,10 @@ describe("ChristmasTreeEffectsController", () => {
       "christmas-tree-decoration",
       "/assets/images/christmas-tree-decoration.png",
       { frameWidth: 320, frameHeight: 357 },
+    );
+    expect(image).toHaveBeenCalledWith(
+      "christmas-tree-card",
+      "/assets/images/christmas-tree-card.png",
     );
   });
 
@@ -216,6 +225,201 @@ describe("ChristmasTreeEffectsController", () => {
     expect(tree.decoration.destroy).toHaveBeenCalled();
   });
 
+  it("트리 몸통 오른쪽에 원본 비율의 대표 카드와 클릭 이벤트 없는 개수 뱃지를 표시한다", () => {
+    useChristmasCardCountStore.setState({ count: 0 });
+    const tree = createTreeHarness();
+
+    new ChristmasTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      vi.fn(),
+    );
+
+    expect(tree.scene.add.image).toHaveBeenCalledWith(758, 634, "christmas-tree-card");
+    expect(tree.card.setOrigin).toHaveBeenCalledWith(0.5, 0);
+    expect(tree.card.setScale).toHaveBeenCalledWith(1);
+    expect(tree.card.setDepth).toHaveBeenCalledWith(1857);
+    expect(tree.card.setInteractive).not.toHaveBeenCalled();
+
+    // 뱃지 왼쪽 아래 모서리가 카드 우측 상단(792, 634) 안쪽으로 28px·12px 겹친다.
+    expect(tree.scene.add.graphics).toHaveBeenCalledWith({ x: 764, y: 646 });
+    expect(tree.scene.add.text).toHaveBeenCalledWith(
+      773,
+      640,
+      "",
+      expect.objectContaining({ fontFamily: "galmuri9", color: "#fff8e7" }),
+    );
+    expect(tree.countLabel.setOrigin).toHaveBeenCalledWith(0, 1);
+    expect(tree.countLabel.setText).toHaveBeenCalledWith("메시지 0개");
+    expect(tree.countBox.fillStyle.mock.calls).toEqual([
+      [0x2b1608, 0.2],
+      [0xc62026, 1],
+    ]);
+    // 뱃지 그림자는 본체와 같은 크기로 오른쪽 1px·아래 2px에 먼저 그린다.
+    expect(tree.countBox.fillRoundedRect.mock.calls[0]).toEqual([1, -46, 238, 48, 6]);
+    expect(tree.countBox.lineStyle).toHaveBeenCalledWith(2, 0xfff1cc, 1);
+    // 글자 폭(220)과 높이(38)에 좌우 9px·상단 4px·하단 6px 여백을 더한 크기로 그린다.
+    expect(tree.countBox.fillRoundedRect).toHaveBeenCalledWith(0, -48, 238, 48, 6);
+    expect(tree.countBox.strokeRoundedRect).toHaveBeenCalledWith(0, -48, 238, 48, 6);
+  });
+
+  it("카드 실루엣을 따라 오른쪽 1px·아래 2px에 블러 없는 브라운 그림자를 카드 뒤에 만든다", () => {
+    const tree = createTreeHarness();
+
+    new ChristmasTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      vi.fn(),
+    );
+
+    const cardCalls = tree.scene.add.image.mock.calls.filter(
+      ([, , key]) => key === "christmas-tree-card",
+    );
+    expect(cardCalls).toEqual([
+      [759, 636, "christmas-tree-card"],
+      [758, 634, "christmas-tree-card"],
+    ]);
+    expect(tree.cardShadow.setOrigin).toHaveBeenCalledWith(0.5, 0);
+    expect(tree.cardShadow.setTintFill).toHaveBeenCalledWith(0x2b1608);
+    expect(tree.cardShadow.setAlpha).toHaveBeenCalledWith(0.3);
+    expect(tree.cardShadow.setScale).toHaveBeenCalledWith(1);
+    expect(tree.cardShadow.setDepth).toHaveBeenCalledWith(1857);
+    expect(tree.cardShadow.setInteractive).not.toHaveBeenCalled();
+  });
+
+  it("tintFill을 지원하지 않는 Canvas 렌더러에서는 카드 그림자를 만들지 않는다", () => {
+    const tree = createTreeHarness({ withPreFX: false });
+
+    const controller = new ChristmasTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      vi.fn(),
+    );
+    controller.destroy();
+
+    expect(tree.scene.add.image).toHaveBeenCalledWith(758, 634, "christmas-tree-card");
+    expect(tree.scene.add.image).not.toHaveBeenCalledWith(759, 636, "christmas-tree-card");
+    expect(tree.card.destroy).toHaveBeenCalledOnce();
+  });
+
+  it("최초 개수 조회 전에는 개수 뱃지를 숨기고 카드는 그대로 표시한다", () => {
+    const tree = createTreeHarness();
+
+    new ChristmasTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      vi.fn(),
+    );
+
+    expect(tree.countBox.setVisible).toHaveBeenLastCalledWith(false);
+    expect(tree.countLabel.setVisible).toHaveBeenLastCalledWith(false);
+    expect(tree.countLabel.setText).not.toHaveBeenCalled();
+    expect(tree.countBox.fillRoundedRect).not.toHaveBeenCalled();
+    expect(tree.card.destroy).not.toHaveBeenCalled();
+  });
+
+  it("개수 스토어가 바뀌면 오브젝트를 새로 만들지 않고 999+ 상한을 적용한 문구와 배경만 다시 그린다", () => {
+    const tree = createTreeHarness();
+    // 실제 Text처럼 문구 길이에 따라 글자 폭이 달라지게 한다.
+    tree.countLabel.setText.mockImplementation(function (this: { width: number }, text: string) {
+      this.width = text.length * 10;
+      return this;
+    });
+    new ChristmasTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      vi.fn(),
+    );
+    const createdCounts = {
+      image: tree.scene.add.image.mock.calls.length,
+      text: tree.scene.add.text.mock.calls.length,
+      graphics: tree.scene.add.graphics.mock.calls.length,
+    };
+
+    // 1,000개 이상은 실제 개수와 관계없이 "999+"로 줄여 뱃지 폭이 계속 늘지 않게 한다.
+    for (const [count, text] of [
+      [0, "메시지 0개"],
+      [60, "메시지 60개"],
+      [999, "메시지 999개"],
+      [1000, "메시지 999+"],
+      [500_000_000, "메시지 999+"],
+    ] as const) {
+      useChristmasCardCountStore.getState().setCount(count);
+
+      expect(tree.countLabel.setText).toHaveBeenLastCalledWith(text);
+      expect(tree.countBox.setVisible).toHaveBeenLastCalledWith(true);
+      expect(tree.countLabel.setVisible).toHaveBeenLastCalledWith(true);
+      // 글자 폭과 관계없이 좌우 9px, 상단 4px·하단 6px 여백을 유지한다.
+      expect(tree.countBox.strokeRoundedRect).toHaveBeenLastCalledWith(
+        0,
+        -48,
+        text.length * 10 + 18,
+        48,
+        6,
+      );
+    }
+    expect(tree.countBox.clear).toHaveBeenCalledTimes(5);
+    expect({
+      image: tree.scene.add.image.mock.calls.length,
+      text: tree.scene.add.text.mock.calls.length,
+      graphics: tree.scene.add.graphics.mock.calls.length,
+    }).toEqual(createdCounts);
+  });
+
+  it("같은 개수로 다시 저장되면 뱃지를 다시 그리지 않는다", () => {
+    useChristmasCardCountStore.setState({ count: 60 });
+    const tree = createTreeHarness();
+    new ChristmasTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      vi.fn(),
+    );
+
+    useChristmasCardCountStore.getState().setCount(60);
+
+    expect(tree.countLabel.setText).toHaveBeenCalledOnce();
+    expect(tree.countBox.clear).toHaveBeenCalledOnce();
+  });
+
+  it("destroy 뒤에는 개수 스토어 변경을 구독하지 않는다", () => {
+    const tree = createTreeHarness();
+    const controller = new ChristmasTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      vi.fn(),
+    );
+
+    controller.destroy();
+    useChristmasCardCountStore.getState().setCount(5);
+
+    expect(tree.countLabel.setText).not.toHaveBeenCalled();
+  });
+
+  it("destroy에서 대표 카드와 개수 뱃지를 정리한다", () => {
+    const tree = createTreeHarness();
+    const controller = new ChristmasTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      vi.fn(),
+    );
+
+    controller.destroy();
+    controller.destroy();
+
+    expect(tree.cardShadow.destroy).toHaveBeenCalledOnce();
+    expect(tree.card.destroy).toHaveBeenCalledOnce();
+    expect(tree.countLabel.destroy).toHaveBeenCalledOnce();
+    expect(tree.countBox.destroy).toHaveBeenCalledOnce();
+  });
+
   it("호버 glow를 한 번만 만들고 over/out/down에 따라 켜고 끈다", () => {
     const tree = createTreeHarness();
 
@@ -286,6 +490,12 @@ function createTreeHarness({ withPreFX = true } = {}) {
     destroy: vi.fn(),
   };
   const { text, graphics, container, label, bubble, hint } = createTooltipParts();
+  const card = createCard();
+  const cardShadow = createCard();
+  // WebGL(preFX)에서는 그림자를 카드보다 먼저 만든다.
+  const cardImages = withPreFX ? [cardShadow, card] : [card];
+  const countLabel = createCountLabel();
+  const countBox = createBubble();
   const decoration = {
     setOrigin: vi.fn().mockReturnThis(),
     setDepth: vi.fn().mockReturnThis(),
@@ -303,14 +513,22 @@ function createTreeHarness({ withPreFX = true } = {}) {
     label,
     bubble,
     decoration,
+    card,
+    cardShadow,
+    countLabel,
+    countBox,
     input,
     emit: (event: string, ...args: unknown[]) => handlers.get(event)?.(...args),
     scene: {
       add: {
-        image: vi.fn(() => base),
+        image: vi.fn((_x: number, _y: number, key: string) =>
+          key === "christmas-tree-card" ? cardImages.shift() : base,
+        ),
         sprite: vi.fn(() => decoration),
-        text,
-        graphics,
+        text: vi.fn((_x: number, _y: number, content: string) =>
+          content === "" ? countLabel : text(),
+        ),
+        graphics: vi.fn((config?: unknown) => (config ? countBox : graphics())),
         container,
       },
       cameras: { main: { x: 0, y: 0, zoom: 1, worldView: { x: 100, y: 200 } } },
@@ -331,19 +549,8 @@ function createTreeHarness({ withPreFX = true } = {}) {
 }
 
 function createTooltipParts() {
-  const label = {
-    width: 220,
-    height: 38,
-    setOrigin: vi.fn().mockReturnThis(),
-  };
-  const bubble = {
-    fillStyle: vi.fn().mockReturnThis(),
-    lineStyle: vi.fn().mockReturnThis(),
-    fillRoundedRect: vi.fn().mockReturnThis(),
-    strokeRoundedRect: vi.fn().mockReturnThis(),
-    fillTriangle: vi.fn().mockReturnThis(),
-    lineBetween: vi.fn().mockReturnThis(),
-  };
+  const label = createCountLabel();
+  const bubble = createBubble();
   const hint = {
     setDepth: vi.fn().mockReturnThis(),
     setVisible: vi.fn().mockReturnThis(),
@@ -365,8 +572,50 @@ function createTooltipAdds() {
   return { text, graphics, container };
 }
 
+function createBubble() {
+  return {
+    clear: vi.fn().mockReturnThis(),
+    setDepth: vi.fn().mockReturnThis(),
+    setVisible: vi.fn().mockReturnThis(),
+    fillStyle: vi.fn().mockReturnThis(),
+    lineStyle: vi.fn().mockReturnThis(),
+    fillRoundedRect: vi.fn().mockReturnThis(),
+    strokeRoundedRect: vi.fn().mockReturnThis(),
+    fillTriangle: vi.fn().mockReturnThis(),
+    lineBetween: vi.fn().mockReturnThis(),
+    destroy: vi.fn(),
+  };
+}
+
+function createCountLabel() {
+  return {
+    width: 220,
+    height: 38,
+    setOrigin: vi.fn().mockReturnThis(),
+    setDepth: vi.fn().mockReturnThis(),
+    setVisible: vi.fn().mockReturnThis(),
+    setText: vi.fn().mockReturnThis(),
+    destroy: vi.fn(),
+  };
+}
+
+function createCard() {
+  return {
+    width: 68,
+    setOrigin: vi.fn().mockReturnThis(),
+    setScale: vi.fn().mockReturnThis(),
+    setTintFill: vi.fn().mockReturnThis(),
+    setAlpha: vi.fn().mockReturnThis(),
+    setDepth: vi.fn().mockReturnThis(),
+    setInteractive: vi.fn().mockReturnThis(),
+    destroy: vi.fn(),
+  };
+}
+
 function createBase() {
   return {
+    width: 320,
+    setScale: vi.fn().mockReturnThis(),
     setOrigin: vi.fn().mockReturnThis(),
     setDepth: vi.fn().mockReturnThis(),
     setInteractive: vi.fn().mockReturnThis(),

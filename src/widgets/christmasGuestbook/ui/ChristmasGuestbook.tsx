@@ -4,6 +4,7 @@ import {
   ChristmasCardDialog,
   createChristmasCard,
   fetchChristmasCards,
+  useChristmasCardCountSync,
 } from "@/features/christmasCard";
 import { supabase } from "@/shared/config/supabase.client";
 import { useUserInfo } from "@/shared/hooks/useUserInfo";
@@ -28,6 +29,8 @@ export function ChristmasGuestbook({
   const position = useGuestbookDialogStore((state) => state.position);
   const setOpen = useGuestbookDialogStore((state) => state.setOpen);
   const { data: user } = useUserInfo();
+  // 모달과 무관하게 마운트 시 조회·구독해 트리 뱃지에 반영한다.
+  useChristmasCardCountSync(supabase, user?.id);
   const nickname =
     typeof user?.user_metadata?.nickname === "string" ? user.user_metadata.nickname : "";
 

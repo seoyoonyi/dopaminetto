@@ -1,0 +1,123 @@
+import { removeRealtimeTopic } from "@/shared/lib/realtime/realtimeTopicCleanup";
+import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
+import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { useEffect } from "react";
+
+import { fetchChristmasCardCount } from "../api/fetchChristmasCardCount";
+
+/** 카드 작성 성공 시 ["christmasCards"] 무효화에 함께 재조회되도록 갤러리 키 아래에 둔다. */
+const CHRISTMAS_CARD_COUNT_QUERY_KEY = ["christmasCards", "count"];
+/** Realtime 이벤트가 몰려도 개수 재조회는 이 간격에 한 번으로 묶는다. */
+const CHRISTMAS_CARD_COUNT_REFETCH_THROTTLE_MS = 2_500;
+/** Realtime 이벤트가 누락되거나 채널이 끊긴 경우를 대비한 안전망 조회 간격이다. */
+const CHRISTMAS_CARD_COUNT_SAFETY_REFETCH_MS = 60_000;
+
+/** 구독마다 다른 topic을 써서, 정리 중인 이전 채널이 같은 topic으로 재사용되지 않게 한다. */
+let channelSequence = 0;
+
+/**
+ * 크리스마스 카드 개수를 조회하고 Realtime 변경 시 다시 조회해 Phaser 트리 뱃지가 구독하는 스토어에 동기화한다.
+ * 스토어는 성공한 조회 결과(data)로만 갱신하므로 재조회가 실패해도 마지막 정상 개수가 유지된다.
+ */
+export function useChristmasCardCountSync(supabase: SupabaseClient, userId: string | undefined) {
+  const queryClient = useQueryClient();
+  const { data } = useQuery({
+    queryKey: CHRISTMAS_CARD_COUNT_QUERY_KEY,
+    queryFn: () => fetchChristmasCardCount(supabase),
+    // 세션 확인 전 anon 권한으로 조회하면 RLS에 따라 0개나 오류가 될 수 있어 인증 사용자 확인 뒤에 조회한다.
+    enabled: Boolean(userId),
+    refetchInterval: CHRISTMAS_CARD_COUNT_SAFETY_REFETCH_MS,
+    refetchIntervalInBackground: false,
+  });
+
+  // Phaser가 읽는 외부 스토어와 동기화하므로 effect에서 반영한다.
+  useEffect(() => {
+    if (data !== undefined) useChristmasCardCountStore.getState().setCount(data);
+  }, [data]);
+
+  useEffect(() => {
+    if (!userId) return;
+
+    let active = true;
+    let lastRefetchAt = Number.NEGATIVE_INFINITY;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const refetchCount = async () => {
+      timer = undefined;
+      lastRefetchAt = Date.now();
+      // 진행 중인 조회는 이벤트 전에 DB를 읽었을 수 있으므로 끝난 뒤 한 번 더 조회한다.
+      // 취소하고 다시 조회하면 조회가 throttle 간격보다 느릴 때 매번 끊겨 완료되지 못한다.
+      const options = { cancelRefetch: false };
+      const wasFetching = queryClient.isFetching({ queryKey: CHRISTMAS_CARD_COUNT_QUERY_KEY }) > 0;
+      await queryClient.invalidateQueries({ queryKey: CHRISTMAS_CARD_COUNT_QUERY_KEY }, options);
+      if (wasFetching && active) {
+        await queryClient.invalidateQueries({ queryKey: CHRISTMAS_CARD_COUNT_QUERY_KEY }, options);
+      }
+    };
+
+    // 간격이 지났으면 바로 조회하고, 간격 안의 요청은 다음 허용 시점의 한 번으로 묶는다.
+    // 묶인 요청 이후의 변경도 그 조회가 반영하므로 마지막 이벤트가 빠지지 않고, 지연은 최대 한 간격이다.
+    const requestRefetch = () => {
+      if (!active || timer) return;
+      const wait = Math.max(
+        0,
+        lastRefetchAt + CHRISTMAS_CARD_COUNT_REFETCH_THROTTLE_MS - Date.now(),
+      );
+      timer = setTimeout(() => void refetchCount(), wait);
+    };
+
+    const subscribeChannel = () => {
+      channelSequence += 1;
+      const name = `christmas-card-count:${channelSequence}`;
+      const channel: RealtimeChannel = supabase
+        .channel(name)
+        // DELETE 이벤트에는 서버 filter가 적용되지 않으므로 event_type filter 없이 받고 실제 개수를 다시 조회한다.
+        .on("postgres_changes", { event: "*", schema: "public", table: "seasonal_cards" }, () => {
+          // 교체된 이전 채널의 늦은 콜백은 무시한다.
+          if (channel === current.channel) requestRefetch();
+        })
+        .subscribe((status) => {
+          // 최초 연결·재연결·복구 모두, 구독 전 구간의 변경이 반영되도록 SUBSCRIBED 이후 개수로 맞춘다.
+          if (channel === current.channel && status === "SUBSCRIBED") requestRefetch();
+        });
+      return { name, channel };
+    };
+
+    // 같은 topic만 지우는 공용 정리로, removeChannel()로 빠지지 않는 teardown된 채널도 registry에서 제거한다.
+    const removeChannel = (name: string) =>
+      void removeRealtimeTopic(supabase, name, { logPrefix: "christmasCardCountSync" });
+
+    let current = subscribeChannel();
+
+    // realtime-js 2.99.1은 공용 소켓을 수동 disconnect()하면(townChannelManager 소켓 리셋) 모든 채널을
+    // 상태 콜백 없이 teardown("closed", 바인딩 제거)하고, connect() 뒤에도 다시 join하지 않는다.
+    // errored·joining은 rejoinTimer가 자동 재연결 중이고 joined는 정상이므로 그대로 둔다.
+    // 새 채널을 동기적으로 먼저 만들어 겹친 복구 신호는 새 채널을 보고 멈추고, 소켓에 채널이 남아 있어
+    // 이전 채널 제거가 공용 소켓을 끊지 않는다.
+    const recoverLostChannel = () => {
+      const { channel } = current;
+      if (channel.state !== "closed" && supabase.getChannels().includes(channel)) return;
+      const lost = current;
+      current = subscribeChannel();
+      removeChannel(lost.name);
+    };
+
+    const recoveryCheckTimer = setInterval(
+      recoverLostChannel,
+      CHRISTMAS_CARD_COUNT_SAFETY_REFETCH_MS,
+    );
+    document.addEventListener("visibilitychange", recoverLostChannel);
+    window.addEventListener("online", recoverLostChannel);
+
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      clearInterval(recoveryCheckTimer);
+      document.removeEventListener("visibilitychange", recoverLostChannel);
+      window.removeEventListener("online", recoverLostChannel);
+      removeChannel(current.name);
+    };
+  }, [queryClient, supabase, userId]);
+}

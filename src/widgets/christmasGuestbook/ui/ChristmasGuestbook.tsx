@@ -3,7 +3,6 @@
 import {
   ChristmasCardDialog,
   createChristmasCard,
-  fetchChristmasCardCount,
   fetchChristmasCards,
   useChristmasCardCountSync,
 } from "@/features/christmasCard";
@@ -19,7 +18,6 @@ async function submitChristmasCard(nickname: string, message: string) {
 }
 
 const loadChristmasCards = (page: number) => fetchChristmasCards(supabase, page);
-const loadChristmasCardCount = () => fetchChristmasCardCount(supabase);
 
 export function ChristmasGuestbook({
   gameAreaRef,
@@ -31,9 +29,8 @@ export function ChristmasGuestbook({
   const position = useGuestbookDialogStore((state) => state.position);
   const setOpen = useGuestbookDialogStore((state) => state.setOpen);
   const { data: user } = useUserInfo();
-  // 세션 확인 전 anon 권한으로 조회하면 RLS에 따라 0개나 오류가 될 수 있어 인증 사용자 확인 뒤에 조회한다.
-  // 모달과 무관하게 마운트 시 조회해 트리 뱃지에 반영한다.
-  useChristmasCardCountSync(loadChristmasCardCount, Boolean(user?.id));
+  // 모달과 무관하게 마운트 시 조회·구독해 트리 뱃지에 반영한다.
+  useChristmasCardCountSync(supabase, user?.id);
   const nickname =
     typeof user?.user_metadata?.nickname === "string" ? user.user_metadata.nickname : "";
 

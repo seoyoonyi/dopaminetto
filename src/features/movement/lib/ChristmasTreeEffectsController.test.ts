@@ -1,8 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ChristmasTreeEffectsController } from "./ChristmasTreeEffectsController";
 
 describe("ChristmasTreeEffectsController", () => {
+  afterEach(() => {
+    useChristmasCardCountStore.setState({ count: null });
+  });
+
   it("320×357 트리 본체와 24프레임 장식 시트를 미리 불러온다", () => {
     const image = vi.fn();
     const spritesheet = vi.fn();
@@ -221,6 +226,7 @@ describe("ChristmasTreeEffectsController", () => {
   });
 
   it("트리 몸통 오른쪽에 원본 비율의 대표 카드와 클릭 이벤트 없는 개수 뱃지를 표시한다", () => {
+    useChristmasCardCountStore.setState({ count: 0 });
     const tree = createTreeHarness();
 
     new ChristmasTreeEffectsController(
@@ -297,6 +303,103 @@ describe("ChristmasTreeEffectsController", () => {
     expect(tree.scene.add.image).toHaveBeenCalledWith(758, 634, "christmas-tree-card");
     expect(tree.scene.add.image).not.toHaveBeenCalledWith(759, 636, "christmas-tree-card");
     expect(tree.card.destroy).toHaveBeenCalledOnce();
+  });
+
+  it("최초 개수 조회 전에는 개수 뱃지를 숨기고 카드는 그대로 표시한다", () => {
+    const tree = createTreeHarness();
+
+    new ChristmasTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      vi.fn(),
+    );
+
+    expect(tree.countBox.setVisible).toHaveBeenLastCalledWith(false);
+    expect(tree.countLabel.setVisible).toHaveBeenLastCalledWith(false);
+    expect(tree.countLabel.setText).not.toHaveBeenCalled();
+    expect(tree.countBox.fillRoundedRect).not.toHaveBeenCalled();
+    expect(tree.card.destroy).not.toHaveBeenCalled();
+  });
+
+  it("개수 스토어가 바뀌면 오브젝트를 새로 만들지 않고 999+ 상한을 적용한 문구와 배경만 다시 그린다", () => {
+    const tree = createTreeHarness();
+    // 실제 Text처럼 문구 길이에 따라 글자 폭이 달라지게 한다.
+    tree.countLabel.setText.mockImplementation(function (this: { width: number }, text: string) {
+      this.width = text.length * 10;
+      return this;
+    });
+    new ChristmasTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      vi.fn(),
+    );
+    const createdCounts = {
+      image: tree.scene.add.image.mock.calls.length,
+      text: tree.scene.add.text.mock.calls.length,
+      graphics: tree.scene.add.graphics.mock.calls.length,
+    };
+
+    // 1,000개 이상은 실제 개수와 관계없이 "999+"로 줄여 뱃지 폭이 계속 늘지 않게 한다.
+    for (const [count, text] of [
+      [0, "메시지 0개"],
+      [60, "메시지 60개"],
+      [999, "메시지 999개"],
+      [1000, "메시지 999+"],
+      [500_000_000, "메시지 999+"],
+    ] as const) {
+      useChristmasCardCountStore.getState().setCount(count);
+
+      expect(tree.countLabel.setText).toHaveBeenLastCalledWith(text);
+      expect(tree.countBox.setVisible).toHaveBeenLastCalledWith(true);
+      expect(tree.countLabel.setVisible).toHaveBeenLastCalledWith(true);
+      // 글자 폭과 관계없이 좌우 9px, 상단 4px·하단 6px 여백을 유지한다.
+      expect(tree.countBox.strokeRoundedRect).toHaveBeenLastCalledWith(
+        0,
+        -48,
+        text.length * 10 + 18,
+        48,
+        6,
+      );
+    }
+    expect(tree.countBox.clear).toHaveBeenCalledTimes(5);
+    expect({
+      image: tree.scene.add.image.mock.calls.length,
+      text: tree.scene.add.text.mock.calls.length,
+      graphics: tree.scene.add.graphics.mock.calls.length,
+    }).toEqual(createdCounts);
+  });
+
+  it("같은 개수로 다시 저장되면 뱃지를 다시 그리지 않는다", () => {
+    useChristmasCardCountStore.setState({ count: 60 });
+    const tree = createTreeHarness();
+    new ChristmasTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      vi.fn(),
+    );
+
+    useChristmasCardCountStore.getState().setCount(60);
+
+    expect(tree.countLabel.setText).toHaveBeenCalledOnce();
+    expect(tree.countBox.clear).toHaveBeenCalledOnce();
+  });
+
+  it("destroy 뒤에는 개수 스토어 변경을 구독하지 않는다", () => {
+    const tree = createTreeHarness();
+    const controller = new ChristmasTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      vi.fn(),
+    );
+
+    controller.destroy();
+    useChristmasCardCountStore.getState().setCount(5);
+
+    expect(tree.countLabel.setText).not.toHaveBeenCalled();
   });
 
   it("destroy에서 대표 카드와 개수 뱃지를 정리한다", () => {
@@ -473,6 +576,7 @@ function createBubble() {
   return {
     clear: vi.fn().mockReturnThis(),
     setDepth: vi.fn().mockReturnThis(),
+    setVisible: vi.fn().mockReturnThis(),
     fillStyle: vi.fn().mockReturnThis(),
     lineStyle: vi.fn().mockReturnThis(),
     fillRoundedRect: vi.fn().mockReturnThis(),
@@ -489,6 +593,7 @@ function createCountLabel() {
     height: 38,
     setOrigin: vi.fn().mockReturnThis(),
     setDepth: vi.fn().mockReturnThis(),
+    setVisible: vi.fn().mockReturnThis(),
     setText: vi.fn().mockReturnThis(),
     destroy: vi.fn(),
   };

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { useMovementStore } from "@/features/movement/model/useMovementStore";
 import { useSettingsDialogStore } from "@/shared/store";
+import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
 import { useGuestbookDialogStore } from "@/shared/store/useGuestbookDialogStore";
 import { useNicknameDialogStore } from "@/shared/store/useNicknameDialogStore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,6 +26,7 @@ describe("TownScene 크리스마스 트리 연동", () => {
   afterEach(() => {
     shutdownScenes.splice(0).forEach((shutdown) => shutdown());
     useMovementStore.setState({ remotePlayers: {}, userId: "" });
+    useChristmasCardCountStore.setState({ count: null });
     vi.restoreAllMocks();
   });
 
@@ -95,6 +97,33 @@ describe("TownScene 크리스마스 트리 연동", () => {
     expect(
       images.find((image) => image.texture?.key === "christmas-tree-card")?.destroy,
     ).toHaveBeenCalledOnce();
+  });
+
+  it("Scene에 다시 들어가도 개수 구독이 중복되지 않고 종료된 Scene의 뱃지는 갱신하지 않는다", () => {
+    const mapLoader = {
+      getBackgroundImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
+      getFrontImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
+      getMapBounds: () => ({ x: 0, y: 0, width: 1448, height: 1086 }),
+      getChristmasTreeEffect: () => ({ id: 436, name: "christmas-tree", x: 734, y: 857 }),
+    } as never;
+    useMovementStore.setState({ mapLoader });
+    const first = makeScene();
+    first.scene.create();
+    // 개수 조회 전에는 뱃지 문구가 비어 있으므로 빈 Text가 개수 뱃지다.
+    const firstBadge = first.labels.find((label) => label.text === "");
+    first.events.emit("shutdown");
+
+    useMovementStore.setState({ mapLoader });
+    const second = makeScene();
+    second.scene.create();
+    const secondBadge = second.labels.find((label) => label.text === "");
+    useChristmasCardCountStore.getState().setCount(7);
+
+    expect(firstBadge?.text).toBe("");
+    expect(secondBadge?.text).toBe("메시지 7개");
+    expect(
+      second.images.filter((image) => image.texture?.key === "christmas-tree-card"),
+    ).toHaveLength(1);
   });
 
   it("입장 직후에는 캐롤 컨트롤러를 만들지 않고 지연 시간이 지난 뒤 한 번만 만든다", () => {

@@ -1,4 +1,5 @@
 import type { ChristmasTreeEffect } from "@/entities/village";
+import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
 import * as Phaser from "phaser";
 
 export const CHRISTMAS_TREE_BASE_ASSET_KEY = "christmas-tree-base";
@@ -29,6 +30,8 @@ const COUNT_BADGE_BORDER_WIDTH = 2;
 const COUNT_BADGE_FILL_COLOR = 0xc62026;
 const COUNT_BADGE_BORDER_COLOR = 0xfff1cc;
 const COUNT_BADGE_TEXT_COLOR = "#fff8e7";
+/** 개수가 아무리 커져도 뱃지 폭이 일정 이상 늘지 않도록 이 값을 넘으면 "999+"로 줄여 표시한다. */
+const COUNT_BADGE_MAX_DISPLAY_COUNT = 999;
 /**
  * 카드와 뱃지가 함께 쓰는 블러 없는 그림자. 오른쪽 아래로 살짝 내려 트리에서 떨어져 매달린 입체감을 준다.
  * 어두운 초록 가지 위에서도 보이도록 짙은 브라운을 쓰고, 뱃지는 카드보다 약하게 둔다.
@@ -93,6 +96,7 @@ export class ChristmasTreeEffectsController {
   private readonly cardShadow?: Phaser.GameObjects.Image;
   private readonly countBadgeBox: Phaser.GameObjects.Graphics;
   private readonly countBadgeText: Phaser.GameObjects.Text;
+  private readonly unsubscribeMessageCount: () => void;
   /** WebGL이 아니면 preFX가 없으므로 glow 없이 기존 인터랙션만 유지한다. */
   private readonly glow?: Phaser.FX.Glow;
   private readonly onOpenGuestbook: (position: { x: number; y: number }) => void;
@@ -212,13 +216,25 @@ export class ChristmasTreeEffectsController {
       })
       .setOrigin(0, 1)
       .setDepth(depth);
-    // 실제 개수 연동 전까지 임시값을 표시한다.
-    this.setMessageCount(0);
+    // 오브젝트는 다시 만들지 않고, 개수가 바뀔 때 뱃지 문구와 배경만 다시 그린다.
+    this.setMessageCount(useChristmasCardCountStore.getState().count);
+    this.unsubscribeMessageCount = useChristmasCardCountStore.subscribe((state, previous) => {
+      if (state.count !== previous.count) this.setMessageCount(state.count);
+    });
   }
 
-  /** 뱃지 문구를 바꾸고, 글자 폭에 맞춰 배경을 다시 그린다. */
-  private setMessageCount(count: number): void {
-    this.countBadgeText.setText(`메시지 ${count}개`);
+  /** 최초 조회 전(null)에는 뱃지를 숨기고, 개수가 있으면 문구와 글자 폭에 맞춘 배경을 다시 그린다. */
+  private setMessageCount(count: number | null): void {
+    const visible = count !== null;
+    this.countBadgeBox.setVisible(visible);
+    this.countBadgeText.setVisible(visible);
+    if (!visible) return;
+
+    this.countBadgeText.setText(
+      count > COUNT_BADGE_MAX_DISPLAY_COUNT
+        ? `메시지 ${COUNT_BADGE_MAX_DISPLAY_COUNT}+`
+        : `메시지 ${count}개`,
+    );
 
     const width = Math.ceil(this.countBadgeText.width) + COUNT_BADGE_PADDING_X * 2;
     const height =
@@ -246,6 +262,7 @@ export class ChristmasTreeEffectsController {
     // scene shutdown 시 DisplayList가 먼저 오브젝트를 파괴하므로 base.scene이 없을 수 있다.
     // Container.destroy()는 말풍선 Graphics·Text 자식까지 함께 파괴한다.
     // GameObject.destroy()가 리스너·인터랙션·커서·preFX(glow) 정리를 담당하고, 중복 호출은 무시된다.
+    this.unsubscribeMessageCount();
     this.hint.destroy();
     this.base.destroy();
     this.decoration.destroy();

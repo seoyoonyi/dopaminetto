@@ -53,7 +53,9 @@ export const PresenceToolbarButton = ({
             ? "음성 연결 중…"
             : voiceConnectionStatus === "error"
               ? "음성 연결 실패"
-              : "음성 연결 대기"}
+              : voiceConnectionStatus === "paused"
+                ? "음성 기능 일시 중단"
+                : "음성 연결 대기"}
         </span>
       )}
       <div className="ml-auto w-16 shrink-0 sm:w-auto">

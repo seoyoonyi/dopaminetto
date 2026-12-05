@@ -94,8 +94,8 @@ const createFakeMeeting = (joinRoom: ReturnType<typeof vi.fn>) => {
   };
   return {
     self,
-    joinRoom,
-    leaveRoom: vi.fn().mockResolvedValue(undefined),
+    join: joinRoom,
+    leave: vi.fn().mockResolvedValue(undefined),
   };
 };
 

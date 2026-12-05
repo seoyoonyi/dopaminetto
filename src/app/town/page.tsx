@@ -179,6 +179,7 @@ function ActiveTownPage() {
       ) : null}
       <TownToolbar
         isSpeaker={voiceRole === "speaker"}
+        isSpeakerCandidate={voiceRole === null && canStartSpeakerConnection}
         leadingSlot={
           userNickname ? <NicknameChangeButton townConnectionStatus={townConnectionStatus} /> : null
         }

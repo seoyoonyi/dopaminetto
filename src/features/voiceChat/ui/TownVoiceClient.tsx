@@ -147,13 +147,13 @@ export function TownVoiceClient({
     let connectInFlight = false;
 
     const leaveMeeting = (meeting: NonNullable<typeof client>) => {
-      void meeting.leaveRoom("left").catch((error: unknown) => {
-        console.warn("[TownVoiceClient] leaveRoom failed", error);
+      void meeting.leave("left").catch((error: unknown) => {
+        console.warn("[TownVoiceClient] leave failed", error);
       });
     };
 
     /**
-     * 새로고침/탭 종료/앱 강제 종료 시 React effect cleanup(leaveRoom)이 실행되지 않을 수 있어,
+     * 새로고침/탭 종료/앱 강제 종료 시 React effect cleanup에서 leave 호출이 실행되지 않을 수 있어,
      * pagehide에서 best-effort로 한 번 더 시도한다. 같은 userId로 즉시 재입장하면
      * 서버에 이전 세션이 잠시 남아있어 새 세션의 트랙 구독이 꼬일 수 있기 때문이다.
      */
@@ -383,7 +383,7 @@ export function TownVoiceClient({
         };
 
         setStatus("joining");
-        await initializedMeeting.joinRoom();
+        await initializedMeeting.join();
 
         // cleanup 이후 join이 완료돼도 이전 방문의 연결을 남기지 않는다.
         if (!isMounted) {

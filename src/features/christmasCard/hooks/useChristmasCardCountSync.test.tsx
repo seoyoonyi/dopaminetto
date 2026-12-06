@@ -18,6 +18,9 @@ import { useChristmasCardCountSync } from "./useChristmasCardCountSync";
 
 vi.mock("../api/fetchChristmasCardCount", () => ({ fetchChristmasCardCount: vi.fn() }));
 
+const ensureFreshRealtimeAuthOnce = vi.hoisted(() => vi.fn());
+vi.mock("@/shared/lib/realtime/realtimeAuthFreshness", () => ({ ensureFreshRealtimeAuthOnce }));
+
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 // fake timer에서 TanStack의 setTimeout(0) 알림이 flush 뒤로 밀리지 않도록 즉시 알린다.
 notifyManager.setScheduler((callback) => callback());
@@ -28,6 +31,7 @@ type FakeChannel = {
   topic: string;
   state: string;
   on: ReturnType<typeof vi.fn>;
+  subscribe: ReturnType<typeof vi.fn>;
   emitChange: () => void;
   emitStatus: (status: string) => void;
 };
@@ -127,6 +131,8 @@ const count = () => useChristmasCardCountStore.getState().count;
 beforeEach(() => {
   vi.useFakeTimers();
   fetchCount.mockReset();
+  ensureFreshRealtimeAuthOnce.mockReset();
+  ensureFreshRealtimeAuthOnce.mockResolvedValue("access-token");
   useChristmasCardCountStore.setState({ count: null });
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   container = document.createElement("div");
@@ -308,7 +314,7 @@ describe("useChristmasCardCountSync", () => {
     root = createRoot(container);
   });
 
-  it("StrictMode에서도 이전 채널을 제거하고 활성 채널 하나만 개수를 갱신한다", async () => {
+  it("StrictMode에서 정리된 첫 effect는 인증 갱신 뒤에도 채널을 만들지 않고 활성 채널 하나만 개수를 갱신한다", async () => {
     fetchCount.mockResolvedValue(60);
     const { supabase, channels } = createSupabase();
 
@@ -325,16 +331,11 @@ describe("useChristmasCardCountSync", () => {
     await advance(0);
     const callsBeforeEvents = fetchCount.mock.calls.length;
 
-    expect(channels).toHaveLength(2);
-    expect(channels[0].topic).not.toBe(channels[1].topic);
-    expect(supabase.removeChannel).toHaveBeenCalledTimes(1);
-    expect(supabase.removeChannel).toHaveBeenCalledWith(channels[0]);
+    expect(ensureFreshRealtimeAuthOnce).toHaveBeenCalledTimes(2);
+    expect(channels).toHaveLength(1);
+    expect(supabase.removeChannel).not.toHaveBeenCalled();
 
     channels[0].emitChange();
-    await advance(5_000);
-    expect(fetchCount).toHaveBeenCalledTimes(callsBeforeEvents);
-
-    channels[1].emitChange();
     await advance(0);
     expect(fetchCount).toHaveBeenCalledTimes(callsBeforeEvents + 1);
   });
@@ -533,12 +534,150 @@ describe("useChristmasCardCountSync", () => {
         ),
       );
       await advance(0);
-      expect(channels).toHaveLength(2);
+      expect(channels).toHaveLength(1);
 
-      teardownSilently(channels[1]);
+      teardownSilently(channels[0]);
       await emitRecoverySignal("visibilitychange");
 
-      expect(channels).toHaveLength(3);
+      expect(channels).toHaveLength(2);
+    });
+  });
+
+  describe("Realtime 인증 갱신 후 구독", () => {
+    const resolveAuth = (auth: ReturnType<typeof deferred<string | null>>, token: string | null) =>
+      act(async () => auth.resolve(token));
+
+    it("최초 구독은 인증 갱신이 끝나기 전에는 채널을 만들지 않고, 끝난 뒤 채널 하나만 구독한다", async () => {
+      fetchCount.mockResolvedValue(60);
+      const auth = deferred<string | null>();
+      ensureFreshRealtimeAuthOnce.mockReturnValueOnce(auth.promise);
+      const { supabase, channels } = createSupabase();
+
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      expect(ensureFreshRealtimeAuthOnce).toHaveBeenCalledWith(supabase);
+      expect(supabase.channel).not.toHaveBeenCalled();
+
+      await resolveAuth(auth, "access-token");
+      expect(channels).toHaveLength(1);
+      expect(channels[0].subscribe).toHaveBeenCalledTimes(1);
+    });
+
+    it("유실 채널 복구 중 인증 갱신을 기다리는 동안 이전 채널을 유지하고, 끝난 뒤 새 채널 구독 → 이전 채널 제거 순으로 교체한다", async () => {
+      fetchCount.mockResolvedValue(60);
+      const { supabase, channels } = createSupabase();
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      teardownSilently(channels[0]);
+      const auth = deferred<string | null>();
+      ensureFreshRealtimeAuthOnce.mockReturnValueOnce(auth.promise);
+
+      await emitRecoverySignal("visibilitychange");
+      expect(channels).toHaveLength(1);
+      expect(supabase.removeChannel).not.toHaveBeenCalled();
+
+      await resolveAuth(auth, "access-token");
+      expect(channels).toHaveLength(2);
+      expect(supabase.removeChannel).toHaveBeenCalledWith(channels[0]);
+      expect(channels[1].subscribe.mock.invocationCallOrder[0]).toBeLessThan(
+        supabase.removeChannel.mock.invocationCallOrder[0],
+      );
+    });
+
+    it("인증 갱신을 기다리는 동안 여러 복구 신호가 겹쳐도 인증 확인과 새 채널은 한 번만 만든다", async () => {
+      fetchCount.mockResolvedValue(60);
+      const { supabase, channels } = createSupabase();
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      teardownSilently(channels[0]);
+      ensureFreshRealtimeAuthOnce.mockClear();
+      const auth = deferred<string | null>();
+      ensureFreshRealtimeAuthOnce.mockReturnValueOnce(auth.promise);
+
+      await emitRecoverySignal("visibilitychange");
+      await emitRecoverySignal("online");
+      await advance(60_000);
+      expect(ensureFreshRealtimeAuthOnce).toHaveBeenCalledTimes(1);
+
+      await resolveAuth(auth, "access-token");
+      await emitRecoverySignal("online");
+
+      expect(channels).toHaveLength(2);
+      expect(supabase.removeChannel).toHaveBeenCalledTimes(1);
+    });
+
+    it("인증 갱신을 기다리는 동안 unmount 되면 끝난 뒤에도 채널을 만들지 않는다", async () => {
+      fetchCount.mockResolvedValue(60);
+      const auth = deferred<string | null>();
+      ensureFreshRealtimeAuthOnce.mockReturnValueOnce(auth.promise);
+      const { supabase } = createSupabase();
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+
+      await act(async () => root.unmount());
+      await resolveAuth(auth, "access-token");
+      await advance(60_000 * 2);
+
+      expect(supabase.channel).not.toHaveBeenCalled();
+      expect(supabase.removeChannel).not.toHaveBeenCalled();
+      root = createRoot(container);
+    });
+
+    it.each([
+      ["null 반환", () => ensureFreshRealtimeAuthOnce.mockResolvedValueOnce(null)],
+      ["예외", () => ensureFreshRealtimeAuthOnce.mockRejectedValueOnce(new Error("refresh"))],
+    ])(
+      "최초 인증 갱신이 실패(%s)하면 구독하지 않고 60초 안전망 조회를 유지하다가 다음 점검에서 다시 구독한다",
+      async (_label, failAuth) => {
+        fetchCount.mockResolvedValueOnce(60).mockResolvedValueOnce(61);
+        failAuth();
+        const { supabase, channels } = createSupabase();
+        await render(<CountSync supabase={supabase} userId="user-1" />);
+        await advance(0);
+
+        expect(channels).toHaveLength(0);
+        expect(count()).toBe(60);
+
+        await advance(60_000);
+        expect(count()).toBe(61);
+        expect(channels).toHaveLength(1);
+      },
+    );
+
+    it.each([
+      ["null 반환", () => ensureFreshRealtimeAuthOnce.mockResolvedValueOnce(null)],
+      ["예외", () => ensureFreshRealtimeAuthOnce.mockRejectedValueOnce(new Error("refresh"))],
+    ])(
+      "복구 중 인증 갱신이 실패(%s)하면 유실 채널을 그대로 두고 다음 복구 신호에 다시 시도한다",
+      async (_label, failAuth) => {
+        fetchCount.mockResolvedValue(60);
+        const { supabase, channels } = createSupabase();
+        await render(<CountSync supabase={supabase} userId="user-1" />);
+        teardownSilently(channels[0]);
+        failAuth();
+
+        await emitRecoverySignal("visibilitychange");
+        expect(channels).toHaveLength(1);
+        expect(supabase.removeChannel).not.toHaveBeenCalled();
+
+        await emitRecoverySignal("online");
+        expect(channels).toHaveLength(2);
+        expect(supabase.removeChannel).toHaveBeenCalledWith(channels[0]);
+      },
+    );
+
+    it("인증 갱신을 기다리는 동안 사용자가 바뀌면 이전 사용자의 채널은 만들지 않고 새 사용자 채널 하나만 구독한다", async () => {
+      fetchCount.mockResolvedValue(60);
+      const firstAuth = deferred<string | null>();
+      const secondAuth = deferred<string | null>();
+      ensureFreshRealtimeAuthOnce
+        .mockReturnValueOnce(firstAuth.promise)
+        .mockReturnValueOnce(secondAuth.promise);
+      const { supabase, channels } = createSupabase();
+
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      await render(<CountSync supabase={supabase} userId="user-2" />);
+      await resolveAuth(secondAuth, "user-2-token");
+      await resolveAuth(firstAuth, "user-1-token");
+
+      expect(channels).toHaveLength(1);
+      expect(supabase.removeChannel).not.toHaveBeenCalled();
     });
   });
 

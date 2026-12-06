@@ -2,7 +2,7 @@ import { ensureFreshRealtimeAuthOnce } from "@/shared/lib/realtime/realtimeAuthF
 import { removeRealtimeTopic } from "@/shared/lib/realtime/realtimeTopicCleanup";
 import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
 import type { RealtimeChannel, SupabaseClient } from "@supabase/supabase-js";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { focusManager, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useEffect } from "react";
 
@@ -31,6 +31,9 @@ export function useChristmasCardCountSync(supabase: SupabaseClient, userId: stri
     enabled: Boolean(userId),
     refetchInterval: CHRISTMAS_CARD_COUNT_SAFETY_REFETCH_MS,
     refetchIntervalInBackground: false,
+    // 복귀 동기화는 아래 effect가 throttle과 진행 중 조회를 고려해 직접 한다. TanStack 포커스 재조회는
+    // 진행 중 조회에 합쳐져 백그라운드 변경을 놓칠 수 있고, staleTime에 따라 생략되며, 예약된 재조회와 겹친다.
+    refetchOnWindowFocus: false,
   });
 
   // Phaser가 읽는 외부 스토어와 동기화하므로 effect에서 반영한다.
@@ -45,15 +48,20 @@ export function useChristmasCardCountSync(supabase: SupabaseClient, userId: stri
     let lastRefetchAt = Number.NEGATIVE_INFINITY;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
+    const isBackground = () => !focusManager.isFocused();
+
     const refetchCount = async () => {
       timer = undefined;
+      // 백그라운드 탭에서는 Realtime 변경·SUBSCRIBED·숨기기 전 예약분에 따른 재조회를 생략하고 복귀 시 한 번 동기화한다.
+      // 구독과 유실 채널 복구는 그대로 유지한다.
+      if (isBackground()) return;
       lastRefetchAt = Date.now();
       // 진행 중인 조회는 이벤트 전에 DB를 읽었을 수 있으므로 끝난 뒤 한 번 더 조회한다.
       // 취소하고 다시 조회하면 조회가 throttle 간격보다 느릴 때 매번 끊겨 완료되지 못한다.
       const options = { cancelRefetch: false };
       const wasFetching = queryClient.isFetching({ queryKey: CHRISTMAS_CARD_COUNT_QUERY_KEY }) > 0;
       await queryClient.invalidateQueries({ queryKey: CHRISTMAS_CARD_COUNT_QUERY_KEY }, options);
-      if (wasFetching && active) {
+      if (wasFetching && active && !isBackground()) {
         await queryClient.invalidateQueries({ queryKey: CHRISTMAS_CARD_COUNT_QUERY_KEY }, options);
       }
     };
@@ -121,6 +129,11 @@ export function useChristmasCardCountSync(supabase: SupabaseClient, userId: stri
     const recoverLostChannel = () => void ensureChannel();
     recoverLostChannel();
 
+    // 복귀 시 동기화한다. 숨기기 전 예약분이 남아 있으면 그 한 번으로 묶인다.
+    const unsubscribeFocus = focusManager.subscribe((focused) => {
+      if (focused) requestRefetch();
+    });
+
     const recoveryCheckTimer = setInterval(
       recoverLostChannel,
       CHRISTMAS_CARD_COUNT_SAFETY_REFETCH_MS,
@@ -131,6 +144,7 @@ export function useChristmasCardCountSync(supabase: SupabaseClient, userId: stri
     return () => {
       active = false;
       clearTimeout(timer);
+      unsubscribeFocus();
       clearInterval(recoveryCheckTimer);
       document.removeEventListener("visibilitychange", recoverLostChannel);
       window.removeEventListener("online", recoverLostChannel);

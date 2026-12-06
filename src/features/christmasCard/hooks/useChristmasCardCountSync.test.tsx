@@ -681,6 +681,217 @@ describe("useChristmasCardCountSync", () => {
     });
   });
 
+  describe("백그라운드 탭의 Realtime 재조회", () => {
+    const goBackground = () => act(async () => focusManager.setFocused(false));
+    const goForeground = () => act(async () => focusManager.setFocused(true));
+
+    it("백그라운드에서는 Realtime 변경에도 개수를 다시 조회하지 않고 채널 구독은 유지한다", async () => {
+      fetchCount.mockResolvedValue(60);
+      const { supabase, channels } = createSupabase();
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      channels[0].emitStatus("SUBSCRIBED");
+      await advance(0);
+      const callsBeforeBackground = fetchCount.mock.calls.length;
+
+      await goBackground();
+      channels[0].emitChange();
+      await advance(5_000);
+
+      expect(fetchCount).toHaveBeenCalledTimes(callsBeforeBackground);
+      expect(channels).toHaveLength(1);
+      expect(supabase.removeChannel).not.toHaveBeenCalled();
+    });
+
+    it("백그라운드 전환 직전에 예약된 throttle 재조회는 백그라운드에서 만료돼도 조회하지 않는다", async () => {
+      fetchCount.mockResolvedValue(60);
+      const { supabase, channels } = createSupabase();
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      await advance(0);
+      channels[0].emitChange();
+      await advance(0);
+      // 간격 안의 이벤트로 2.5초 뒤 재조회를 예약해 둔다.
+      channels[0].emitChange();
+      const callsBeforeBackground = fetchCount.mock.calls.length;
+
+      await goBackground();
+      await advance(5_000);
+
+      expect(fetchCount).toHaveBeenCalledTimes(callsBeforeBackground);
+    });
+
+    it("진행 중인 조회가 백그라운드에서 끝나면 이어지는 추가 재조회를 하지 않는다", async () => {
+      fetchCount.mockResolvedValueOnce(60);
+      const { supabase, channels } = createSupabase();
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      await advance(0);
+      const slow = deferred<number>();
+      fetchCount.mockReturnValueOnce(slow.promise);
+      channels[0].emitChange();
+      await advance(2_500);
+      // 조회 중 이벤트는 끝난 뒤 한 번 더 조회하도록 예약된다.
+      channels[0].emitChange();
+      await advance(0);
+
+      await goBackground();
+      await act(async () => slow.resolve(61));
+      await advance(5_000);
+
+      expect(fetchCount).toHaveBeenCalledTimes(2);
+      expect(count()).toBe(61);
+    });
+
+    it("백그라운드에서 SUBSCRIBED가 와도 조회하지 않고 유실 채널 복구는 계속한다", async () => {
+      fetchCount.mockResolvedValue(60);
+      const { supabase, channels } = createSupabase();
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      await advance(0);
+      const callsBeforeBackground = fetchCount.mock.calls.length;
+
+      await goBackground();
+      channels[0].emitStatus("SUBSCRIBED");
+      await advance(3_000);
+      teardownSilently(channels[0]);
+      await emitRecoverySignal("visibilitychange");
+      channels[1].emitStatus("SUBSCRIBED");
+      await advance(3_000);
+
+      expect(channels).toHaveLength(2);
+      expect(supabase.removeChannel).toHaveBeenCalledWith(channels[0]);
+      expect(fetchCount).toHaveBeenCalledTimes(callsBeforeBackground);
+    });
+
+    it("백그라운드에서 여러 변경이 있어도 복귀 시 한 번만 조회해 최신 개수를 반영한다", async () => {
+      fetchCount.mockResolvedValueOnce(60);
+      const { supabase, channels } = createSupabase();
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      await advance(0);
+
+      await goBackground();
+      for (let index = 0; index < 3; index += 1) {
+        channels[0].emitChange();
+        await advance(1_000);
+      }
+      await advance(10_000);
+      expect(fetchCount).toHaveBeenCalledTimes(1);
+
+      fetchCount.mockResolvedValueOnce(63);
+      await goForeground();
+      await advance(10_000);
+
+      expect(fetchCount).toHaveBeenCalledTimes(2);
+      expect(count()).toBe(63);
+    });
+
+    it("복귀 뒤 Realtime 변경은 다시 2.5초 throttle에 따라 반영한다", async () => {
+      fetchCount.mockResolvedValue(60);
+      const { supabase, channels } = createSupabase();
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      await advance(0);
+      await goBackground();
+      channels[0].emitChange();
+      await advance(5_000);
+      await goForeground();
+      await advance(0);
+      const callsAfterReturn = fetchCount.mock.calls.length;
+
+      channels[0].emitChange();
+      await advance(500);
+      expect(fetchCount).toHaveBeenCalledTimes(callsAfterReturn);
+
+      await advance(2_000);
+      expect(fetchCount).toHaveBeenCalledTimes(callsAfterReturn + 1);
+    });
+
+    it("실제 document.visibilityState 전환에서도 숨김 중 조회를 생략하고 복귀 시 최신 개수를 반영한다", async () => {
+      const visibility = vi.spyOn(document, "visibilityState", "get");
+      const setVisibility = (state: DocumentVisibilityState) =>
+        act(async () => {
+          visibility.mockReturnValue(state);
+          document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+        });
+      try {
+        fetchCount.mockResolvedValueOnce(60);
+        const { supabase, channels } = createSupabase();
+        await render(<CountSync supabase={supabase} userId="user-1" />);
+        await advance(0);
+
+        await setVisibility("hidden");
+        channels[0].emitChange();
+        await advance(5_000);
+        expect(fetchCount).toHaveBeenCalledTimes(1);
+
+        fetchCount.mockResolvedValueOnce(62);
+        await setVisibility("visible");
+        await advance(0);
+        expect(fetchCount).toHaveBeenCalledTimes(2);
+        expect(count()).toBe(62);
+      } finally {
+        visibility.mockRestore();
+      }
+    });
+
+    it("복귀 시 숨기기 전에 시작된 조회가 진행 중이면 끝난 뒤 다시 조회해 백그라운드 변경을 반영한다", async () => {
+      fetchCount.mockResolvedValueOnce(60);
+      const { supabase, channels } = createSupabase();
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      await advance(0);
+      // 숨기기 전에 시작돼 백그라운드 변경 전의 DB를 읽은 조회다.
+      const slow = deferred<number>();
+      fetchCount.mockReturnValueOnce(slow.promise).mockResolvedValueOnce(62);
+      channels[0].emitChange();
+      await advance(0);
+
+      await goBackground();
+      channels[0].emitChange();
+      await advance(3_000);
+      await goForeground();
+      await act(async () => slow.resolve(61));
+      await advance(0);
+
+      expect(fetchCount).toHaveBeenCalledTimes(3);
+      expect(count()).toBe(62);
+    });
+
+    it("숨기기 전에 예약된 throttle 재조회와 복귀 동기화가 겹쳐도 한 번만 조회한다", async () => {
+      fetchCount.mockResolvedValue(60);
+      const { supabase, channels } = createSupabase();
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      await advance(0);
+      channels[0].emitChange();
+      await advance(0);
+      channels[0].emitChange();
+      const callsBeforeBackground = fetchCount.mock.calls.length;
+
+      await advance(500);
+      await goBackground();
+      await advance(500);
+      await goForeground();
+      await advance(5_000);
+
+      expect(fetchCount).toHaveBeenCalledTimes(callsBeforeBackground + 1);
+    });
+
+    it("전역 staleTime이 길어도 복귀 시 최신 개수를 다시 조회한다", async () => {
+      queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+      });
+      fetchCount.mockResolvedValueOnce(60);
+      const { supabase, channels } = createSupabase();
+      await render(<CountSync supabase={supabase} userId="user-1" />);
+      await advance(0);
+
+      await goBackground();
+      channels[0].emitChange();
+      await advance(3_000);
+      fetchCount.mockResolvedValueOnce(64);
+      await goForeground();
+      await advance(0);
+
+      expect(fetchCount).toHaveBeenCalledTimes(2);
+      expect(count()).toBe(64);
+    });
+  });
+
   it("인증 사용자가 바뀌면 이전 채널을 제거하고 새 채널을 구독한다", async () => {
     fetchCount.mockResolvedValue(60);
     const { supabase, channels } = createSupabase();

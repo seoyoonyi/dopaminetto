@@ -120,7 +120,7 @@ describe("TownScene 크리스마스 트리 연동", () => {
     useChristmasCardCountStore.getState().setCount(7);
 
     expect(firstBadge?.text).toBe("");
-    expect(secondBadge?.text).toBe("메시지 7개");
+    expect(secondBadge?.text).toBe("7");
     expect(
       second.images.filter((image) => image.texture?.key === "christmas-tree-card"),
     ).toHaveLength(1);

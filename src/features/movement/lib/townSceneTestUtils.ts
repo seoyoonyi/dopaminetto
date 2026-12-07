@@ -34,6 +34,7 @@ vi.mock("phaser", () => ({
     },
   },
   Scale: { Events: { RESIZE: "resize" } },
+  Textures: { FilterMode: { LINEAR: 0, NEAREST: 1 } },
 }));
 
 vi.mock("@/features/movement", async () => {
@@ -251,7 +252,9 @@ export function makeScene(): {
         return sprite;
       }),
       text: vi.fn((x: number, y: number, text: string) => {
-        const label = makeDisplayObject(x, y, text);
+        const label = Object.assign(makeDisplayObject(x, y, text), {
+          context: { measureText: () => ({ actualBoundingBoxRight: 0 }) },
+        });
         createdLabels.push(label);
         return label;
       }),
@@ -296,6 +299,7 @@ export function makeScene(): {
     input: { keyboard, setDefaultCursor: vi.fn() },
     events,
     scale: { width: 800, height: 600, on: vi.fn(), off: vi.fn() },
+    textures: { get: vi.fn(() => ({ setFilter: vi.fn() })) },
     game: { canvas },
   });
 

@@ -176,10 +176,11 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
       "음성 인증에 실패했습니다. 로그인 상태를 확인한 뒤 다시 시도해주세요.",
     );
     expect(container.querySelector("p span")?.textContent).toBe("(오류 코드: 0004)");
-    expect(container.querySelector("p span")?.className).toContain("text-xs");
+    expect(container.querySelector("p span")?.className).toContain("text-[0.7rem]");
     expect(container.textContent).not.toContain("Invalid auth token");
-    expect(container.querySelector("p")?.className).toContain("mx-2");
-    expect(container.querySelector("p")?.className).toContain("break-words");
+    expect(container.querySelector("p")?.className).toContain("ml-4");
+    expect(container.querySelector("p")?.className).toContain("mr-2");
+    expect(container.querySelector("p")?.className).toContain("break-keep");
 
     // 시간이 아무리 지나도 재시도가 걸리지 않는다 — 재시도 의미가 없는 오류이기 때문이다.
     await act(async () => {

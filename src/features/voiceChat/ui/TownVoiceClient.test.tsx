@@ -275,8 +275,42 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
     expect(onConnectionChange).toHaveBeenCalledWith(true);
   });
 
-  it("최대 재시도 횟수(3회)를 초과하면 더 이상 재시도하지 않고 error 상태로 남는다", async () => {
-    const joinRoom = vi.fn().mockRejectedValue(createTransportConnectionError());
+  it("0014 미디어 연결 오류는 backoff 후 재시도하고 성공하면 connected 상태가 된다", async () => {
+    const joinRoom = vi
+      .fn()
+      .mockRejectedValueOnce(createClientError("Failed to establish media connection.", "0014"))
+      .mockResolvedValueOnce(undefined);
+    initMeetingMock.mockResolvedValue(createFakeMeeting(joinRoom));
+
+    const onConnectionChange = vi.fn();
+
+    await act(async () => {
+      root.render(
+        <TownVoiceClient
+          nickname="tester"
+          voiceRole={null}
+          onConnectionChange={onConnectionChange}
+        />,
+      );
+      await flushMicrotasks();
+    });
+
+    expect(joinRoom).toHaveBeenCalledTimes(1);
+    expect(onConnectionChange).not.toHaveBeenCalledWith(true);
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+      await flushMicrotasks();
+    });
+
+    expect(joinRoom).toHaveBeenCalledTimes(2);
+    expect(onConnectionChange).toHaveBeenCalledWith(true);
+  });
+
+  it("0014가 계속 발생해도 최대 재시도 횟수(3회) 후 error 상태로 남는다", async () => {
+    const joinRoom = vi
+      .fn()
+      .mockRejectedValue(createClientError("Failed to establish media connection.", "0014"));
     initMeetingMock.mockResolvedValue(createFakeMeeting(joinRoom));
 
     const onConnectionChange = vi.fn();

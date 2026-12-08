@@ -61,7 +61,7 @@ describe("isRetryableVoiceConnectError", () => {
   });
 
   it("네트워크/일시적 코드의 RealtimeKit ClientError는 재시도 가능으로 처리한다", () => {
-    for (const code of ["0002", "0011", "0012", "0013"]) {
+    for (const code of ["0002", "0011", "0012", "0013", "0014"]) {
       const clientError = Object.assign(new Error("failed"), { code });
       expect(isRetryableVoiceConnectError(clientError)).toBe(true);
     }

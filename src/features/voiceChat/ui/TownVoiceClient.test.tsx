@@ -173,8 +173,10 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
     expect(onConnectionStatusChange).toHaveBeenCalledWith("connecting");
     expect(onConnectionStatusChange).toHaveBeenLastCalledWith("error");
     expect(container.textContent).toContain(
-      "음성 연결을 시작하지 못했습니다. 잠시 후 다시 시도해주세요.",
+      "음성 인증에 실패했습니다. 로그인 상태를 확인한 뒤 다시 시도해주세요.",
     );
+    expect(container.querySelector("p span")?.textContent).toBe("(오류 코드: 0004)");
+    expect(container.querySelector("p span")?.className).toContain("text-xs");
     expect(container.textContent).not.toContain("Invalid auth token");
     expect(container.querySelector("p")?.className).toContain("mx-2");
     expect(container.querySelector("p")?.className).toContain("break-words");
@@ -297,6 +299,10 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
 
     expect(joinRoom).toHaveBeenCalledTimes(1);
     expect(onConnectionChange).not.toHaveBeenCalledWith(true);
+    expect(container.textContent).toContain(
+      "음성 미디어 연결에 실패해 다시 연결을 시도하고 있습니다.",
+    );
+    expect(container.querySelector("p span")?.textContent).toBe("(오류 코드: 0014)");
 
     await act(async () => {
       vi.advanceTimersByTime(1000);
@@ -336,6 +342,10 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
 
     expect(joinRoom).toHaveBeenCalledTimes(4);
     expect(onConnectionChange).not.toHaveBeenCalledWith(true);
+    expect(container.textContent).toContain(
+      "음성 미디어 연결에 실패했습니다. 네트워크에서 WebRTC 연결이 허용되는지 확인해주세요.",
+    );
+    expect(container.querySelector("p span")?.textContent).toBe("(오류 코드: 0014)");
 
     // 예산이 소진된 뒤에는 시간이 더 지나도 추가 시도가 없다.
     await act(async () => {

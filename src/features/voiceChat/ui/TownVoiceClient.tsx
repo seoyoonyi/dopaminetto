@@ -22,6 +22,7 @@ import type { VoiceRole } from "../model/types";
 import { resolveVoicePermissions } from "../model/voicePermissions";
 import {
   canAutoReconnectAfterRoomLeft,
+  getVoiceConnectErrorMessage,
   isRetryableVoiceConnectError,
   isUnintentionalRoomLeave,
   shouldTriggerVoiceRecovery,
@@ -106,7 +107,7 @@ export function TownVoiceClient({
 }: TownVoiceClientProps) {
   const [client, initMeeting] = useRealtimeKitClient();
   const [status, setStatus] = useState<ConnectionStatus>("idle");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<{ message: string; code?: string } | null>(null);
 
   const meetingRef = useRef<typeof client | null>(null);
   /** 마이크 토글 SDK 호출이 진행 중인지 동기적으로 추적하는 ref.
@@ -362,7 +363,7 @@ export function TownVoiceClient({
             )
           ) {
             setStatus("error");
-            setErrorMessage("음성 연결이 끊겼습니다.");
+            setErrorMessage({ message: "음성 연결이 끊겼습니다." });
             notifyConnectionStatusChange("error");
             return;
           }
@@ -408,11 +409,12 @@ export function TownVoiceClient({
             console.error("enableAudio error", audioError);
             notifyAudioEnabledChange(initializedMeeting.self.audioEnabled);
             if (isMounted) {
-              setErrorMessage(
-                audioError instanceof Error
-                  ? `마이크를 활성화하지 못했습니다: ${audioError.message}`
-                  : "마이크를 활성화하지 못했습니다.",
-              );
+              setErrorMessage({
+                message:
+                  audioError instanceof Error
+                    ? `마이크를 활성화하지 못했습니다: ${audioError.message}`
+                    : "마이크를 활성화하지 못했습니다.",
+              });
             }
           }
         }
@@ -437,11 +439,7 @@ export function TownVoiceClient({
         notifyAudioEnabledChange(false);
         notifyAudioTogglingChange(false);
         notifyAudioControllerChange(false, null);
-        setErrorMessage(
-          shouldRetry
-            ? "음성 서버에 연결하지 못했습니다. 다시 연결을 시도하고 있습니다."
-            : "음성 연결을 시작하지 못했습니다. 잠시 후 다시 시도해주세요.",
-        );
+        setErrorMessage(getVoiceConnectErrorMessage(error, shouldRetry));
 
         /**
          * 최초 join 흐름 자체가 실패하면(joinedRoom이 한 번도 true가 되지 못함) SDK가 roomLeft를
@@ -514,7 +512,14 @@ export function TownVoiceClient({
   return (
     <>
       {errorMessage ? (
-        <p className="mx-2 break-words font-display text-red-600">{errorMessage}</p>
+        <p className="mx-2 break-words font-display text-red-600">
+          {errorMessage.message}
+          {errorMessage.code ? (
+            <span className="ml-1 text-xs font-normal opacity-80">
+              (오류 코드: {errorMessage.code})
+            </span>
+          ) : null}
+        </p>
       ) : null}
       {status === "connected" ? (
         <RealtimeKitProvider value={client}>

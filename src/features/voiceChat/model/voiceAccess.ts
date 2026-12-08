@@ -11,6 +11,10 @@ interface VoiceAccess {
   speakerAccessDenied: boolean;
 }
 
+export function isSpeakerCandidate(params: ResolveVoiceAccessParams): boolean {
+  return resolveVoiceAccess(params).role === "speaker";
+}
+
 export function resolveVoiceAccess({
   hasSpeakerPermission,
   nickname,

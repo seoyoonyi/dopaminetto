@@ -94,8 +94,8 @@ const createFakeMeeting = (joinRoom: ReturnType<typeof vi.fn>) => {
   };
   return {
     self,
-    joinRoom,
-    leaveRoom: vi.fn().mockResolvedValue(undefined),
+    join: joinRoom,
+    leave: vi.fn().mockResolvedValue(undefined),
   };
 };
 
@@ -172,7 +172,15 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
     expect(onConnectionChange).not.toHaveBeenCalledWith(true);
     expect(onConnectionStatusChange).toHaveBeenCalledWith("connecting");
     expect(onConnectionStatusChange).toHaveBeenLastCalledWith("error");
-    expect(container.textContent).toContain("Invalid auth token");
+    expect(container.textContent).toContain(
+      "음성 인증에 실패했습니다. 로그인 상태를 확인한 뒤 다시 시도해주세요.",
+    );
+    expect(container.querySelector("p span")?.textContent).toBe("(오류 코드: 0004)");
+    expect(container.querySelector("p span")?.className).toContain("text-[0.7rem]");
+    expect(container.textContent).not.toContain("Invalid auth token");
+    expect(container.querySelector("p")?.className).toContain("ml-4");
+    expect(container.querySelector("p")?.className).toContain("mr-2");
+    expect(container.querySelector("p")?.className).toContain("break-keep");
 
     // 시간이 아무리 지나도 재시도가 걸리지 않는다 — 재시도 의미가 없는 오류이기 때문이다.
     await act(async () => {
@@ -194,7 +202,10 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
     });
 
     expect(joinRoom).toHaveBeenCalledTimes(1);
-    expect(container.textContent).toContain("Socket is not connected");
+    expect(container.textContent).toContain(
+      "음성 서버에 연결하지 못했습니다. 다시 연결을 시도하고 있습니다.",
+    );
+    expect(container.textContent).not.toContain("Socket is not connected");
 
     // 첫 재시도 backoff(1000ms, RECONNECT_BACKOFF_MS[0])이 지나면 자동으로 다시 시도한다.
     await act(async () => {
@@ -204,6 +215,36 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
 
     expect(initMeetingMock).toHaveBeenCalledTimes(2);
     expect(joinRoom).toHaveBeenCalledTimes(2);
+  });
+
+  it("스피커 join 실패를 재시도하는 동안 서버가 확정한 역할을 유지한다", async () => {
+    requestVoiceTokenMock.mockResolvedValue({
+      token: "test-token",
+      participantId: "p1",
+      role: "speaker",
+      presetName: "group_call_host",
+      speakerAccessDenied: false,
+    });
+    const joinRoom = vi.fn().mockRejectedValue(createClientError("Failed to join room", "0002"));
+    initMeetingMock.mockResolvedValue(createFakeMeeting(joinRoom));
+    const onRoleChange = vi.fn();
+
+    await act(async () => {
+      root.render(
+        <TownVoiceClient nickname="speaker" voiceRole={null} onRoleChange={onRoleChange} />,
+      );
+      await flushMicrotasks();
+    });
+
+    expect(onRoleChange.mock.calls.map(([role]) => role)).toEqual(["speaker"]);
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+      await flushMicrotasks();
+    });
+
+    expect(joinRoom).toHaveBeenCalledTimes(2);
+    expect(onRoleChange.mock.calls.map(([role]) => role)).toEqual(["speaker", "speaker"]);
   });
 
   it("재시도 후 성공하면 정상적으로 connected 상태가 된다", async () => {
@@ -237,8 +278,46 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
     expect(onConnectionChange).toHaveBeenCalledWith(true);
   });
 
-  it("최대 재시도 횟수(3회)를 초과하면 더 이상 재시도하지 않고 error 상태로 남는다", async () => {
-    const joinRoom = vi.fn().mockRejectedValue(createTransportConnectionError());
+  it("0014 미디어 연결 오류는 backoff 후 재시도하고 성공하면 connected 상태가 된다", async () => {
+    const joinRoom = vi
+      .fn()
+      .mockRejectedValueOnce(createClientError("Failed to establish media connection.", "0014"))
+      .mockResolvedValueOnce(undefined);
+    initMeetingMock.mockResolvedValue(createFakeMeeting(joinRoom));
+
+    const onConnectionChange = vi.fn();
+
+    await act(async () => {
+      root.render(
+        <TownVoiceClient
+          nickname="tester"
+          voiceRole={null}
+          onConnectionChange={onConnectionChange}
+        />,
+      );
+      await flushMicrotasks();
+    });
+
+    expect(joinRoom).toHaveBeenCalledTimes(1);
+    expect(onConnectionChange).not.toHaveBeenCalledWith(true);
+    expect(container.textContent).toContain(
+      "음성 미디어 연결에 실패해 다시 연결을 시도하고 있습니다.",
+    );
+    expect(container.querySelector("p span")?.textContent).toBe("(오류 코드: 0014)");
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+      await flushMicrotasks();
+    });
+
+    expect(joinRoom).toHaveBeenCalledTimes(2);
+    expect(onConnectionChange).toHaveBeenCalledWith(true);
+  });
+
+  it("0014가 계속 발생해도 최대 재시도 횟수(3회) 후 error 상태로 남는다", async () => {
+    const joinRoom = vi
+      .fn()
+      .mockRejectedValue(createClientError("Failed to establish media connection.", "0014"));
     initMeetingMock.mockResolvedValue(createFakeMeeting(joinRoom));
 
     const onConnectionChange = vi.fn();
@@ -264,6 +343,10 @@ describe("TownVoiceClient — 최초 join 실패 후 제한적 자동 재시도"
 
     expect(joinRoom).toHaveBeenCalledTimes(4);
     expect(onConnectionChange).not.toHaveBeenCalledWith(true);
+    expect(container.textContent).toContain(
+      "음성 미디어 연결에 실패했습니다. 네트워크에서 WebRTC 연결이 허용되는지 확인해주세요.",
+    );
+    expect(container.querySelector("p span")?.textContent).toBe("(오류 코드: 0014)");
 
     // 예산이 소진된 뒤에는 시간이 더 지나도 추가 시도가 없다.
     await act(async () => {
@@ -626,8 +709,10 @@ describe("TownVoiceClient — online/visible 복구 신호로 재연결", () => 
       await flushMicrotasks();
     });
 
-    // 최초 연결은 Failed to fetch로 실패하고, TypeError는 자동 재시도 대상이 아니다.
-    expect(container.textContent).toContain("Failed to fetch");
+    // 최초 토큰 요청은 Failed to fetch로 실패하지만, TypeError는 자동 재시도 대상이 아니다.
+    expect(container.textContent).toContain(
+      "음성 연결을 시작하지 못했습니다. 잠시 후 다시 시도해주세요.",
+    );
     expect(initMeetingMock).not.toHaveBeenCalled();
 
     await act(async () => {

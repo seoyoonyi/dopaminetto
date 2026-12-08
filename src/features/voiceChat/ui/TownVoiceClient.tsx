@@ -22,6 +22,7 @@ import type { VoiceRole } from "../model/types";
 import { resolveVoicePermissions } from "../model/voicePermissions";
 import {
   canAutoReconnectAfterRoomLeft,
+  getVoiceConnectErrorMessage,
   isRetryableVoiceConnectError,
   isUnintentionalRoomLeave,
   shouldTriggerVoiceRecovery,
@@ -106,7 +107,7 @@ export function TownVoiceClient({
 }: TownVoiceClientProps) {
   const [client, initMeeting] = useRealtimeKitClient();
   const [status, setStatus] = useState<ConnectionStatus>("idle");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<{ message: string; code?: string } | null>(null);
 
   const meetingRef = useRef<typeof client | null>(null);
   /** 마이크 토글 SDK 호출이 진행 중인지 동기적으로 추적하는 ref.
@@ -147,13 +148,13 @@ export function TownVoiceClient({
     let connectInFlight = false;
 
     const leaveMeeting = (meeting: NonNullable<typeof client>) => {
-      void meeting.leaveRoom("left").catch((error: unknown) => {
-        console.warn("[TownVoiceClient] leaveRoom failed", error);
+      void meeting.leave("left").catch((error: unknown) => {
+        console.warn("[TownVoiceClient] leave failed", error);
       });
     };
 
     /**
-     * 새로고침/탭 종료/앱 강제 종료 시 React effect cleanup(leaveRoom)이 실행되지 않을 수 있어,
+     * 새로고침/탭 종료/앱 강제 종료 시 React effect cleanup에서 leave 호출이 실행되지 않을 수 있어,
      * pagehide에서 best-effort로 한 번 더 시도한다. 같은 userId로 즉시 재입장하면
      * 서버에 이전 세션이 잠시 남아있어 새 세션의 트랙 구독이 꼬일 수 있기 때문이다.
      */
@@ -227,7 +228,6 @@ export function TownVoiceClient({
         notifyConnectionStatusChange("connecting");
         setStatus("requesting-token");
         setErrorMessage(null);
-        notifyRoleChange(null);
         notifyAudioEnabledChange(false);
         notifyAudioTogglingChange(false);
         notifyAudioControllerChange(false, null);
@@ -363,7 +363,7 @@ export function TownVoiceClient({
             )
           ) {
             setStatus("error");
-            setErrorMessage("음성 연결이 끊겼습니다.");
+            setErrorMessage({ message: "음성 연결이 끊겼습니다." });
             notifyConnectionStatusChange("error");
             return;
           }
@@ -384,7 +384,7 @@ export function TownVoiceClient({
         };
 
         setStatus("joining");
-        await initializedMeeting.joinRoom();
+        await initializedMeeting.join();
 
         // cleanup 이후 join이 완료돼도 이전 방문의 연결을 남기지 않는다.
         if (!isMounted) {
@@ -409,11 +409,12 @@ export function TownVoiceClient({
             console.error("enableAudio error", audioError);
             notifyAudioEnabledChange(initializedMeeting.self.audioEnabled);
             if (isMounted) {
-              setErrorMessage(
-                audioError instanceof Error
-                  ? `마이크를 활성화하지 못했습니다: ${audioError.message}`
-                  : "마이크를 활성화하지 못했습니다.",
-              );
+              setErrorMessage({
+                message:
+                  audioError instanceof Error
+                    ? `마이크를 활성화하지 못했습니다: ${audioError.message}`
+                    : "마이크를 활성화하지 못했습니다.",
+              });
             }
           }
         }
@@ -433,15 +434,12 @@ export function TownVoiceClient({
           canAutoReconnectAfterRoomLeft(roomLeftRecoveryAttempts, MAX_ROOM_LEFT_RECOVERY_ATTEMPTS);
 
         setStatus(shouldRetry ? "requesting-token" : "error");
-        notifyRoleChange(null);
         notifyConnectionChange(false);
         notifyConnectionStatusChange(shouldRetry ? "connecting" : "error");
         notifyAudioEnabledChange(false);
         notifyAudioTogglingChange(false);
         notifyAudioControllerChange(false, null);
-        setErrorMessage(
-          error instanceof Error ? error.message : "음성 연결 중 알 수 없는 오류가 발생했습니다.",
-        );
+        setErrorMessage(getVoiceConnectErrorMessage(error, shouldRetry));
 
         /**
          * 최초 join 흐름 자체가 실패하면(joinedRoom이 한 번도 true가 되지 못함) SDK가 roomLeft를
@@ -513,7 +511,16 @@ export function TownVoiceClient({
 
   return (
     <>
-      {errorMessage ? <p className="font-display text-red-600">{errorMessage}</p> : null}
+      {errorMessage ? (
+        <p className="-mt-0.5 ml-4 mr-2 mb-1 break-keep font-display text-sm leading-5 text-red-600">
+          {errorMessage.message}
+          {errorMessage.code ? (
+            <span className="relative -top-0.5 ml-1 text-[0.7rem] font-normal opacity-80">
+              (오류 코드: {errorMessage.code})
+            </span>
+          ) : null}
+        </p>
+      ) : null}
       {status === "connected" ? (
         <RealtimeKitProvider value={client}>
           <VoicePanel isSpeaker={voicePermissions.isSpeaker} listeningVolume={listeningVolume} />

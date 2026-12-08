@@ -146,8 +146,7 @@ export const useTownPresenceStore = create<TownPresenceState>((set, get) => {
     previousUserIds: new Set(),
     isAwaitingInitialJoin: true,
     voiceConnected: false,
-    // TownVoiceSection의 마운트를 막아 음성 기능을 임시 중단한다. 재개 시 idle로 되돌린다.
-    voiceConnectionStatus: "paused",
+    voiceConnectionStatus: "idle",
     audioEnabled: false,
     canToggleAudio: false,
     toggleLocalAudio: null,
@@ -296,7 +295,7 @@ export const useTownPresenceStore = create<TownPresenceState>((set, get) => {
         previousUserIds: new Set(),
         isAwaitingInitialJoin: true,
         voiceConnected: false,
-        voiceConnectionStatus: "paused",
+        voiceConnectionStatus: "idle",
         audioEnabled: false,
         canToggleAudio: false,
         toggleLocalAudio: null,

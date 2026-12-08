@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   canAutoReconnectAfterRoomLeft,
+  getVoiceConnectErrorMessage,
   isRetryableVoiceConnectError,
   isUnintentionalRoomLeave,
   shouldTriggerVoiceRecovery,
@@ -61,7 +62,7 @@ describe("isRetryableVoiceConnectError", () => {
   });
 
   it("네트워크/일시적 코드의 RealtimeKit ClientError는 재시도 가능으로 처리한다", () => {
-    for (const code of ["0002", "0011", "0012", "0013"]) {
+    for (const code of ["0002", "0011", "0012", "0013", "0014"]) {
       const clientError = Object.assign(new Error("failed"), { code });
       expect(isRetryableVoiceConnectError(clientError)).toBe(true);
     }
@@ -85,5 +86,40 @@ describe("isRetryableVoiceConnectError", () => {
     expect(isRetryableVoiceConnectError(new Error("인증 세션이 없습니다."))).toBe(false);
     expect(isRetryableVoiceConnectError("not an Error instance")).toBe(false);
     expect(isRetryableVoiceConnectError(null)).toBe(false);
+  });
+});
+
+describe("getVoiceConnectErrorMessage", () => {
+  it("연결 오류 코드마다 구분된 한글 안내와 진단 코드를 반환한다", () => {
+    const codes = ["0002", "0004", "0010", "0011", "0012", "0013", "0014"];
+    const messages = codes.map((code) =>
+      getVoiceConnectErrorMessage(Object.assign(new Error("SDK error"), { code }), false),
+    );
+
+    expect(new Set(messages.map(({ message }) => message)).size).toBe(codes.length);
+    codes.forEach((code, index) => {
+      expect(messages[index]).toEqual({ message: expect.any(String), code });
+      expect(messages[index].message).not.toContain("SDK error");
+    });
+  });
+
+  it("재시도 중인 오류와 재시도 종료 오류를 구분한다", () => {
+    const error = Object.assign(new Error("SDK error"), { code: "0014" });
+
+    expect(getVoiceConnectErrorMessage(error, true)).toEqual({
+      message: "음성 미디어 연결에 실패해 다시 연결을 시도하고 있습니다.",
+      code: "0014",
+    });
+    expect(getVoiceConnectErrorMessage(error, false)).toEqual({
+      message:
+        "음성 미디어 연결에 실패했습니다. 네트워크에서 WebRTC 연결이 허용되는지 확인해주세요.",
+      code: "0014",
+    });
+  });
+
+  it("코드가 없는 오류는 일반 안내를 유지한다", () => {
+    expect(getVoiceConnectErrorMessage(new Error("internal"), false)).toEqual({
+      message: "음성 연결을 시작하지 못했습니다. 잠시 후 다시 시도해주세요.",
+    });
   });
 });

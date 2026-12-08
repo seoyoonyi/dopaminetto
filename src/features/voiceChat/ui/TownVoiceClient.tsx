@@ -512,10 +512,10 @@ export function TownVoiceClient({
   return (
     <>
       {errorMessage ? (
-        <p className="mx-2 break-words font-display text-red-600">
+        <p className="-mt-0.5 ml-4 mr-2 mb-1 break-keep font-display text-sm leading-5 text-red-600">
           {errorMessage.message}
           {errorMessage.code ? (
-            <span className="ml-1 text-xs font-normal opacity-80">
+            <span className="relative -top-0.5 ml-1 text-[0.7rem] font-normal opacity-80">
               (오류 코드: {errorMessage.code})
             </span>
           ) : null}

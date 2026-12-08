@@ -27,7 +27,8 @@ interface TownPresenceState {
   /** 현재 유저의 음성 채널 연결 여부. presence track payload에 포함되어 다른 유저에게 공유된다. */
   voiceConnected: boolean;
   /** 현재 유저에게 표시할 음성 채널 연결 진행 상태 */
-  voiceConnectionStatus: "idle" | "connecting" | "connected" | "error";
+  // voiceConnectionStatus: "idle" | "connecting" | "connected" | "error";
+  voiceConnectionStatus: "paused" | "idle" | "connecting" | "connected" | "error";
   /** 현재 유저의 발표용 마이크 활성 여부. presence track payload에 포함되어 다른 유저에게 공유된다. */
   audioEnabled: boolean;
   /** 현재 유저가 툴바 음성 제어 UI에서 마이크 토글을 제어할 수 있는지 여부 */
@@ -53,7 +54,7 @@ interface TownPresenceState {
   setVoiceConnected: (voiceConnected: boolean) => void;
   /** 툴바에 표시할 음성 연결 진행 상태를 업데이트한다. */
   setVoiceConnectionStatus: (
-    voiceConnectionStatus: "idle" | "connecting" | "connected" | "error",
+    voiceConnectionStatus: "paused" | "idle" | "connecting" | "connected" | "error",
   ) => void;
   /** 발표용 마이크 활성 상태를 업데이트하고 presence track이 재전송되도록 한다. */
   setAudioEnabled: (audioEnabled: boolean) => void;
@@ -145,7 +146,8 @@ export const useTownPresenceStore = create<TownPresenceState>((set, get) => {
     previousUserIds: new Set(),
     isAwaitingInitialJoin: true,
     voiceConnected: false,
-    voiceConnectionStatus: "idle",
+    // TownVoiceSection의 마운트를 막아 음성 기능을 임시 중단한다. 재개 시 idle로 되돌린다.
+    voiceConnectionStatus: "paused",
     audioEnabled: false,
     canToggleAudio: false,
     toggleLocalAudio: null,
@@ -257,7 +259,11 @@ export const useTownPresenceStore = create<TownPresenceState>((set, get) => {
 
     setVoiceConnected: (voiceConnected) => set({ voiceConnected }),
 
-    setVoiceConnectionStatus: (voiceConnectionStatus) => set({ voiceConnectionStatus }),
+    setVoiceConnectionStatus: (voiceConnectionStatus) => {
+      // 임시 중단으로 해제된 TownVoiceClient의 cleanup이 idle로 상태를 되돌리지 않게 한다.
+      if (get().voiceConnectionStatus === "paused" && voiceConnectionStatus !== "paused") return;
+      set({ voiceConnectionStatus });
+    },
 
     /**
      * 발표용 마이크 활성 상태를 업데이트하고 presence track이 재전송되도록 한다.
@@ -290,7 +296,7 @@ export const useTownPresenceStore = create<TownPresenceState>((set, get) => {
         previousUserIds: new Set(),
         isAwaitingInitialJoin: true,
         voiceConnected: false,
-        voiceConnectionStatus: "idle",
+        voiceConnectionStatus: "paused",
         audioEnabled: false,
         canToggleAudio: false,
         toggleLocalAudio: null,

@@ -1,6 +1,7 @@
 -- 이슈 #259: seasonal_cards 대량 등록 방지 - 사전/사후 점검 (읽기 전용)
 --
 -- 실행 시점: 적용 전, 적용 후, 롤백 후 각 1회. 결과를 troubleshooting 문서에 기록하고 비교한다.
+-- 2026-12-08 적용 SQL과 2026-12-09 후속 SQL 모두에 쓴다 (12번 작성 간격, 17번 상태 조회 RPC, 18번 후속 SQL 전제 조건, 19번 정책 PERMISSIVE).
 -- 대시보드 SQL 에디터는 마지막 결과만 보여 주므로 하나의 SELECT로 구성했다.
 -- 데이터와 권한을 변경하지 않는다.
 
@@ -93,11 +94,19 @@ select item, value from (
   where tg.tgrelid = t.rel and not tg.tgisinternal
 
   union all
-  select '12 limit function (definer / config / acl)',
-         coalesce((select format('%s definer=%s config=%s acl=%s',
-                     p.oid::regprocedure, p.prosecdef, p.proconfig, coalesce(p.proacl::text, 'NULL'))
+  select '12 limit function (definer / config / acl / rate interval / body md5)',
+         coalesce((select format('%s definer=%s config=%s acl=%s interval=%s md5=%s',
+                     p.oid::regprocedure, p.prosecdef, p.proconfig, coalesce(p.proacl::text, 'NULL'),
+                     coalesce(substring(p.prosrc from $re$interval '(\d+ seconds)'$re$), '?'), md5(p.prosrc))
                    from pg_proc p
                    where p.oid = to_regprocedure('public.enforce_seasonal_card_limits()')), 'none')
+
+  union all
+  select '17 status rpc (definer / config / acl / body md5)',
+         coalesce((select format('%s definer=%s config=%s acl=%s md5=%s',
+                     p.oid::regprocedure, p.prosecdef, p.proconfig, coalesce(p.proacl::text, 'NULL'), md5(p.prosrc))
+                   from pg_proc p
+                   where p.oid = to_regprocedure('public.get_seasonal_card_limit_status(text)')), 'none')
 
   union all
   select '13 auth.role() / auth.uid()',
@@ -166,7 +175,77 @@ select item, value from (
     (13, 'RLS 활성화',
       (select relrowsecurity from pg_class where oid = t.rel)),
     (14, '기본 격리 수준 read committed',
-      current_setting('default_transaction_isolation') = 'read committed')
+      current_setting('default_transaction_isolation') = 'read committed'),
+    (15, 'DB 전체·PostgREST 역할(authenticator, authenticated, anon)에 다른 격리 수준 설정 없음',
+      not exists (select 1
+                  from pg_db_role_setting s
+                  cross join lateral unnest(s.setconfig) cfg
+                  left join pg_roles r on r.oid = s.setrole
+                  where s.setdatabase in (0, (select oid from pg_database where datname = current_database()))
+                    and (s.setrole = 0 or r.rolname in ('authenticator', 'authenticated', 'anon'))
+                    and lower(cfg) like 'default_transaction_isolation=%'
+                    and lower(cfg) <> 'default_transaction_isolation=read committed'))
   ) v(ord, name, ok)
+
+  -- 2026-12-09 후속 SQL 0) 전제 조건과 같은 검사. 후속 SQL 적용 전에는 모두 OK여야 한다.
+  -- (적용 후에는 4번 본문 30초, 5번 RPC 미존재가 NG로 바뀌는 것이 정상이다)
+  union all
+  select '18 followup preconditions',
+         string_agg(format('%s %s', case when v.ok then 'OK' else 'NG' end, v.name), E'\n' order by v.ord)
+  from t, lateral (select to_regprocedure('public.enforce_seasonal_card_limits()') as fn) f, lateral (values
+    (1, '제한 함수 존재 (2026-12-08 적용됨)', f.fn is not null),
+    (2, '트리거 seasonal_cards_limits: BEFORE INSERT FOR EACH ROW, 활성, 제한 함수 호출',
+      exists (select 1 from pg_trigger
+              where tgrelid = t.rel and tgname = 'seasonal_cards_limits' and not tgisinternal
+                and tgfoid = f.fn and tgtype = 7 and tgenabled = 'O')),
+    (3, '제한 함수 SECURITY DEFINER, search_path="", current_user가 소유자(또는 멤버)',
+      exists (select 1 from pg_proc p
+              where p.oid = f.fn and p.prosecdef and 'search_path=""' = any (p.proconfig)
+                and pg_has_role(current_user, p.proowner, 'MEMBER'))),
+    (4, '제한 함수 본문이 2026-12-08 버전(30초)',
+      exists (select 1 from pg_proc where oid = f.fn and position($q$interval '30 seconds'$q$ in prosrc) > 0)),
+    (5, '상태 조회 RPC 미존재',
+      to_regprocedure('public.get_seasonal_card_limit_status(text)') is null),
+    (6, 'INSERT 권한이 2026-12-08 적용 후 상태 (anon 없음, authenticated는 4개 컬럼만)',
+      not has_table_privilege('anon', t.rel, 'INSERT')
+      and not has_table_privilege('authenticated', t.rel, 'INSERT')
+      and not has_any_column_privilege('anon', t.rel, 'INSERT')
+      and not exists (select 1 from pg_attribute
+                      where attrelid = t.rel and attnum > 0 and not attisdropped
+                        and has_column_privilege('authenticated', t.rel, attnum, 'INSERT')
+                             <> (attname in ('nickname', 'content', 'event_type', 'user_id')))),
+    (7, 'RLS 활성화',
+      (select relrowsecurity from pg_class where oid = t.rel)),
+    (8, 'authenticated 전체 행 읽기 (SELECT 권한, PERMISSIVE using true 정책, RESTRICTIVE SELECT 정책 없음)',
+      has_table_privilege('authenticated', t.rel, 'SELECT')
+      and exists (select 1 from pg_policies
+                  where schemaname = 'public' and tablename = 'seasonal_cards'
+                    and permissive = 'PERMISSIVE' and cmd in ('SELECT', 'ALL')
+                    and roles && array['authenticated', 'public']::name[] and qual = 'true')
+      and not exists (select 1 from pg_policies
+                      where schemaname = 'public' and tablename = 'seasonal_cards'
+                        and permissive = 'RESTRICTIVE' and cmd in ('SELECT', 'ALL')
+                        and roles && array['authenticated', 'public']::name[])),
+    (9, 'authenticated가 auth.uid() 실행 가능',
+      has_function_privilege('authenticated', 'auth.uid()', 'EXECUTE')),
+    (10, '기본 격리 수준 read committed',
+      current_setting('default_transaction_isolation') = 'read committed'),
+    (11, 'DB 전체·PostgREST 역할에 다른 격리 수준 설정 없음',
+      not exists (select 1
+                  from pg_db_role_setting s
+                  cross join lateral unnest(s.setconfig) cfg
+                  left join pg_roles r on r.oid = s.setrole
+                  where s.setdatabase in (0, (select oid from pg_database where datname = current_database()))
+                    and (s.setrole = 0 or r.rolname in ('authenticator', 'authenticated', 'anon'))
+                    and lower(cfg) like 'default_transaction_isolation=%'
+                    and lower(cfg) <> 'default_transaction_isolation=read committed'))
+  ) v(ord, name, ok)
+
+  union all
+  select '19 RLS policy permissive / roles / cmd',
+         coalesce(string_agg(format('%s: %s roles=%s cmd=%s', p.policyname, p.permissive, p.roles, p.cmd),
+           E'\n' order by p.policyname), 'none')
+  from pg_policies p
+  where p.schemaname = 'public' and p.tablename = 'seasonal_cards'
 ) checks
 order by item;

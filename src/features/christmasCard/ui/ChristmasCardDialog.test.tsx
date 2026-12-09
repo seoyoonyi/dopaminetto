@@ -9,17 +9,24 @@ import { useRef, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
 import type { ChristmasCard, ChristmasCardPage } from "../model/christmasCard";
+import type { ChristmasCardLimitStatus } from "../model/christmasCardLimit";
 import { ChristmasCardDialog } from "./ChristmasCardDialog";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const mockUseUserInfo = vi.hoisted(() => vi.fn());
 const mockLoadCards = vi.hoisted(() => vi.fn());
+const mockLoadLimitStatus = vi.hoisted(() => vi.fn());
+const mockCreateCard = vi.hoisted(() => vi.fn());
 const originalResizeObserver = globalThis.ResizeObserver;
 
 vi.mock("@/shared/hooks/useUserInfo", () => ({ useUserInfo: mockUseUserInfo }));
 vi.mock("@/shared/config/supabase.client", () => ({ supabase: {} }));
 vi.mock("../api/fetchChristmasCards", () => ({ fetchChristmasCards: mockLoadCards }));
+vi.mock("../api/fetchChristmasCardLimitStatus", () => ({
+  fetchChristmasCardLimitStatus: mockLoadLimitStatus,
+}));
+vi.mock("../api/createChristmasCard", () => ({ createChristmasCard: mockCreateCard }));
 
 class ResizeObserverStub {
   static instances: ResizeObserverStub[] = [];
@@ -51,6 +58,7 @@ let boundaryPosition = { left: 40, top: 20 };
 
 beforeEach(() => {
   mockLoadCards.mockResolvedValue({ cards: [], totalCount: 0 });
+  mockLoadLimitStatus.mockReset().mockResolvedValue({ reason: null, retryAfterMs: 0 });
   vi.stubGlobal(
     "matchMedia",
     vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
@@ -135,6 +143,17 @@ function DialogHarness({
 
 function dialog() {
   return document.querySelector<HTMLElement>('[role="dialog"]');
+}
+
+const findButton = (label: string) =>
+  Array.from(dialog()?.querySelectorAll("button") ?? []).find((button) =>
+    button.textContent?.includes(label),
+  );
+
+// 작성 가능 여부 조회가 끝나기 전에는 작성하기 버튼이 비활성화되므로 조회 완료를 기다린다.
+async function waitForEnabled(label: string) {
+  await vi.waitFor(() => expect(findButton(label)?.disabled).toBe(false));
+  return findButton(label)!;
 }
 
 describe("ChristmasGuestbook", () => {
@@ -382,9 +401,7 @@ describe("ChristmasGuestbook", () => {
       ).not.toBeUndefined(),
     );
 
-    const writeButton = Array.from(dialog()!.querySelectorAll("button")).find((button) =>
-      button.textContent?.includes("카드 작성하기"),
-    );
+    const writeButton = await waitForEnabled("카드 작성하기");
     expect(writeButton?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     await act(async () => writeButton?.click());
 
@@ -698,9 +715,7 @@ describe("ChristmasGuestbook", () => {
   it("작성하기는 실제 저장 폼으로 전환하고 Escape는 팝업을 닫는다", async () => {
     await render();
     act(() => useGuestbookDialogStore.getState().setOpen(true));
-    const writeButton = Array.from(dialog()!.querySelectorAll("button")).find((button) =>
-      button.textContent?.includes("작성하기"),
-    );
+    const writeButton = await waitForEnabled("작성하기");
 
     await act(async () => writeButton?.click());
     expect(dialog()?.className).toContain("!w-screen");
@@ -876,5 +891,249 @@ describe("ChristmasGuestbook", () => {
         button.className.includes("font-display"),
       ),
     ).toBe(true);
+  });
+
+  describe("작성 가능 여부", () => {
+    // 재진입 시 캐시를 확인하도록 QueryClient를 유지하고, 실패를 바로 확인하도록 재시도를 끈다.
+    function LimitHarness({
+      onLoadLimitStatus,
+      onSubmit,
+    }: {
+      onLoadLimitStatus: () => Promise<ChristmasCardLimitStatus>;
+      onSubmit?: (nickname: string, message: string) => Promise<void | ChristmasCard>;
+    }) {
+      const [queryClient] = useState(
+        () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+      );
+      const [open, setOpen] = useState(true);
+      const boundaryRef = useRef<HTMLDivElement>(null);
+      return (
+        <QueryClientProvider client={queryClient}>
+          <div ref={boundaryRef}>
+            <button onClick={() => setOpen(true)} type="button">
+              다시 열기
+            </button>
+            <ChristmasCardDialog
+              boundaryRef={boundaryRef}
+              nickname="눈사람"
+              onLoadLimitStatus={onLoadLimitStatus}
+              onOpenChange={setOpen}
+              onSubmit={onSubmit ?? vi.fn().mockResolvedValue(undefined)}
+              open={open}
+              position={null}
+            />
+          </div>
+        </QueryClientProvider>
+      );
+    }
+
+    async function renderLimit(props: Parameters<typeof LimitHarness>[0]) {
+      container = document.createElement("div");
+      document.body.appendChild(container);
+      root = createRoot(container);
+      await act(async () => root!.render(<LimitHarness {...props} />));
+    }
+
+    const status = (
+      reason: ChristmasCardLimitStatus["reason"],
+      retryAfterMs = 0,
+    ): ChristmasCardLimitStatus => ({ reason, retryAfterMs });
+    const describedText = (button: HTMLButtonElement | undefined) => {
+      const id = button?.getAttribute("aria-describedby");
+      return id ? (document.getElementById(id)?.textContent ?? "") : "";
+    };
+    async function writeMessage(value: string) {
+      const message = dialog()!.querySelector<HTMLTextAreaElement>("#christmas-card-message")!;
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(
+          HTMLTextAreaElement.prototype,
+          "value",
+        )!.set!;
+        setter.call(message, value);
+        message.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    }
+    const submitForm = () =>
+      act(async () =>
+        dialog()!
+          .querySelector<HTMLFormElement>("form")!
+          .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
+      );
+    const submitButton = () =>
+      dialog()!.querySelector<HTMLButtonElement>('form button[type="submit"]')!;
+
+    it("조회가 끝나기 전에는 문구 없이 메뉴의 작성하기 버튼을 잠근다", async () => {
+      await renderLimit({ onLoadLimitStatus: () => new Promise(() => {}) });
+
+      expect(findButton("작성하기")?.disabled).toBe(true);
+      expect(findButton("작성하기")?.getAttribute("aria-describedby")).toBeNull();
+    });
+
+    it.each([
+      ["CARD_EVENT_LIMIT", "카드는 한 사람당 5장까지 쓸 수 있어요."],
+      ["CARD_GLOBAL_LIMIT", "카드 작성이 마감되었어요."],
+    ] as const)(
+      "%s이면 메뉴와 목록의 작성하기 버튼을 잠그고 미리 안내한다",
+      async (reason, expected) => {
+        const onLoadLimitStatus = vi.fn().mockResolvedValue(status(reason));
+        await renderLimit({ onLoadLimitStatus });
+
+        await vi.waitFor(() => expect(describedText(findButton("작성하기"))).toBe(expected));
+        expect(findButton("작성하기")?.disabled).toBe(true);
+
+        await act(async () => findButton("목록 보기")?.click());
+        expect(findButton("카드 작성하기")?.disabled).toBe(true);
+        expect(describedText(findButton("카드 작성하기"))).toBe(expected);
+        // 화면 전환은 같은 조회 결과를 쓰므로 다시 조회하지 않는다.
+        expect(onLoadLimitStatus).toHaveBeenCalledOnce();
+      },
+    );
+
+    it.each([
+      ["CARD_EVENT_LIMIT", () => Promise.resolve(status("CARD_EVENT_LIMIT"))],
+      ["CARD_GLOBAL_LIMIT", () => Promise.resolve(status("CARD_GLOBAL_LIMIT"))],
+      ["조회 실패", () => Promise.reject(new Error("network"))],
+    ] as const)(
+      "목록의 %s 안내는 카드 작성하기 버튼 바로 왼쪽에 함께 우측 정렬하고 좁은 화면에서는 버튼 위에 둔다",
+      async (_label, onLoadLimitStatus) => {
+        await renderLimit({ onLoadLimitStatus });
+        await act(async () => findButton("목록 보기")?.click());
+        await vi.waitFor(() => expect(describedText(findButton("카드 작성하기"))).not.toBe(""));
+
+        const writeButton = findButton("카드 작성하기")!;
+        const notice = document.getElementById(writeButton.getAttribute("aria-describedby")!)!;
+        const footer = writeButton.parentElement!;
+        expect(footer.getAttribute("data-slot")).toBe("dialog-footer");
+        expect(notice.parentElement).toBe(footer);
+        expect(notice.nextElementSibling).toBe(writeButton);
+        // 문서 순서대로 좁은 화면에서는 위아래(flex-col), sm 이상에서는 한 줄로 우측 정렬·수직 중앙 정렬한다.
+        expect(footer.className).toContain("flex-col");
+        expect(footer.className).not.toContain("flex-col-reverse");
+        expect(footer.className).toContain("sm:flex-row");
+        expect(footer.className).toContain("sm:justify-end");
+        expect(footer.className).toContain("sm:items-center");
+        // 기존 경고 문구 스타일(레드 톤·아이콘)을 유지한다.
+        expect(notice.className).toContain("text-[#b4232c]");
+        expect(notice.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+      },
+    );
+
+    it("작성 간격 제한은 작성 화면 진입을 막지 않고 작성 화면에서 남은 시간을 안내한다", async () => {
+      await renderLimit({
+        onLoadLimitStatus: vi.fn().mockResolvedValue(status("CARD_RATE_LIMIT", 7000)),
+      });
+
+      const writeButton = await waitForEnabled("작성하기");
+      await act(async () => writeButton.click());
+      await writeMessage("메리 크리스마스");
+
+      await vi.waitFor(() =>
+        expect(describedText(submitButton())).toMatch(/^[67]초 뒤에 다시 쓸 수 있어요\.$/),
+      );
+      expect(submitButton().disabled).toBe(true);
+    });
+
+    it("조회 실패는 제한 안내와 구분해 재시도 안내를 보여 주고 자동 재조회에 성공하면 버튼을 켠다", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const onLoadLimitStatus = vi
+          .fn()
+          .mockRejectedValueOnce(new Error("network"))
+          .mockResolvedValue(status(null));
+        await renderLimit({ onLoadLimitStatus });
+
+        await vi.waitFor(() =>
+          expect(describedText(findButton("작성하기"))).toBe(
+            "작성 가능 여부를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
+          ),
+        );
+        expect(findButton("작성하기")?.disabled).toBe(true);
+
+        await act(async () => vi.advanceTimersByTime(10_000));
+        await vi.waitFor(() => expect(findButton("작성하기")?.disabled).toBe(false));
+        expect(describedText(findButton("작성하기"))).toBe("");
+        expect(onLoadLimitStatus).toHaveBeenCalledTimes(2);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it.each([
+      ["CARD_EVENT_LIMIT", status("CARD_EVENT_LIMIT"), /^카드는 한 사람당 5장까지 쓸 수 있어요\.$/],
+      ["CARD_RATE_LIMIT", status("CARD_RATE_LIMIT", 7000), /^[67]초 뒤에 다시 쓸 수 있어요\.$/],
+      ["CARD_GLOBAL_LIMIT", status("CARD_GLOBAL_LIMIT"), /^카드 작성이 마감되었어요\.$/],
+    ] as const)(
+      "조회 후 다른 요청으로 %s에 걸려 저장이 거부되면 다시 조회해 안내를 바꾸고 작성 내용을 유지한다",
+      async (reason, refreshed, expected) => {
+        const onLoadLimitStatus = vi
+          .fn()
+          .mockResolvedValueOnce(status(null))
+          .mockResolvedValueOnce(refreshed);
+        const onSubmit = vi.fn().mockRejectedValueOnce({ code: "P0001", message: reason });
+        await renderLimit({ onLoadLimitStatus, onSubmit });
+
+        await act(async () => (await waitForEnabled("작성하기")).click());
+        await writeMessage("따뜻한 겨울 보내세요!");
+        await submitForm();
+
+        expect(onLoadLimitStatus).toHaveBeenCalledTimes(2);
+        await vi.waitFor(() => expect(describedText(submitButton())).toMatch(expected));
+        expect(submitButton().disabled).toBe(true);
+        expect(dialog()!.querySelector('[role="alert"]')).toBeNull();
+        expect(dialog()!.querySelector<HTMLTextAreaElement>("#christmas-card-message")!.value).toBe(
+          "따뜻한 겨울 보내세요!",
+        );
+        expect(dialog()?.querySelector('[data-slot="dialog-title"]')?.textContent).toBe(
+          "카드 작성하기",
+        );
+      },
+    );
+
+    it("모달을 다시 열면 캐시된 상태를 먼저 보여 주고 다시 조회한다", async () => {
+      let resolveSecond!: (value: ChristmasCardLimitStatus) => void;
+      const onLoadLimitStatus = vi
+        .fn()
+        .mockResolvedValueOnce(status("CARD_EVENT_LIMIT"))
+        .mockReturnValueOnce(
+          new Promise<ChristmasCardLimitStatus>((resolve) => {
+            resolveSecond = resolve;
+          }),
+        );
+      await renderLimit({ onLoadLimitStatus });
+      await vi.waitFor(() =>
+        expect(describedText(findButton("작성하기"))).toBe(
+          "카드는 한 사람당 5장까지 쓸 수 있어요.",
+        ),
+      );
+
+      await act(async () =>
+        dialog()!.querySelector<HTMLButtonElement>("button[data-slot='dialog-close']")!.click(),
+      );
+      await act(async () => container!.querySelector<HTMLButtonElement>("button")!.click());
+
+      expect(onLoadLimitStatus).toHaveBeenCalledTimes(2);
+      expect(findButton("작성하기")?.disabled).toBe(true);
+      expect(describedText(findButton("작성하기"))).toBe("카드는 한 사람당 5장까지 쓸 수 있어요.");
+
+      await act(async () => resolveSecond(status(null)));
+      await vi.waitFor(() => expect(findButton("작성하기")?.disabled).toBe(false));
+    });
+
+    it("카드 작성에 성공하면 위젯의 목록 무효화와 함께 작성 가능 여부를 다시 조회한다", async () => {
+      mockCreateCard.mockResolvedValueOnce(undefined);
+      mockLoadLimitStatus
+        .mockResolvedValueOnce(status(null))
+        .mockResolvedValueOnce(status("CARD_RATE_LIMIT", 10_000));
+      await render();
+      act(() => useGuestbookDialogStore.getState().setOpen(true));
+
+      await act(async () => (await waitForEnabled("작성하기")).click());
+      await writeMessage("따뜻한 겨울 보내세요!");
+      await submitForm();
+
+      expect(mockCreateCard).toHaveBeenCalledOnce();
+      await vi.waitFor(() => expect(mockLoadLimitStatus).toHaveBeenCalledTimes(2));
+      expect(dialog()?.querySelector('[role="status"]')?.textContent).toContain("카드를 남겼어요");
+    });
   });
 });

@@ -3,6 +3,7 @@
 import {
   ChristmasCardDialog,
   createChristmasCard,
+  fetchChristmasCardLimitStatus,
   fetchChristmasCards,
   useChristmasCardCountSync,
 } from "@/features/christmasCard";
@@ -18,6 +19,8 @@ async function submitChristmasCard(nickname: string, message: string) {
 }
 
 const loadChristmasCards = (page: number) => fetchChristmasCards(supabase, page);
+
+const loadChristmasCardLimitStatus = () => fetchChristmasCardLimitStatus(supabase);
 
 export function ChristmasGuestbook({
   gameAreaRef,
@@ -41,6 +44,7 @@ export function ChristmasGuestbook({
       boundaryRef={gameAreaRef}
       onOpenChange={setOpen}
       onLoadCards={loadChristmasCards}
+      onLoadLimitStatus={loadChristmasCardLimitStatus}
       onSubmit={async (nickname, message) => {
         const card = await submitChristmasCard(nickname, message);
         void queryClient.invalidateQueries({ queryKey: ["christmasCards"] });

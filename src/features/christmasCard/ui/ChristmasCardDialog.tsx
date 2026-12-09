@@ -13,16 +13,23 @@ import {
 } from "@/shared/ui/dialog";
 import { ArrowLeft, List, Pencil, Snowflake, Sparkle, X } from "lucide-react";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import Image from "next/image";
 
 import { useCardMenuPosition } from "../hooks/useCardMenuPosition";
+import { useChristmasCardLimitStatus } from "../hooks/useChristmasCardLimitStatus";
 import type { ChristmasCard, ChristmasCardPage } from "../model/christmasCard";
+import {
+  getChristmasCardLimitReason,
+  getChristmasCardWriteBlock,
+} from "../model/christmasCardLimit";
+import type { ChristmasCardLimitStatus } from "../model/christmasCardLimit";
 import { ChristmasCardFace } from "./ChristmasCardFace";
 import { ChristmasCardForm } from "./ChristmasCardForm";
 import { ChristmasCardGallery } from "./ChristmasCardGallery";
+import { ChristmasCardLimitNotice } from "./ChristmasCardLimitNotice";
 import {
   christmasCardPrimaryButtonClassName,
   christmasCardSecondaryButtonClassName,
@@ -37,6 +44,8 @@ interface ChristmasCardDialogProps {
   nickname?: string;
   onSubmit?: (nickname: string, message: string) => Promise<void | ChristmasCard>;
   onLoadCards?: (page: number) => Promise<ChristmasCardPage>;
+  /** 작성 가능 여부 조회. 없으면 작성하기 버튼을 막지 않고 저장 결과로만 제한을 안내한다. */
+  onLoadLimitStatus?: () => Promise<ChristmasCardLimitStatus>;
   userId?: string;
 }
 
@@ -49,6 +58,7 @@ export function ChristmasCardDialog({
   nickname = "",
   onSubmit,
   onLoadCards,
+  onLoadLimitStatus,
   userId,
 }: ChristmasCardDialogProps) {
   const [screen, setScreen] = useState<"menu" | "writing" | "complete" | "list" | "detail">("menu");
@@ -60,6 +70,18 @@ export function ChristmasCardDialog({
     galleryScrollTopRef.current = scrollTop;
   }, []);
   const requestVersion = useRef(0);
+  const limitStatus = useChristmasCardLimitStatus(onLoadLimitStatus, open, userId);
+  // 5장·3,000장·조회 실패는 작성 화면 진입부터 막는다. 작성 간격은 작성 화면에서 남은 시간으로 안내한다.
+  const writeBlock = getChristmasCardWriteBlock(limitStatus.state);
+  const writeNoticeId = useId();
+  const renderWriteNotice = (className: string) =>
+    writeBlock.message ? (
+      <ChristmasCardLimitNotice
+        className={className}
+        id={writeNoticeId}
+        message={writeBlock.message}
+      />
+    ) : null;
   const isFullScreen = screen !== "menu";
   const isFormScreen = screen === "writing" || screen === "complete";
   const menuRef = useRef<HTMLDivElement>(null);
@@ -168,7 +190,9 @@ export function ChristmasCardDialog({
         <DialogFooter className="font-display w-full flex-row flex-wrap gap-2 sm:justify-center">
           <Button
             className="h-12 min-w-28 flex-1 cursor-pointer gap-1.5 rounded-lg font-bold border border-transparent bg-[#c62026] text-[13px] text-white shadow-xs hover:bg-[#a81b20] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
+            aria-describedby={writeBlock.message ? writeNoticeId : undefined}
             data-primary="true"
+            disabled={writeBlock.isBlocked}
             onClick={() => setScreen("writing")}
             type="button"
           >
@@ -183,6 +207,7 @@ export function ChristmasCardDialog({
             <List aria-hidden="true" /> 목록 보기
           </Button>
         </DialogFooter>
+        {renderWriteNotice("w-full justify-center text-center")}
       </div>
     ) : isFormScreen ? (
       <div
@@ -197,13 +222,22 @@ export function ChristmasCardDialog({
             setScreen("list");
           }}
           onClose={closeDialog}
+          limitStatus={limitStatus.state}
           onComplete={() => setScreen("complete")}
           onSubmit={
             onSubmit
               ? async (nickname, message) => {
                   const version = requestVersion.current;
-                  const card = await onSubmit(nickname, message);
-                  return version === requestVersion.current ? card : undefined;
+                  try {
+                    const card = await onSubmit(nickname, message);
+                    return version === requestVersion.current ? card : undefined;
+                  } catch (error) {
+                    // 조회 뒤 상태가 바뀌어 트리거가 거부했다. 안내를 DB 기준으로 맞춘 뒤 실패를 전달한다.
+                    if (onLoadLimitStatus && getChristmasCardLimitReason(error)) {
+                      await limitStatus.refetch();
+                    }
+                    throw error;
+                  }
                 }
               : undefined
           }
@@ -261,9 +295,13 @@ export function ChristmasCardDialog({
             <p className="text-sm text-[#713b20]">카드가 모이면 이곳에서 확인할 수 있어요.</p>
           </>
         )}
-        <DialogFooter className="w-full shrink-0 justify-center">
+        {/* 안내 문구는 버튼 왼쪽에 함께 우측 정렬하고, 좁은 화면에서는 버튼 위에 둔다. */}
+        <DialogFooter className="w-full shrink-0 flex-col justify-center sm:flex-row sm:items-center sm:gap-3">
+          {renderWriteNotice("min-w-0 justify-center text-center sm:justify-end sm:text-right")}
           <Button
+            aria-describedby={writeBlock.message ? writeNoticeId : undefined}
             className={`font-display w-full sm:w-32 ${christmasCardPrimaryButtonClassName}`}
+            disabled={writeBlock.isBlocked}
             onClick={() => setScreen("writing")}
             type="button"
           >

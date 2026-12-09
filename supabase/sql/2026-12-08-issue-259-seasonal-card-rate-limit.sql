@@ -16,6 +16,15 @@
 --      트랜잭션 전체가 롤백되어 아무것도 변경되지 않는다.
 --
 -- 되돌리기: ...rollback.sql
+--
+-- 이력
+--   2026-12-08  운영 DB 적용 (커밋 d17ce19 버전, 작성 간격 30초)
+--   2026-12-09  PR #262 리뷰 반영: 0) 전제 조건만 보강했다. 1)~3) 적용 내용은 그대로다.
+--               작성 간격 10초와 상태 조회 RPC는 2026-12-09-...-followup.sql에서 적용한다.
+--
+-- 주의: 이미 적용된 DB(운영 DB 포함)에서 다시 실행하지 않는다.
+--       다시 실행해도 0) 전제 조건(기존 트리거, 기존 함수)에서 거부되어 아무것도 바뀌지 않는다.
+-- 새 환경 적용 순서: 이 파일 → 2026-12-09-...-followup.sql
 
 begin;
 
@@ -87,8 +96,59 @@ begin
     raise exception '[259] 컬럼 단위 INSERT 권한이 이미 있다';
   end if;
 
+  -- REVOKE는 실행 역할이 부여한 권한만 회수한다. grantor가 다르면 회수와 롤백 복구가 어긋난다.
+  if exists (
+    select 1 from pg_class c, aclexplode(c.relacl) a
+    where c.oid = v_rel and a.privilege_type = 'INSERT'
+      and a.grantee in ('anon'::regrole, 'authenticated'::regrole)
+      and a.grantor <> (select oid from pg_roles where rolname = current_user)
+  ) then
+    raise exception '[259] anon/authenticated INSERT 권한의 grantor가 current_user(%)가 아니다', current_user;
+  end if;
+
   if exists (select 1 from pg_trigger where tgrelid = v_rel and not tgisinternal) then
     raise exception '[259] 기존 사용자 정의 트리거가 있다';
+  end if;
+
+  if to_regprocedure('public.enforce_seasonal_card_limits()') is not null then
+    raise exception '[259] 제한 함수가 이미 있다 (이미 적용된 DB에서는 이 파일을 다시 실행하지 않는다)';
+  end if;
+
+  -- 상속받은 INSERT 권한은 직접 REVOKE로 회수되지 않는다.
+  if exists (
+    select 1 from pg_auth_members m
+    where m.member in ('anon'::regrole, 'authenticated'::regrole)
+      and has_table_privilege(m.roleid, v_rel, 'INSERT')
+  ) then
+    raise exception '[259] anon/authenticated가 INSERT 권한이 있는 역할을 상속한다';
+  end if;
+
+  if not has_table_privilege('service_role', v_rel, 'INSERT') then
+    raise exception '[259] service_role에 INSERT 권한이 없다';
+  end if;
+
+  if not (select relrowsecurity from pg_class where oid = v_rel) then
+    raise exception '[259] RLS가 비활성화되어 있다';
+  end if;
+
+  -- 트리거는 READ COMMITTED가 아닌 요청을 거부한다. 기본값이 다르면 모든 작성 요청이 거부된다.
+  if current_setting('default_transaction_isolation') <> 'read committed' then
+    raise exception '[259] 기본 격리 수준이 read committed가 아니다 (%)', current_setting('default_transaction_isolation');
+  end if;
+
+  -- SQL 에디터 세션 값만으로는 PostgREST 연결(authenticator)과 요청 역할의 설정을 알 수 없다.
+  -- 현재 DB 전체와 PostgREST 관련 역할에 다른 격리 수준 기본값이 있는지 확인한다.
+  if exists (
+    select 1
+    from pg_db_role_setting s
+    cross join lateral unnest(s.setconfig) cfg
+    left join pg_roles r on r.oid = s.setrole
+    where s.setdatabase in (0, (select oid from pg_database where datname = current_database()))
+      and (s.setrole = 0 or r.rolname in ('authenticator', 'authenticated', 'anon'))
+      and lower(cfg) like 'default_transaction_isolation=%'
+      and lower(cfg) <> 'default_transaction_isolation=read committed'
+  ) then
+    raise exception '[259] DB 또는 PostgREST 역할에 read committed가 아닌 기본 격리 수준 설정이 있다';
   end if;
 end;
 $$;

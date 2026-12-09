@@ -17,6 +17,7 @@ import type { FormEvent } from "react";
 import Image from "next/image";
 
 import type { ChristmasCard } from "../model/christmasCard";
+import { getChristmasCardLimitMessage } from "../model/christmasCardLimit";
 import { ChristmasCardFace, measureChristmasCardMessage } from "./ChristmasCardFace";
 import {
   christmasCardPrimaryButtonClassName,
@@ -110,8 +111,10 @@ export function ChristmasCardForm({
       await onSubmit(normalizedNickname, normalizedMessage);
       setIsComplete(true);
       if (isMounted.current) onComplete();
-    } catch {
-      setError("카드를 저장하지 못했어요. 다시 시도해 주세요.");
+    } catch (error) {
+      setError(
+        getChristmasCardLimitMessage(error) ?? "카드를 저장하지 못했어요. 다시 시도해 주세요.",
+      );
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);

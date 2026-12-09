@@ -847,6 +847,43 @@ describe("ChristmasCardForm", () => {
     expect(submitButton().disabled).toBe(false);
   });
 
+  it.each([
+    ["CARD_RATE_LIMIT", "30초 뒤에 다시 써 주세요."],
+    ["CARD_EVENT_LIMIT", "카드는 한 사람당 5장까지 쓸 수 있어요."],
+    ["CARD_GLOBAL_LIMIT", "카드 작성이 마감되었어요."],
+  ])("등록 제한(%s) 시 제한 안내를 표시하고 작성 내용을 유지한다", async (code, expected) => {
+    // PostgREST가 트리거 예외를 돌려주는 형태 그대로 전달한다.
+    const onSubmit = vi.fn().mockRejectedValueOnce({ code: "P0001", message: code });
+    await render({ onSubmit });
+    await setMessage("다시 만나요!");
+
+    await submit();
+
+    const alert = container!.querySelector('[role="alert"]')?.textContent;
+    expect(alert).toContain(expected);
+    expect(alert).not.toContain("다시 시도해 주세요.");
+    expect(messageField().value).toBe("다시 만나요!");
+    expect(submitButton().disabled).toBe(false);
+  });
+
+  it.each([
+    { code: "P0001", message: "CARD_LIMIT_UNSUPPORTED_ISOLATION" },
+    { code: "P0001", message: "CARD_LIMIT_NO_USER" },
+    { code: "P0001", message: "toString" },
+    { code: "42501", message: "new row violates row-level security policy" },
+    null,
+  ])("제한 코드가 아닌 오류(%o)는 기존 재시도 안내를 표시한다", async (rejection) => {
+    const onSubmit = vi.fn().mockRejectedValueOnce(rejection);
+    await render({ onSubmit });
+    await setMessage("다시 만나요!");
+
+    await submit();
+
+    expect(container!.querySelector('[role="alert"]')?.textContent).toContain(
+      "카드를 저장하지 못했어요. 다시 시도해 주세요.",
+    );
+  });
+
   it("저장이 진행되는 동안 중복 제출을 막고 완료 후 다시 작성할 수 있다", async () => {
     let resolveSubmit!: () => void;
     const pending = new Promise<void>((resolve) => {

@@ -847,6 +847,43 @@ describe("ChristmasCardForm", () => {
     expect(submitButton().disabled).toBe(false);
   });
 
+  it.each([
+    ["CARD_RATE_LIMIT", "10초 뒤에 다시 써 주세요."],
+    ["CARD_EVENT_LIMIT", "카드는 한 사람당 5장까지 쓸 수 있어요."],
+    ["CARD_GLOBAL_LIMIT", "카드 작성이 마감되었어요."],
+  ])("등록 제한(%s) 시 제한 안내를 표시하고 작성 내용을 유지한다", async (code, expected) => {
+    // PostgREST가 트리거 예외를 돌려주는 형태 그대로 전달한다.
+    const onSubmit = vi.fn().mockRejectedValueOnce({ code: "P0001", message: code });
+    await render({ onSubmit });
+    await setMessage("다시 만나요!");
+
+    await submit();
+
+    const alert = container!.querySelector('[role="alert"]')?.textContent;
+    expect(alert).toContain(expected);
+    expect(alert).not.toContain("다시 시도해 주세요.");
+    expect(messageField().value).toBe("다시 만나요!");
+    expect(submitButton().disabled).toBe(false);
+  });
+
+  it.each([
+    { code: "P0001", message: "CARD_LIMIT_UNSUPPORTED_ISOLATION" },
+    { code: "P0001", message: "CARD_LIMIT_NO_USER" },
+    { code: "P0001", message: "toString" },
+    { code: "42501", message: "new row violates row-level security policy" },
+    null,
+  ])("제한 코드가 아닌 오류(%o)는 기존 재시도 안내를 표시한다", async (rejection) => {
+    const onSubmit = vi.fn().mockRejectedValueOnce(rejection);
+    await render({ onSubmit });
+    await setMessage("다시 만나요!");
+
+    await submit();
+
+    expect(container!.querySelector('[role="alert"]')?.textContent).toContain(
+      "카드를 저장하지 못했어요. 다시 시도해 주세요.",
+    );
+  });
+
   it("저장이 진행되는 동안 중복 제출을 막고 완료 후 다시 작성할 수 있다", async () => {
     let resolveSubmit!: () => void;
     const pending = new Promise<void>((resolve) => {
@@ -1056,5 +1093,181 @@ describe("ChristmasCardForm", () => {
       expect(limitFeedback()).toBe("");
       expect(submitButton().disabled).toBe(false);
     });
+  });
+});
+
+describe("ChristmasCardForm 작성 제한 상태", () => {
+  // 남은 시간은 performance.now() 기준이므로 타이머와 함께 단조 시계도 가짜로 둔다.
+  const useFakeClock = () =>
+    vi.useFakeTimers({
+      toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "performance", "Date"],
+    });
+  const ready = (
+    reason: "CARD_GLOBAL_LIMIT" | "CARD_EVENT_LIMIT" | "CARD_RATE_LIMIT" | null,
+    waitMs = 0,
+  ) => ({ status: "ready" as const, reason, availableAt: performance.now() + waitMs });
+  // 등록 버튼의 aria-describedby로 연결된 안내 문구를 읽는다.
+  const limitNotice = () => {
+    const id = submitButton().getAttribute("aria-describedby");
+    return id ? (document.getElementById(id)?.textContent ?? "") : "";
+  };
+  const alertText = () => container!.querySelector('[role="alert"]')?.textContent ?? "";
+  // 남은 시간은 렌더 직후 첫 타이머에서 잰다.
+  const measure = () => act(async () => vi.advanceTimersByTime(0));
+  async function rerender(props: Partial<React.ComponentProps<typeof ChristmasCardForm>>) {
+    await act(async () => {
+      root!.render(
+        <ChristmasCardForm
+          nickname="눈사람"
+          onBack={vi.fn()}
+          onClose={vi.fn()}
+          onComplete={vi.fn()}
+          onViewList={vi.fn()}
+          {...props}
+        />,
+      );
+    });
+  }
+
+  it("작성 간격 제한이면 남은 시간을 1초 단위로 줄이고 0초가 되면 등록 버튼을 자동으로 켠다", async () => {
+    useFakeClock();
+    await render({ onSubmit: vi.fn(), limitStatus: ready("CARD_RATE_LIMIT", 2500) });
+    await setMessage("메리 크리스마스");
+    // 재기 전에도 등록 버튼은 막혀 있다.
+    expect(submitButton().disabled).toBe(true);
+    await measure();
+
+    expect(limitNotice()).toBe("3초 뒤에 다시 쓸 수 있어요.");
+    expect(submitButton().disabled).toBe(true);
+
+    await act(async () => vi.advanceTimersByTime(1000));
+    expect(limitNotice()).toBe("2초 뒤에 다시 쓸 수 있어요.");
+    await act(async () => vi.advanceTimersByTime(1000));
+    expect(limitNotice()).toBe("1초 뒤에 다시 쓸 수 있어요.");
+
+    await act(async () => vi.advanceTimersByTime(600));
+    expect(limitNotice()).toBe("");
+    expect(submitButton().getAttribute("aria-describedby")).toBeNull();
+    expect(submitButton().disabled).toBe(false);
+  });
+
+  it.each([
+    ["CARD_EVENT_LIMIT", ready("CARD_EVENT_LIMIT"), "카드는 한 사람당 5장까지 쓸 수 있어요."],
+    ["CARD_GLOBAL_LIMIT", ready("CARD_GLOBAL_LIMIT"), "카드 작성이 마감되었어요."],
+    [
+      "조회 실패",
+      { status: "error" as const },
+      "작성 가능 여부를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.",
+    ],
+  ])("%s 상태는 사유를 안내하고 등록 버튼을 잠근다", async (_label, limitStatus, expected) => {
+    await render({ onSubmit: vi.fn(), limitStatus });
+    await setMessage("메리 크리스마스");
+
+    expect(limitNotice()).toBe(expected);
+    expect(submitButton().disabled).toBe(true);
+    expect(messageField().value).toBe("메리 크리스마스");
+  });
+
+  it("작성 가능 여부를 조회하는 동안에는 문구 없이 등록 버튼을 잠근다", async () => {
+    await render({ onSubmit: vi.fn(), limitStatus: { status: "pending" } });
+    await setMessage("메리 크리스마스");
+
+    expect(submitButton().disabled).toBe(true);
+    expect(limitNotice()).toBe("");
+    expect(alertText()).toBe("");
+  });
+
+  it("작성 가능 상태에서는 기존처럼 등록할 수 있다", async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    await render({ onSubmit, limitStatus: ready(null) });
+    await setMessage("메리 크리스마스");
+
+    expect(submitButton().disabled).toBe(false);
+    await submit();
+    expect(onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it("5장 제한에 걸려 있으면 시간이 지나도 등록 버튼을 켜지 않는다", async () => {
+    useFakeClock();
+    await render({ onSubmit: vi.fn(), limitStatus: ready("CARD_EVENT_LIMIT", 2000) });
+    await setMessage("메리 크리스마스");
+
+    await act(async () => vi.advanceTimersByTime(5000));
+    expect(limitNotice()).toBe("카드는 한 사람당 5장까지 쓸 수 있어요.");
+    expect(submitButton().disabled).toBe(true);
+  });
+
+  it("저장 중이면 대기 시간이 끝나도 등록 버튼을 켜지 않는다", async () => {
+    useFakeClock();
+    const onSubmit = vi.fn(() => new Promise<void>(() => {}));
+    await render({ onSubmit, limitStatus: ready(null) });
+    await setMessage("메리 크리스마스");
+    await submit();
+
+    await rerender({ onSubmit, limitStatus: ready("CARD_RATE_LIMIT", 1000) });
+    expect(submitButton().disabled).toBe(true);
+    await act(async () => vi.advanceTimersByTime(2000));
+    expect(limitNotice()).toBe("");
+    expect(submitButton().disabled).toBe(true);
+    expect(submitButton().textContent).toContain("보내는 중");
+  });
+
+  it("같은 조회 결과로 다시 열면 카운트다운을 처음부터 다시 시작하지 않는다", async () => {
+    useFakeClock();
+    const cached = ready("CARD_RATE_LIMIT", 5000);
+    await render({ onSubmit: vi.fn(), limitStatus: cached });
+    await measure();
+    expect(limitNotice()).toBe("5초 뒤에 다시 쓸 수 있어요.");
+
+    // 닫혀 있는 동안에는 타이머가 없지만 시간은 흐른다.
+    act(() => root!.unmount());
+    container!.remove();
+    vi.advanceTimersByTime(3000);
+    await render({ onSubmit: vi.fn(), limitStatus: cached });
+    await measure();
+
+    expect(limitNotice()).toBe("2초 뒤에 다시 쓸 수 있어요.");
+  });
+
+  it("새로 조회한 작성 가능 시점으로 바꾸고 재기 전에도 이전 값으로 열리지 않는다", async () => {
+    useFakeClock();
+    const onSubmit = vi.fn();
+    await render({ onSubmit, limitStatus: ready("CARD_RATE_LIMIT", 1000) });
+    await setMessage("메리 크리스마스");
+    await act(async () => vi.advanceTimersByTime(1500));
+    expect(submitButton().disabled).toBe(false);
+
+    await rerender({ onSubmit, limitStatus: ready("CARD_RATE_LIMIT", 4000) });
+    // 이전 측정값(0초)으로 열린 채 남지 않는다.
+    expect(submitButton().disabled).toBe(true);
+    await measure();
+
+    expect(limitNotice()).toBe("4초 뒤에 다시 쓸 수 있어요.");
+    expect(submitButton().disabled).toBe(true);
+  });
+
+  it("상태 조회를 쓰면 제한으로 거부돼도 일반 오류 대신 다시 조회한 상태 안내를 기다리고 내용을 유지한다", async () => {
+    const onSubmit = vi.fn().mockRejectedValueOnce({ code: "P0001", message: "CARD_EVENT_LIMIT" });
+    await render({ onSubmit, limitStatus: ready(null) });
+    await setMessage("다시 만나요!");
+
+    await submit();
+
+    expect(alertText()).toBe("");
+    expect(messageField().value).toBe("다시 만나요!");
+    await rerender({ onSubmit, limitStatus: ready("CARD_EVENT_LIMIT") });
+    expect(limitNotice()).toBe("카드는 한 사람당 5장까지 쓸 수 있어요.");
+    expect(messageField().value).toBe("다시 만나요!");
+  });
+
+  it("상태 조회를 써도 제한이 아닌 저장 실패는 기존 재시도 안내를 표시한다", async () => {
+    const onSubmit = vi.fn().mockRejectedValueOnce(new Error("network"));
+    await render({ onSubmit, limitStatus: ready(null) });
+    await setMessage("다시 만나요!");
+
+    await submit();
+
+    expect(alertText()).toContain("카드를 저장하지 못했어요. 다시 시도해 주세요.");
+    expect(submitButton().disabled).toBe(false);
   });
 });

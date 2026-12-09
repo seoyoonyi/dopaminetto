@@ -11,20 +11,30 @@ import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
 import { CircleAlert, List, Pencil, Send } from "lucide-react";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import Image from "next/image";
 
+import { useRemainingSeconds } from "../hooks/useRemainingSeconds";
 import type { ChristmasCard } from "../model/christmasCard";
+import {
+  getChristmasCardLimitMessage,
+  getChristmasCardLimitReason,
+  getChristmasCardRetryMessage,
+  getChristmasCardWriteBlock,
+} from "../model/christmasCardLimit";
+import type { ChristmasCardLimitState } from "../model/christmasCardLimit";
 import { ChristmasCardFace, measureChristmasCardMessage } from "./ChristmasCardFace";
+import {
+  ChristmasCardLimitNotice,
+  christmasCardAlertTextClassName as alertTextClassName,
+} from "./ChristmasCardLimitNotice";
 import {
   christmasCardPrimaryButtonClassName,
   christmasCardSecondaryButtonClassName,
 } from "./christmasCardButtonStyles";
 
-// 닉네임 오류·메시지 제한 경고·저장 오류가 같은 레드 톤과 아이콘을 쓴다.
-const alertTextClassName = "flex items-start gap-1 text-xs font-medium text-[#b4232c]";
 const alertIcon = <CircleAlert aria-hidden="true" className="mt-0.5 size-3 shrink-0" />;
 // 최대치 도달은 정상, 실제 초과(한글 조합 중)만 강조한다.
 const overLimitCounterClassName = "bg-[#f8e0dc] text-[#b4232c]";
@@ -36,6 +46,8 @@ interface ChristmasCardFormProps {
   onBack: () => void;
   onClose: () => void;
   onComplete: () => void;
+  /** 작성 가능 여부 조회 상태. 없으면 조회 없이 저장 결과로만 제한을 안내한다. */
+  limitStatus?: ChristmasCardLimitState;
 }
 
 export function ChristmasCardForm({
@@ -45,6 +57,7 @@ export function ChristmasCardForm({
   onBack,
   onClose,
   onComplete,
+  limitStatus,
 }: ChristmasCardFormProps) {
   const [nickname, setNickname] = useState(initialNickname);
   const [message, setMessage] = useState("");
@@ -65,6 +78,19 @@ export function ChristmasCardForm({
       isMounted.current = false;
     };
   }, []);
+  const limitNoticeId = useId();
+  const writeBlock = getChristmasCardWriteBlock(limitStatus);
+  const remainingSeconds = useRemainingSeconds(
+    limitStatus?.status === "ready" && limitStatus.reason === "CARD_RATE_LIMIT"
+      ? limitStatus.availableAt
+      : null,
+  );
+  // 5장·3,000장·조회 실패 안내가 남은 시간보다 우선한다. 대기가 끝나도 다른 제한이 있으면 막힌 채로 둔다.
+  // 남은 시간을 재는 중(null)이면 문구 없이 막아 이전 값으로 일찍 열리지 않게 한다.
+  const limitMessage =
+    writeBlock.message ??
+    (remainingSeconds ? getChristmasCardRetryMessage(remainingSeconds) : null);
+  const isLimitBlocked = writeBlock.isBlocked || remainingSeconds !== 0;
   const normalizedNickname = nickname.trim();
   // 조합 중인 마지막 글자까지 포함한 입력값으로 버튼 활성화를 판단한다.
   const { isValid } = validateChristmasCardMessage(compositionDraft ?? message);
@@ -74,7 +100,8 @@ export function ChristmasCardForm({
     normalizedNickname.length <= CHRISTMAS_CARD_NICKNAME_MAX_LENGTH &&
     isValid &&
     !messageExceedsLimits &&
-    !isSubmitting;
+    !isSubmitting &&
+    !isLimitBlocked;
   const limitFeedbackMessage =
     limitFeedback === "paste"
       ? "제한에 맞춰 일부 내용만 붙여넣었어요."
@@ -110,8 +137,15 @@ export function ChristmasCardForm({
       await onSubmit(normalizedNickname, normalizedMessage);
       setIsComplete(true);
       if (isMounted.current) onComplete();
-    } catch {
-      setError("카드를 저장하지 못했어요. 다시 시도해 주세요.");
+    } catch (error) {
+      // 상태 조회를 쓰면 Dialog가 거부 직후 다시 조회한 상태가 안내(남은 시간 등)를 대신한다.
+      if (limitStatus && getChristmasCardLimitReason(error)) {
+        setError("");
+      } else {
+        setError(
+          getChristmasCardLimitMessage(error) ?? "카드를 저장하지 못했어요. 다시 시도해 주세요.",
+        );
+      }
     } finally {
       submitLock.current = false;
       setIsSubmitting(false);
@@ -274,7 +308,14 @@ export function ChristmasCardForm({
       {!onSubmit ? (
         <p className="shrink-0 text-xs text-muted-foreground">카드 저장 기능은 준비 중이에요.</p>
       ) : null}
-      {error ? (
+      {limitMessage ? (
+        <ChristmasCardLimitNotice
+          className="shrink-0"
+          id={limitNoticeId}
+          live={writeBlock.message !== null}
+          message={limitMessage}
+        />
+      ) : error ? (
         <p className={cn("shrink-0", alertTextClassName)} role="alert">
           {alertIcon}
           {error}
@@ -290,6 +331,7 @@ export function ChristmasCardForm({
           <List aria-hidden="true" /> 목록 보기
         </Button>
         <Button
+          aria-describedby={limitMessage ? limitNoticeId : undefined}
           className={`font-display w-full sm:w-32 ${christmasCardPrimaryButtonClassName}`}
           disabled={!canSubmit}
           type="submit"

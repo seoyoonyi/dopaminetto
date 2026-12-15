@@ -23,7 +23,11 @@ const galmuri9 = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://dopamine-tto.vercel.app"),
+  // 로컬·Preview에서는 비워 두어 Next.js가 OG 이미지 URL을 localhost / 프리뷰 URL 기준으로 해석하게 함
+  metadataBase:
+    process.env.NODE_ENV === "development" || process.env.VERCEL_ENV === "preview"
+      ? undefined
+      : new URL("https://dopamine-tto.vercel.app"),
   title: {
     template: "도파민또 | 글또에서 이어진 개발자 글쓰기 & 성장 공간 | %s",
     default: "도파민또 | 글또에서 이어진 개발자 글쓰기 & 성장 공간",
@@ -42,7 +46,7 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/og-image.png",
+        url: "/og-image-winter-2026.png",
         width: 1200,
         height: 630,
         alt: "도파민또 썸네일 이미지",

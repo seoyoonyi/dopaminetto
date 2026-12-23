@@ -51,7 +51,7 @@ describe("ChristmasCardDetailDialog", () => {
     );
     expect(card?.querySelector("img")?.getAttribute("alt")).toBe("");
     expect(card?.querySelector("textarea")).toBeNull();
-    expect(card?.querySelector("p")?.parentElement?.className).toContain("christmas-card-lines");
+    expect(card?.querySelector("p")?.parentElement?.className).toContain("seasonal-card-lines");
     expect(card?.querySelector("p")?.parentElement?.getAttribute("style")).toContain(
       "--card-message-lines: 7",
     );

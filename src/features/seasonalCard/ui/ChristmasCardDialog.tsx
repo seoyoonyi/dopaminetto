@@ -20,13 +20,14 @@ import Image from "next/image";
 
 import { useCardMenuPosition } from "../hooks/useCardMenuPosition";
 import { useSeasonalCardLimitStatus } from "../hooks/useSeasonalCardLimitStatus";
+import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
 import type { SeasonalCard, SeasonalCardPage } from "../model/seasonalCard";
 import { getSeasonalCardLimitReason, getSeasonalCardWriteBlock } from "../model/seasonalCardLimit";
 import type { SeasonalCardLimitStatus } from "../model/seasonalCardLimit";
-import { ChristmasCardFace } from "./ChristmasCardFace";
-import { ChristmasCardForm } from "./ChristmasCardForm";
 import { ChristmasCardGallery } from "./ChristmasCardGallery";
-import { ChristmasCardLimitNotice } from "./ChristmasCardLimitNotice";
+import { SeasonalCardFace } from "./SeasonalCardFace";
+import { SeasonalCardForm } from "./SeasonalCardForm";
+import { SeasonalCardLimitNotice } from "./SeasonalCardLimitNotice";
 import {
   christmasCardPrimaryButtonClassName,
   christmasCardSecondaryButtonClassName,
@@ -77,7 +78,7 @@ export function ChristmasCardDialog({
   const writeNoticeId = useId();
   const renderWriteNotice = (className: string) =>
     writeBlock.message ? (
-      <ChristmasCardLimitNotice
+      <SeasonalCardLimitNotice
         className={className}
         id={writeNoticeId}
         message={writeBlock.message}
@@ -216,8 +217,11 @@ export function ChristmasCardDialog({
         data-card-writing-content
         key="writing"
       >
-        <ChristmasCardForm
+        <SeasonalCardForm
           nickname={nickname}
+          presentation={CHRISTMAS_CARD_DESIGN}
+          primaryButtonClassName={christmasCardPrimaryButtonClassName}
+          secondaryButtonClassName={christmasCardSecondaryButtonClassName}
           onBack={() => {
             requestVersion.current += 1;
             setScreen("list");
@@ -251,7 +255,7 @@ export function ChristmasCardDialog({
         key="detail"
       >
         <div className="shrink-0">
-          <ChristmasCardFace message={selectedCard.content} />
+          <SeasonalCardFace message={selectedCard.content} presentation={CHRISTMAS_CARD_DESIGN} />
         </div>
         <p className="shrink-0 border-b border-[#c8a88b] px-1 py-1 text-sm text-[#63322d] sm:px-0 sm:pt-0 sm:pb-2">
           From. {selectedCard.nickname}

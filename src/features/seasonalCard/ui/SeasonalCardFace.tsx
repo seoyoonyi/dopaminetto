@@ -1,10 +1,5 @@
 "use client";
 
-import { CHRISTMAS_CARD_DESIGN } from "@/features/christmasCard/model/christmasCardDesign";
-import {
-  SEASONAL_CARD_MESSAGE_MAX_LENGTH,
-  SEASONAL_CARD_MESSAGE_MAX_LINES,
-} from "@/features/christmasCard/model/seasonalCardMessage";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/shared/ui/textarea";
 
@@ -13,10 +8,16 @@ import type { CSSProperties } from "react";
 
 import Image from "next/image";
 
+import type { SeasonalCardPresentation } from "../model/seasonalCard";
+import {
+  SEASONAL_CARD_MESSAGE_MAX_LENGTH,
+  SEASONAL_CARD_MESSAGE_MAX_LINES,
+} from "../model/seasonalCardMessage";
+
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 const MIN_CARD_VIEWPORT_WIDTH = 520;
 
-export function measureChristmasCardMessage(
+export function measureSeasonalCardMessage(
   textarea: HTMLTextAreaElement,
   value: string,
   recoveryValue?: string,
@@ -157,8 +158,9 @@ function getServerMotionPreference() {
   return true;
 }
 
-interface ChristmasCardFaceProps {
+interface SeasonalCardFaceProps {
   message: string;
+  presentation: SeasonalCardPresentation;
   editable?: boolean;
   inputId?: string;
   className?: string;
@@ -169,8 +171,9 @@ interface ChristmasCardFaceProps {
   onCompositionDraftChange?: (draft: string | null) => void;
 }
 
-export function ChristmasCardFace({
+export function SeasonalCardFace({
   message,
+  presentation,
   editable = false,
   inputId,
   className,
@@ -179,7 +182,7 @@ export function ChristmasCardFace({
   onLimitFeedbackChange,
   onComposingChange,
   onCompositionDraftChange,
-}: ChristmasCardFaceProps) {
+}: SeasonalCardFaceProps) {
   const [compositionDraft, setCompositionDraftState] = useState<string | null>(null);
   const setCompositionDraft = (draft: string | null) => {
     setCompositionDraftState(draft);
@@ -212,7 +215,7 @@ export function ChristmasCardFace({
   function updateMessage(
     textarea: HTMLTextAreaElement,
     nextValue: string,
-    metrics: ReturnType<typeof measureChristmasCardMessage>,
+    metrics: ReturnType<typeof measureSeasonalCardMessage>,
   ) {
     const normalizedValue = nextValue
       .slice(0, SEASONAL_CARD_MESSAGE_MAX_LENGTH)
@@ -228,12 +231,12 @@ export function ChristmasCardFace({
     const previous = composition.current;
     if (!previous) return;
     const candidate = textarea.value;
-    const metrics = measureChristmasCardMessage(textarea, candidate);
+    const metrics = measureSeasonalCardMessage(textarea, candidate);
     const value = metrics.exceedsLimits
       ? previous.value
       : updateMessage(textarea, candidate, metrics);
     if (metrics.exceedsLimits) {
-      const previousMetrics = measureChristmasCardMessage(textarea, previous.value);
+      const previousMetrics = measureSeasonalCardMessage(textarea, previous.value);
       onMessageCountChange?.(
         previousMetrics.characterCount,
         previousMetrics.lineCount,
@@ -255,7 +258,7 @@ export function ChristmasCardFace({
 
   return (
     <section
-      aria-label="크리스마스 카드 미리보기"
+      aria-label={presentation.previewLabel}
       className={cn(
         "relative mx-auto aspect-video min-h-[180px] w-full min-w-[320px] max-w-none overflow-hidden rounded-lg border border-[#e6d3b4] bg-[#fff8ed]",
         className,
@@ -267,7 +270,7 @@ export function ChristmasCardFace({
         className="object-contain"
         fill
         sizes="(max-width: 768px) 100vw, 1152px"
-        src={CHRISTMAS_CARD_DESIGN.image}
+        src={presentation.image}
       />
       {!isMotionReduced ? (
         <video
@@ -279,15 +282,15 @@ export function ChristmasCardFace({
           onCanPlay={() => setIsVideoReady(true)}
           onError={() => setIsVideoReady(false)}
           playsInline
-          poster={CHRISTMAS_CARD_DESIGN.image}
+          poster={presentation.image}
         >
-          <source src={CHRISTMAS_CARD_DESIGN.video} type="video/mp4" />
+          <source src={presentation.video} type="video/mp4" />
         </video>
       ) : null}
       <div
         className={cn(
-          "christmas-card-message-focus absolute inset-x-[12%] top-[24%] -translate-y-[clamp(8px,1.5vw,20px)] h-[calc(var(--card-message-lines)*1lh_+_18px)] flex items-start justify-center rounded-2xl p-0 leading-5 [--card-message-padding:0px] sm:h-[calc(var(--card-message-lines)*1lh_+_42px)] sm:p-3 sm:leading-6 sm:[--card-message-padding:12px] md:leading-7 lg:h-[calc(var(--card-message-lines)*1lh_+_50px)] lg:p-4 lg:leading-8 lg:[--card-message-padding:16px] xl:leading-9 min-[921px]:top-[28%] max-[920px]:top-[32%] max-[920px]:leading-5 [@media(min-width:500px)_and_(max-width:540px)]:h-[calc(var(--card-message-lines)*1lh_+_22px)] [@media(max-width:920px)]:top-[calc(32%_-_0.5lh)]",
-          "christmas-card-lines",
+          "seasonal-card-message-focus absolute inset-x-[12%] top-[24%] -translate-y-[clamp(8px,1.5vw,20px)] h-[calc(var(--card-message-lines)*1lh_+_18px)] flex items-start justify-center rounded-2xl p-0 leading-5 [--card-message-padding:0px] sm:h-[calc(var(--card-message-lines)*1lh_+_42px)] sm:p-3 sm:leading-6 sm:[--card-message-padding:12px] md:leading-7 lg:h-[calc(var(--card-message-lines)*1lh_+_50px)] lg:p-4 lg:leading-8 lg:[--card-message-padding:16px] xl:leading-9 min-[921px]:top-[28%] max-[920px]:top-[32%] max-[920px]:leading-5 [@media(min-width:500px)_and_(max-width:540px)]:h-[calc(var(--card-message-lines)*1lh_+_22px)] [@media(max-width:920px)]:top-[calc(32%_-_0.5lh)]",
+          "seasonal-card-lines",
         )}
         style={{ "--card-message-lines": SEASONAL_CARD_MESSAGE_MAX_LINES } as CSSProperties}
       >
@@ -307,7 +310,7 @@ export function ChristmasCardFace({
                 selectionBeforeInput.current = null;
                 completedComposition.current = null;
                 setCompositionDraft(textarea.value);
-                const metrics = measureChristmasCardMessage(textarea, textarea.value);
+                const metrics = measureSeasonalCardMessage(textarea, textarea.value);
                 onMessageCountChange?.(
                   metrics.characterCount,
                   metrics.lineCount,
@@ -361,7 +364,7 @@ export function ChristmasCardFace({
                   .slice(0, insertableLength)
                   .replace(/[\uD800-\uDBFF]$/, "");
                 let candidate = `${textarea.value.slice(0, start)}${acceptedText}${suffix}`;
-                let metrics = measureChristmasCardMessage(textarea, candidate);
+                let metrics = measureSeasonalCardMessage(textarea, candidate);
                 if (metrics.exceedsLimits) {
                   const rejectedForLines = metrics.exceedsLineLimit;
                   let low = 0;
@@ -370,7 +373,7 @@ export function ChristmasCardFace({
                     const middle = Math.ceil((low + high) / 2);
                     const prefix = acceptedText.slice(0, middle).replace(/[\uD800-\uDBFF]$/, "");
                     const trial = `${textarea.value.slice(0, start)}${prefix}${suffix}`;
-                    if (measureChristmasCardMessage(textarea, trial).exceedsLimits) {
+                    if (measureSeasonalCardMessage(textarea, trial).exceedsLimits) {
                       high = middle - 1;
                     } else {
                       low = middle;
@@ -378,7 +381,7 @@ export function ChristmasCardFace({
                   }
                   acceptedText = acceptedText.slice(0, low).replace(/[\uD800-\uDBFF]$/, "");
                   candidate = `${textarea.value.slice(0, start)}${acceptedText}${suffix}`;
-                  metrics = measureChristmasCardMessage(textarea, candidate);
+                  metrics = measureSeasonalCardMessage(textarea, candidate);
                   if (
                     metrics.exceedsLimits ||
                     (pastedText.length > 0 && acceptedText.length === 0)
@@ -401,7 +404,7 @@ export function ChristmasCardFace({
                 selectionBeforeInput.current = null;
                 if (composition.current) {
                   setCompositionDraft(textarea.value);
-                  const metrics = measureChristmasCardMessage(textarea, textarea.value);
+                  const metrics = measureSeasonalCardMessage(textarea, textarea.value);
                   onMessageCountChange?.(
                     metrics.characterCount,
                     metrics.lineCount,
@@ -427,7 +430,7 @@ export function ChristmasCardFace({
                   }
                   return;
                 }
-                const metrics = measureChristmasCardMessage(textarea, textarea.value, message);
+                const metrics = measureSeasonalCardMessage(textarea, textarea.value, message);
                 if (metrics.exceedsLimits) {
                   const selection = previousSelection ?? {
                     start: Math.min(textarea.selectionStart, message.length),
@@ -453,7 +456,7 @@ export function ChristmasCardFace({
                 className="pointer-events-none absolute inset-0 z-10 flex items-start justify-center px-1 pt-0 pb-0 text-center text-sm leading-5 text-[#8a8075] sm:px-1.5 sm:pt-3 sm:text-base sm:leading-6 md:text-lg md:leading-7 lg:px-2 lg:pt-4 lg:text-xl lg:leading-8 xl:leading-9 max-[920px]:text-sm max-[920px]:leading-5 max-[501px]:!text-[0.8125rem] [@media(min-width:501px)_and_(max-width:540px)]:!text-[0.84375rem] [@media(min-width:541px)_and_(max-width:711px)]:!text-[0.875rem] [@media(min-width:712px)_and_(max-width:920px)]:!text-[1rem]"
                 data-card-message-placeholder
               >
-                도파민또에 남기고 싶은 이야기를 담아보세요. 🎄
+                {presentation.messagePlaceholder}
               </span>
             ) : null}
           </>

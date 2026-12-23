@@ -13,3 +13,13 @@ export interface SeasonalCardPage {
   cards: SeasonalCard[];
   totalCount: number;
 }
+
+export interface SeasonalCardPresentation {
+  image: string;
+  video: string;
+  previewLabel: string;
+  messagePlaceholder: string;
+  completionImage: string;
+  completionTitle: string;
+  completionDescription: string;
+}

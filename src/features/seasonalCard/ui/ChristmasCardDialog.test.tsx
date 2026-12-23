@@ -408,7 +408,7 @@ describe("ChristmasGuestbook", () => {
     expect(dialog()?.querySelector('[data-slot="dialog-title"]')?.textContent).toBe(
       "카드 작성하기",
     );
-    expect(dialog()?.querySelector("#christmas-card-message")).not.toBeNull();
+    expect(dialog()?.querySelector("#seasonal-card-message")).not.toBeNull();
     expect(document.querySelector('[data-slot="dialog-overlay"]')).not.toBeNull();
     const formListButton = Array.from(dialog()!.querySelectorAll("button")).find((button) =>
       button.textContent?.includes("목록 보기"),
@@ -737,8 +737,8 @@ describe("ChristmasGuestbook", () => {
     expect(writingContent?.className).toContain("overflow-y-auto");
     expect(writingContent?.className).toContain("christmas-card-scrollbar");
     expect(dialog()?.querySelector("section")?.className).not.toContain("lg:h-[min(");
-    expect(dialog()?.querySelector("#christmas-card-nickname")).not.toBeNull();
-    expect(dialog()?.querySelector("#christmas-card-message")).not.toBeNull();
+    expect(dialog()?.querySelector("#seasonal-card-nickname")).not.toBeNull();
+    expect(dialog()?.querySelector("#seasonal-card-message")).not.toBeNull();
     const formButtons = Array.from(dialog()!.querySelectorAll("form button"));
     expect(
       formButtons.every(
@@ -752,10 +752,10 @@ describe("ChristmasGuestbook", () => {
     ).toBe(true);
     expect(formButtons[0]?.parentElement?.className).toContain("flex-col");
     expect(formButtons[0]?.parentElement?.className).toContain("sm:flex-row");
-    expect(dialog()?.querySelector<HTMLInputElement>("#christmas-card-nickname")?.value).toBe(
+    expect(dialog()?.querySelector<HTMLInputElement>("#seasonal-card-nickname")?.value).toBe(
       "테스트 사용자",
     );
-    expect(dialog()?.querySelector<HTMLInputElement>("#christmas-card-nickname")?.readOnly).toBe(
+    expect(dialog()?.querySelector<HTMLInputElement>("#seasonal-card-nickname")?.readOnly).toBe(
       false,
     );
     expect(dialog()?.textContent).not.toContain("카드 저장 기능은 준비 중이에요.");
@@ -770,7 +770,7 @@ describe("ChristmasGuestbook", () => {
 
     await act(async () => {
       dialog()
-        ?.querySelector<HTMLTextAreaElement>("#christmas-card-message")
+        ?.querySelector<HTMLTextAreaElement>("#seasonal-card-message")
         ?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     });
 
@@ -794,7 +794,7 @@ describe("ChristmasGuestbook", () => {
       button.textContent?.includes("작성하기"),
     );
     await act(async () => writeButton?.click());
-    const message = dialog()!.querySelector<HTMLTextAreaElement>("#christmas-card-message")!;
+    const message = dialog()!.querySelector<HTMLTextAreaElement>("#seasonal-card-message")!;
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
       setter.call(message, "따뜻한 겨울 보내세요!");
@@ -829,7 +829,7 @@ describe("ChristmasGuestbook", () => {
       button.textContent?.includes("작성하기"),
     );
     await act(async () => writeButton?.click());
-    const message = dialog()!.querySelector<HTMLTextAreaElement>("#christmas-card-message")!;
+    const message = dialog()!.querySelector<HTMLTextAreaElement>("#seasonal-card-message")!;
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
       setter.call(message, "따뜻한 겨울 보내세요!");
@@ -865,7 +865,7 @@ describe("ChristmasGuestbook", () => {
       button.textContent?.includes("작성하기"),
     );
     await act(async () => writeButton?.click());
-    const message = dialog()!.querySelector<HTMLTextAreaElement>("#christmas-card-message")!;
+    const message = dialog()!.querySelector<HTMLTextAreaElement>("#seasonal-card-message")!;
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
       setter.call(message, savedCard.content);
@@ -943,7 +943,7 @@ describe("ChristmasGuestbook", () => {
       return id ? (document.getElementById(id)?.textContent ?? "") : "";
     };
     async function writeMessage(value: string) {
-      const message = dialog()!.querySelector<HTMLTextAreaElement>("#christmas-card-message")!;
+      const message = dialog()!.querySelector<HTMLTextAreaElement>("#seasonal-card-message")!;
       await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(
           HTMLTextAreaElement.prototype,
@@ -1080,7 +1080,7 @@ describe("ChristmasGuestbook", () => {
         await vi.waitFor(() => expect(describedText(submitButton())).toMatch(expected));
         expect(submitButton().disabled).toBe(true);
         expect(dialog()!.querySelector('[role="alert"]')).toBeNull();
-        expect(dialog()!.querySelector<HTMLTextAreaElement>("#christmas-card-message")!.value).toBe(
+        expect(dialog()!.querySelector<HTMLTextAreaElement>("#seasonal-card-message")!.value).toBe(
           "따뜻한 겨울 보내세요!",
         );
         expect(dialog()?.querySelector('[data-slot="dialog-title"]')?.textContent).toBe(

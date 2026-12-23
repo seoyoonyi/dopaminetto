@@ -11,7 +11,8 @@ import {
 } from "@/shared/ui/dialog";
 import { X } from "lucide-react";
 
-import { ChristmasCardFace } from "./ChristmasCardFace";
+import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
+import { SeasonalCardFace } from "./SeasonalCardFace";
 
 interface ChristmasCardDetailDialogProps {
   open: boolean;
@@ -45,7 +46,7 @@ export function ChristmasCardDetailDialog({
               </Button>
             </DialogClose>
           </div>
-          <ChristmasCardFace message={message} />
+          <SeasonalCardFace message={message} presentation={CHRISTMAS_CARD_DESIGN} />
         </div>
       </DialogContent>
     </Dialog>

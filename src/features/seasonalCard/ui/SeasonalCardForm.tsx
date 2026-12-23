@@ -1,11 +1,5 @@
 "use client";
 
-import {
-  SEASONAL_CARD_MESSAGE_MAX_LENGTH,
-  SEASONAL_CARD_MESSAGE_MAX_LINES,
-  SEASONAL_CARD_NICKNAME_MAX_LENGTH,
-  validateSeasonalCardMessage,
-} from "@/features/christmasCard/model/seasonalCardMessage";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -17,7 +11,7 @@ import type { FormEvent } from "react";
 import Image from "next/image";
 
 import { useRemainingSeconds } from "../hooks/useRemainingSeconds";
-import type { SeasonalCard } from "../model/seasonalCard";
+import type { SeasonalCard, SeasonalCardPresentation } from "../model/seasonalCard";
 import {
   getSeasonalCardLimitMessage,
   getSeasonalCardLimitReason,
@@ -25,22 +19,27 @@ import {
   getSeasonalCardWriteBlock,
 } from "../model/seasonalCardLimit";
 import type { SeasonalCardLimitState } from "../model/seasonalCardLimit";
-import { ChristmasCardFace, measureChristmasCardMessage } from "./ChristmasCardFace";
 import {
-  ChristmasCardLimitNotice,
-  christmasCardAlertTextClassName as alertTextClassName,
-} from "./ChristmasCardLimitNotice";
+  SEASONAL_CARD_MESSAGE_MAX_LENGTH,
+  SEASONAL_CARD_MESSAGE_MAX_LINES,
+  SEASONAL_CARD_NICKNAME_MAX_LENGTH,
+  validateSeasonalCardMessage,
+} from "../model/seasonalCardMessage";
+import { SeasonalCardFace, measureSeasonalCardMessage } from "./SeasonalCardFace";
 import {
-  christmasCardPrimaryButtonClassName,
-  christmasCardSecondaryButtonClassName,
-} from "./christmasCardButtonStyles";
+  SeasonalCardLimitNotice,
+  seasonalCardAlertTextClassName as alertTextClassName,
+} from "./SeasonalCardLimitNotice";
 
 const alertIcon = <CircleAlert aria-hidden="true" className="mt-0.5 size-3 shrink-0" />;
 // 최대치 도달은 정상, 실제 초과(한글 조합 중)만 강조한다.
 const overLimitCounterClassName = "bg-[#f8e0dc] text-[#b4232c]";
 
-interface ChristmasCardFormProps {
+interface SeasonalCardFormProps {
   nickname: string;
+  presentation: SeasonalCardPresentation;
+  primaryButtonClassName: string;
+  secondaryButtonClassName: string;
   onSubmit?: (nickname: string, message: string) => Promise<void | SeasonalCard>;
   onViewList: () => void;
   onBack: () => void;
@@ -50,15 +49,18 @@ interface ChristmasCardFormProps {
   limitStatus?: SeasonalCardLimitState;
 }
 
-export function ChristmasCardForm({
+export function SeasonalCardForm({
   nickname: initialNickname,
+  presentation,
+  primaryButtonClassName,
+  secondaryButtonClassName,
   onSubmit,
   onViewList,
   onBack,
   onClose,
   onComplete,
   limitStatus,
-}: ChristmasCardFormProps) {
+}: SeasonalCardFormProps) {
   const [nickname, setNickname] = useState(initialNickname);
   const [message, setMessage] = useState("");
   const [messageCount, setMessageCount] = useState(0);
@@ -114,7 +116,7 @@ export function ChristmasCardForm({
     event.preventDefault();
     if (!canSubmit || !onSubmit || submitLock.current) return;
 
-    const field = event.currentTarget.elements.namedItem("christmas-card-message");
+    const field = event.currentTarget.elements.namedItem("seasonal-card-message");
     if (!(field instanceof HTMLTextAreaElement)) return;
     // 클릭이 입력창 blur보다 먼저 도착해도 blur로 조합을 확정한 뒤 확정값만 저장한다.
     if (composing.current) field.blur();
@@ -124,7 +126,7 @@ export function ChristmasCardForm({
       field.value,
     );
     if (!isFinalMessageValid) return;
-    if (measureChristmasCardMessage(field, field.value).exceedsLimits) {
+    if (measureSeasonalCardMessage(field, field.value).exceedsLimits) {
       setError("카드 안에 들어가도록 메시지를 줄여 주세요.");
       return;
     }
@@ -160,26 +162,28 @@ export function ChristmasCardForm({
             className="h-auto w-43"
             height={1024}
             sizes="172px"
-            src="/assets/images/christmas-card-complete-dove.webp"
+            src={presentation.completionImage}
             width={1536}
           />
           <div className="flex flex-col items-center gap-1 text-center" role="status">
-            <p className="font-display text-lg font-bold text-[#5a2a14]">카드를 남겼어요!</p>
+            <p className="font-display text-lg font-bold text-[#5a2a14]">
+              {presentation.completionTitle}
+            </p>
             <p className="text-sm text-balance break-keep text-[#713b20]">
-              따뜻한 마음이 크리스마스트리에 담겼어요.
+              {presentation.completionDescription}
             </p>
           </div>
         </div>
         <div className="flex justify-between gap-2">
           <Button
-            className={`font-display w-32 ${christmasCardPrimaryButtonClassName}`}
+            className={`font-display w-32 ${primaryButtonClassName}`}
             onClick={onViewList}
             type="button"
           >
             <List aria-hidden="true" /> 목록 보기
           </Button>
           <Button
-            className={`font-display w-32 ${christmasCardSecondaryButtonClassName}`}
+            className={`font-display w-32 ${secondaryButtonClassName}`}
             onClick={onClose}
             type="button"
             variant="outline"
@@ -206,10 +210,11 @@ export function ChristmasCardForm({
       }}
       onSubmit={handleSubmit}
     >
-      <ChristmasCardFace
+      <SeasonalCardFace
         editable
-        inputId="christmas-card-message"
+        inputId="seasonal-card-message"
         message={message}
+        presentation={presentation}
         onMessageCountChange={(count, _lineCount, exceedsLimits) => {
           setMessageCount(count);
           setMessageExceedsLimits(exceedsLimits);
@@ -227,13 +232,13 @@ export function ChristmasCardForm({
       <div className="flex shrink-0 flex-col gap-1">
         {/* 포커스 표시는 ring 대신 편지지 밑줄 색으로 대신하며, 두께가 같아 레이아웃이 밀리지 않는다. */}
         <div className="group flex items-center gap-1 border-b border-[#c8a88b] px-1 py-1 text-sm text-[#63322d] transition-colors focus-within:border-[#5a2a14]">
-          <label className="shrink-0 font-serif italic" htmlFor="christmas-card-nickname">
+          <label className="shrink-0 font-serif italic" htmlFor="seasonal-card-nickname">
             From.
           </label>
           <Input
             autoComplete="off"
             className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 py-0 text-sm text-[#63322d] caret-[#713b20] shadow-none selection:bg-[#f3e2c7] selection:text-[#5a2a14] focus-visible:ring-0"
-            id="christmas-card-nickname"
+            id="seasonal-card-nickname"
             maxLength={SEASONAL_CARD_NICKNAME_MAX_LENGTH}
             onChange={(event) => setNickname(event.target.value)}
             // 한글 조합 중에는 maxLength가 적용되지 않아 13자가 남을 수 있으므로 조합이 끝나면 자른다.
@@ -246,7 +251,7 @@ export function ChristmasCardForm({
           <div className="grid shrink-0 items-center justify-items-end text-xs whitespace-nowrap">
             <label
               className="col-start-1 row-start-1 flex cursor-pointer items-center gap-1 text-[#a56b48] group-focus-within:invisible hover:text-[#713b20]"
-              htmlFor="christmas-card-nickname"
+              htmlFor="seasonal-card-nickname"
             >
               <Pencil aria-hidden="true" className="size-3" />
               닉네임 수정
@@ -278,7 +283,7 @@ export function ChristmasCardForm({
           </span>
           <label
             className={cn("col-start-1 row-start-1 text-[#713b20]", limitFeedback && "invisible")}
-            htmlFor="christmas-card-message"
+            htmlFor="seasonal-card-message"
           >
             최대 {SEASONAL_CARD_MESSAGE_MAX_LINES}줄까지 작성할 수 있어요.
           </label>
@@ -308,7 +313,7 @@ export function ChristmasCardForm({
         <p className="shrink-0 text-xs text-muted-foreground">카드 저장 기능은 준비 중이에요.</p>
       ) : null}
       {limitMessage ? (
-        <ChristmasCardLimitNotice
+        <SeasonalCardLimitNotice
           className="shrink-0"
           id={limitNoticeId}
           live={writeBlock.message !== null}
@@ -322,7 +327,7 @@ export function ChristmasCardForm({
       ) : null}
       <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:justify-between">
         <Button
-          className={`font-display w-full sm:w-32 ${christmasCardSecondaryButtonClassName}`}
+          className={`font-display w-full sm:w-32 ${secondaryButtonClassName}`}
           onClick={onBack}
           type="button"
           variant="outline"
@@ -331,7 +336,7 @@ export function ChristmasCardForm({
         </Button>
         <Button
           aria-describedby={limitMessage ? limitNoticeId : undefined}
-          className={`font-display w-full sm:w-32 ${christmasCardPrimaryButtonClassName}`}
+          className={`font-display w-full sm:w-32 ${primaryButtonClassName}`}
           disabled={!canSubmit}
           type="submit"
         >

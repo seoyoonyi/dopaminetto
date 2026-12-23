@@ -6,7 +6,7 @@ import {
   fetchChristmasCardLimitStatus,
   fetchChristmasCards,
   useChristmasCardCountSync,
-} from "@/features/christmasCard";
+} from "@/features/seasonalCard";
 import { supabase } from "@/shared/config/supabase.client";
 import { useUserInfo } from "@/shared/hooks/useUserInfo";
 import { useGuestbookDialogStore } from "@/shared/store/useGuestbookDialogStore";

@@ -4,7 +4,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
-import { ChristmasCardForm } from "./ChristmasCardForm";
+import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
+import { SeasonalCardForm } from "./SeasonalCardForm";
+import {
+  christmasCardPrimaryButtonClassName,
+  christmasCardSecondaryButtonClassName,
+} from "./christmasCardButtonStyles";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -38,14 +43,17 @@ Object.defineProperty(window, "matchMedia", {
   })),
 });
 
-async function render(props: Partial<React.ComponentProps<typeof ChristmasCardForm>> = {}) {
+async function render(props: Partial<React.ComponentProps<typeof SeasonalCardForm>> = {}) {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
     root!.render(
-      <ChristmasCardForm
+      <SeasonalCardForm
         nickname="눈사람"
+        presentation={CHRISTMAS_CARD_DESIGN}
+        primaryButtonClassName={christmasCardPrimaryButtonClassName}
+        secondaryButtonClassName={christmasCardSecondaryButtonClassName}
         onBack={vi.fn()}
         onClose={vi.fn()}
         onComplete={vi.fn()}
@@ -57,13 +65,12 @@ async function render(props: Partial<React.ComponentProps<typeof ChristmasCardFo
 }
 
 const form = () => container!.querySelector<HTMLFormElement>("form")!;
-const messageField = () =>
-  container!.querySelector<HTMLTextAreaElement>("#christmas-card-message")!;
+const messageField = () => container!.querySelector<HTMLTextAreaElement>("#seasonal-card-message")!;
 const submitButton = () => form().querySelector<HTMLButtonElement>('button[type="submit"]')!;
 // 경고 높이를 잡는 숨은 문구가 있으므로 경고 표시 여부는 상태 영역 내용으로 확인한다.
 const limitFeedback = () => form().querySelector('[role="status"]')?.textContent ?? "";
 const limitGuide = () =>
-  container!.querySelector<HTMLLabelElement>('label[for="christmas-card-message"]')!;
+  container!.querySelector<HTMLLabelElement>('label[for="seasonal-card-message"]')!;
 
 async function setMessage(value: string, inputType = "") {
   await act(async () => {
@@ -108,7 +115,7 @@ async function compose(type: "compositionstart" | "compositionend", data = "") {
   });
 }
 
-describe("ChristmasCardForm", () => {
+describe("SeasonalCardForm", () => {
   it("모션 감소 설정이 켜지면 영상을 빼고 설정 변경을 따라 다시 렌더링한다", async () => {
     let matches = true;
     let changeListener: ((event: MediaQueryListEvent) => void) | undefined;
@@ -142,7 +149,7 @@ describe("ChristmasCardForm", () => {
   it("메시지가 비어 있을 때 안내 문구를 입력 시작 위치에 표시하고 입력하면 숨긴다", async () => {
     await render();
 
-    expect(form().querySelector('label[for="christmas-card-message"]')?.textContent).toBe(
+    expect(form().querySelector('label[for="seasonal-card-message"]')?.textContent).toBe(
       "최대 7줄까지 작성할 수 있어요.",
     );
     expect(container!.textContent).toContain("0 / 180자");
@@ -619,18 +626,18 @@ describe("ChristmasCardForm", () => {
   it("로그인 닉네임을 수정 가능한 기본값으로 표시하고 글자 수와 한 개의 카드 템플릿을 제공한다", async () => {
     await render();
 
-    expect(container!.querySelector<HTMLInputElement>("#christmas-card-nickname")?.value).toBe(
+    expect(container!.querySelector<HTMLInputElement>("#seasonal-card-nickname")?.value).toBe(
       "눈사람",
     );
-    expect(container!.querySelector<HTMLInputElement>("#christmas-card-nickname")?.readOnly).toBe(
+    expect(container!.querySelector<HTMLInputElement>("#seasonal-card-nickname")?.readOnly).toBe(
       false,
     );
-    expect(container!.querySelector('label[for="christmas-card-nickname"]')?.textContent).toBe(
+    expect(container!.querySelector('label[for="seasonal-card-nickname"]')?.textContent).toBe(
       "From.",
     );
     expect(messageField().maxLength).toBe(-1);
     expect(container!.textContent).toContain("0 / 180");
-    expect(container!.querySelector('label[for="christmas-card-message"]')?.textContent).toBe(
+    expect(container!.querySelector('label[for="seasonal-card-message"]')?.textContent).toBe(
       "최대 7줄까지 작성할 수 있어요.",
     );
     expect(limitGuide().closest(".justify-between")?.className).toContain("justify-between");
@@ -675,8 +682,8 @@ describe("ChristmasCardForm", () => {
     expect(messageField().className).toContain("max-h-[calc(var(--card-message-lines)*1lh)]");
     expect(messageField().className).not.toContain("min-[921px]:h-full");
     expect(messageField().className).not.toContain("size-full");
-    expect(messageField().parentElement?.className).toContain("christmas-card-message-focus");
-    expect(messageField().parentElement?.className).toContain("christmas-card-lines");
+    expect(messageField().parentElement?.className).toContain("seasonal-card-message-focus");
+    expect(messageField().parentElement?.className).toContain("seasonal-card-lines");
     expect(container!.querySelector("[data-card-message-placeholder]")?.className).toContain(
       "text-center",
     );
@@ -725,7 +732,7 @@ describe("ChristmasCardForm", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     await render({ onSubmit });
 
-    const nicknameField = container!.querySelector<HTMLInputElement>("#christmas-card-nickname")!;
+    const nicknameField = container!.querySelector<HTMLInputElement>("#seasonal-card-nickname")!;
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
       setter.call(nicknameField, "  별빛  ");
@@ -741,7 +748,7 @@ describe("ChristmasCardForm", () => {
     const onSubmit = vi.fn().mockResolvedValue(undefined);
     await render({ onSubmit });
 
-    const nicknameField = container!.querySelector<HTMLInputElement>("#christmas-card-nickname")!;
+    const nicknameField = container!.querySelector<HTMLInputElement>("#seasonal-card-nickname")!;
     const setNickname = async (value: string) => {
       await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
@@ -760,7 +767,7 @@ describe("ChristmasCardForm", () => {
   it("한글 조합으로 닉네임이 12자를 넘어도 카운터는 12자까지만 표시하고 조합이 끝나면 12자로 자른다", async () => {
     await render({ nickname: "가".repeat(11) });
 
-    const nicknameField = container!.querySelector<HTMLInputElement>("#christmas-card-nickname")!;
+    const nicknameField = container!.querySelector<HTMLInputElement>("#seasonal-card-nickname")!;
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
       setter.call(nicknameField, "가".repeat(13));
@@ -974,7 +981,7 @@ describe("ChristmasCardForm", () => {
 
     it("닉네임 한글 조합을 확정하는 Enter는 제출로 이어지지 않는다", async () => {
       await render({ onSubmit: vi.fn() });
-      const nicknameField = container!.querySelector<HTMLInputElement>("#christmas-card-nickname")!;
+      const nicknameField = container!.querySelector<HTMLInputElement>("#seasonal-card-nickname")!;
       const composingEnter = new KeyboardEvent("keydown", {
         bubbles: true,
         cancelable: true,
@@ -1096,7 +1103,7 @@ describe("ChristmasCardForm", () => {
   });
 });
 
-describe("ChristmasCardForm 작성 제한 상태", () => {
+describe("SeasonalCardForm 작성 제한 상태", () => {
   // 남은 시간은 performance.now() 기준이므로 타이머와 함께 단조 시계도 가짜로 둔다.
   const useFakeClock = () =>
     vi.useFakeTimers({
@@ -1114,11 +1121,14 @@ describe("ChristmasCardForm 작성 제한 상태", () => {
   const alertText = () => container!.querySelector('[role="alert"]')?.textContent ?? "";
   // 남은 시간은 렌더 직후 첫 타이머에서 잰다.
   const measure = () => act(async () => vi.advanceTimersByTime(0));
-  async function rerender(props: Partial<React.ComponentProps<typeof ChristmasCardForm>>) {
+  async function rerender(props: Partial<React.ComponentProps<typeof SeasonalCardForm>>) {
     await act(async () => {
       root!.render(
-        <ChristmasCardForm
+        <SeasonalCardForm
           nickname="눈사람"
+          presentation={CHRISTMAS_CARD_DESIGN}
+          primaryButtonClassName={christmasCardPrimaryButtonClassName}
+          secondaryButtonClassName={christmasCardSecondaryButtonClassName}
           onBack={vi.fn()}
           onClose={vi.fn()}
           onComplete={vi.fn()}

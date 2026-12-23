@@ -1,11 +1,11 @@
 import { ensureAnonymousSession } from "@/shared/lib/auth/ensureAnonymousSession";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import {
-  CHRISTMAS_CARD_NICKNAME_MAX_LENGTH,
-  validateChristmasCardMessage,
-} from "../model/christmasCardMessage";
 import type { SeasonalCard } from "../model/seasonalCard";
+import {
+  SEASONAL_CARD_NICKNAME_MAX_LENGTH,
+  validateSeasonalCardMessage,
+} from "../model/seasonalCardMessage";
 
 export async function createChristmasCard(
   supabase: SupabaseClient,
@@ -13,10 +13,10 @@ export async function createChristmasCard(
   message: string,
 ): Promise<SeasonalCard> {
   const normalizedNickname = nickname.trim();
-  const { normalizedMessage, isValid } = validateChristmasCardMessage(message);
+  const { normalizedMessage, isValid } = validateSeasonalCardMessage(message);
   if (
     !normalizedNickname ||
-    normalizedNickname.length > CHRISTMAS_CARD_NICKNAME_MAX_LENGTH ||
+    normalizedNickname.length > SEASONAL_CARD_NICKNAME_MAX_LENGTH ||
     !isValid
   ) {
     throw new Error("카드 작성 내용을 확인해 주세요.");

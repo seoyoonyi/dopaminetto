@@ -1,25 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import type { QueryKey } from "@tanstack/react-query";
 
+import type { SeasonalCardLimitState, SeasonalCardLimitStatus } from "../model/seasonalCardLimit";
+
 /** 조회 실패 상태에서만 이 간격으로 다시 조회한다. */
 const SEASONAL_CARD_LIMIT_STATUS_ERROR_REFETCH_MS = 10_000;
-
-export interface SeasonalCardLimitStatus<TReason extends string> {
-  reason: TReason | null;
-  retryAfterMs: number;
-}
-
-export type SeasonalCardLimitState<TReason extends string> =
-  | { status: "pending" }
-  | { status: "error" }
-  | { status: "ready"; reason: TReason | null; availableAt: number };
 
 /**
  * 다이얼로그가 열려 있는 동안 작성 가능 여부를 조회한다.
  * 열 때(staleTime 0), 창 포커스 복귀, 작성 성공 무효화, 저장 거부 시 refetch로만 다시 조회한다.
  * loadStatus가 없으면 상태 조회를 쓰지 않는 화면으로 보고 state를 undefined로 둔다.
  */
-export function useSeasonalCardLimitStatus<TReason extends string>(
+export function useSeasonalCardLimitStatus<TReason extends string = string>(
   loadStatus: (() => Promise<SeasonalCardLimitStatus<TReason>>) | undefined,
   queryKey: QueryKey,
   open: boolean,

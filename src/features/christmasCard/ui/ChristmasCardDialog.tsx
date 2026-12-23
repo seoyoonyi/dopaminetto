@@ -20,12 +20,9 @@ import Image from "next/image";
 
 import { useCardMenuPosition } from "../hooks/useCardMenuPosition";
 import { useSeasonalCardLimitStatus } from "../hooks/useSeasonalCardLimitStatus";
-import {
-  getChristmasCardLimitReason,
-  getChristmasCardWriteBlock,
-} from "../model/christmasCardLimit";
-import type { ChristmasCardLimitStatus } from "../model/christmasCardLimit";
 import type { SeasonalCard, SeasonalCardPage } from "../model/seasonalCard";
+import { getSeasonalCardLimitReason, getSeasonalCardWriteBlock } from "../model/seasonalCardLimit";
+import type { SeasonalCardLimitStatus } from "../model/seasonalCardLimit";
 import { ChristmasCardFace } from "./ChristmasCardFace";
 import { ChristmasCardForm } from "./ChristmasCardForm";
 import { ChristmasCardGallery } from "./ChristmasCardGallery";
@@ -45,7 +42,7 @@ interface ChristmasCardDialogProps {
   onSubmit?: (nickname: string, message: string) => Promise<void | SeasonalCard>;
   onLoadCards?: (page: number) => Promise<SeasonalCardPage>;
   /** 작성 가능 여부 조회. 없으면 작성하기 버튼을 막지 않고 저장 결과로만 제한을 안내한다. */
-  onLoadLimitStatus?: () => Promise<ChristmasCardLimitStatus>;
+  onLoadLimitStatus?: () => Promise<SeasonalCardLimitStatus>;
   userId?: string;
 }
 
@@ -76,7 +73,7 @@ export function ChristmasCardDialog({
     open,
   );
   // 5장·3,000장·조회 실패는 작성 화면 진입부터 막는다. 작성 간격은 작성 화면에서 남은 시간으로 안내한다.
-  const writeBlock = getChristmasCardWriteBlock(limitStatus.state);
+  const writeBlock = getSeasonalCardWriteBlock(limitStatus.state);
   const writeNoticeId = useId();
   const renderWriteNotice = (className: string) =>
     writeBlock.message ? (
@@ -237,7 +234,7 @@ export function ChristmasCardDialog({
                     return version === requestVersion.current ? card : undefined;
                   } catch (error) {
                     // 조회 뒤 상태가 바뀌어 트리거가 거부했다. 안내를 DB 기준으로 맞춘 뒤 실패를 전달한다.
-                    if (onLoadLimitStatus && getChristmasCardLimitReason(error)) {
+                    if (onLoadLimitStatus && getSeasonalCardLimitReason(error)) {
                       await limitStatus.refetch();
                     }
                     throw error;

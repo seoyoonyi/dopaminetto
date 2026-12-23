@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  CHRISTMAS_CARD_MESSAGE_MAX_LENGTH,
-  CHRISTMAS_CARD_MESSAGE_MAX_LINES,
-  CHRISTMAS_CARD_NICKNAME_MAX_LENGTH,
-  validateChristmasCardMessage,
-} from "@/features/christmasCard/model/christmasCardMessage";
+  SEASONAL_CARD_MESSAGE_MAX_LENGTH,
+  SEASONAL_CARD_MESSAGE_MAX_LINES,
+  SEASONAL_CARD_NICKNAME_MAX_LENGTH,
+  validateSeasonalCardMessage,
+} from "@/features/christmasCard/model/seasonalCardMessage";
 import { cn } from "@/lib/utils";
 import { Button } from "@/shared/ui/button";
 import { Input } from "@/shared/ui/input";
@@ -17,14 +17,14 @@ import type { FormEvent } from "react";
 import Image from "next/image";
 
 import { useRemainingSeconds } from "../hooks/useRemainingSeconds";
-import {
-  getChristmasCardLimitMessage,
-  getChristmasCardLimitReason,
-  getChristmasCardRetryMessage,
-  getChristmasCardWriteBlock,
-} from "../model/christmasCardLimit";
-import type { ChristmasCardLimitState } from "../model/christmasCardLimit";
 import type { SeasonalCard } from "../model/seasonalCard";
+import {
+  getSeasonalCardLimitMessage,
+  getSeasonalCardLimitReason,
+  getSeasonalCardRetryMessage,
+  getSeasonalCardWriteBlock,
+} from "../model/seasonalCardLimit";
+import type { SeasonalCardLimitState } from "../model/seasonalCardLimit";
 import { ChristmasCardFace, measureChristmasCardMessage } from "./ChristmasCardFace";
 import {
   ChristmasCardLimitNotice,
@@ -47,7 +47,7 @@ interface ChristmasCardFormProps {
   onClose: () => void;
   onComplete: () => void;
   /** 작성 가능 여부 조회 상태. 없으면 조회 없이 저장 결과로만 제한을 안내한다. */
-  limitStatus?: ChristmasCardLimitState;
+  limitStatus?: SeasonalCardLimitState;
 }
 
 export function ChristmasCardForm({
@@ -79,7 +79,7 @@ export function ChristmasCardForm({
     };
   }, []);
   const limitNoticeId = useId();
-  const writeBlock = getChristmasCardWriteBlock(limitStatus);
+  const writeBlock = getSeasonalCardWriteBlock(limitStatus);
   const remainingSeconds = useRemainingSeconds(
     limitStatus?.status === "ready" && limitStatus.reason === "CARD_RATE_LIMIT"
       ? limitStatus.availableAt
@@ -88,16 +88,15 @@ export function ChristmasCardForm({
   // 5장·3,000장·조회 실패 안내가 남은 시간보다 우선한다. 대기가 끝나도 다른 제한이 있으면 막힌 채로 둔다.
   // 남은 시간을 재는 중(null)이면 문구 없이 막아 이전 값으로 일찍 열리지 않게 한다.
   const limitMessage =
-    writeBlock.message ??
-    (remainingSeconds ? getChristmasCardRetryMessage(remainingSeconds) : null);
+    writeBlock.message ?? (remainingSeconds ? getSeasonalCardRetryMessage(remainingSeconds) : null);
   const isLimitBlocked = writeBlock.isBlocked || remainingSeconds !== 0;
   const normalizedNickname = nickname.trim();
   // 조합 중인 마지막 글자까지 포함한 입력값으로 버튼 활성화를 판단한다.
-  const { isValid } = validateChristmasCardMessage(compositionDraft ?? message);
+  const { isValid } = validateSeasonalCardMessage(compositionDraft ?? message);
   const canSubmit =
     Boolean(onSubmit) &&
     normalizedNickname.length > 0 &&
-    normalizedNickname.length <= CHRISTMAS_CARD_NICKNAME_MAX_LENGTH &&
+    normalizedNickname.length <= SEASONAL_CARD_NICKNAME_MAX_LENGTH &&
     isValid &&
     !messageExceedsLimits &&
     !isSubmitting &&
@@ -106,9 +105,9 @@ export function ChristmasCardForm({
     limitFeedback === "paste"
       ? "제한에 맞춰 일부 내용만 붙여넣었어요."
       : limitFeedback === "characters"
-        ? `최대 ${CHRISTMAS_CARD_MESSAGE_MAX_LENGTH}자까지 작성할 수 있어요.`
+        ? `최대 ${SEASONAL_CARD_MESSAGE_MAX_LENGTH}자까지 작성할 수 있어요.`
         : limitFeedback === "lines"
-          ? `좁은 화면에서도 읽을 수 있도록 최대 ${CHRISTMAS_CARD_MESSAGE_MAX_LINES}줄로 제한해요.`
+          ? `좁은 화면에서도 읽을 수 있도록 최대 ${SEASONAL_CARD_MESSAGE_MAX_LINES}줄로 제한해요.`
           : "";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -121,7 +120,7 @@ export function ChristmasCardForm({
     if (composing.current) field.blur();
     if (composing.current) return;
 
-    const { normalizedMessage, isValid: isFinalMessageValid } = validateChristmasCardMessage(
+    const { normalizedMessage, isValid: isFinalMessageValid } = validateSeasonalCardMessage(
       field.value,
     );
     if (!isFinalMessageValid) return;
@@ -139,11 +138,11 @@ export function ChristmasCardForm({
       if (isMounted.current) onComplete();
     } catch (error) {
       // 상태 조회를 쓰면 Dialog가 거부 직후 다시 조회한 상태가 안내(남은 시간 등)를 대신한다.
-      if (limitStatus && getChristmasCardLimitReason(error)) {
+      if (limitStatus && getSeasonalCardLimitReason(error)) {
         setError("");
       } else {
         setError(
-          getChristmasCardLimitMessage(error) ?? "카드를 저장하지 못했어요. 다시 시도해 주세요.",
+          getSeasonalCardLimitMessage(error) ?? "카드를 저장하지 못했어요. 다시 시도해 주세요.",
         );
       }
     } finally {
@@ -235,11 +234,11 @@ export function ChristmasCardForm({
             autoComplete="off"
             className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 py-0 text-sm text-[#63322d] caret-[#713b20] shadow-none selection:bg-[#f3e2c7] selection:text-[#5a2a14] focus-visible:ring-0"
             id="christmas-card-nickname"
-            maxLength={CHRISTMAS_CARD_NICKNAME_MAX_LENGTH}
+            maxLength={SEASONAL_CARD_NICKNAME_MAX_LENGTH}
             onChange={(event) => setNickname(event.target.value)}
             // 한글 조합 중에는 maxLength가 적용되지 않아 13자가 남을 수 있으므로 조합이 끝나면 자른다.
             onCompositionEnd={(event) =>
-              setNickname(event.currentTarget.value.slice(0, CHRISTMAS_CARD_NICKNAME_MAX_LENGTH))
+              setNickname(event.currentTarget.value.slice(0, SEASONAL_CARD_NICKNAME_MAX_LENGTH))
             }
             value={nickname}
           />
@@ -255,11 +254,11 @@ export function ChristmasCardForm({
             <p
               className={cn(
                 "invisible col-start-1 row-start-1 rounded-full bg-[#fbefdc] px-2.5 py-0.5 font-medium tabular-nums group-focus-within:visible",
-                nickname.length > CHRISTMAS_CARD_NICKNAME_MAX_LENGTH && overLimitCounterClassName,
+                nickname.length > SEASONAL_CARD_NICKNAME_MAX_LENGTH && overLimitCounterClassName,
               )}
             >
-              {Math.min(nickname.length, CHRISTMAS_CARD_NICKNAME_MAX_LENGTH)} /{" "}
-              {CHRISTMAS_CARD_NICKNAME_MAX_LENGTH}자
+              {Math.min(nickname.length, SEASONAL_CARD_NICKNAME_MAX_LENGTH)} /{" "}
+              {SEASONAL_CARD_NICKNAME_MAX_LENGTH}자
             </p>
           </div>
         </div>
@@ -274,14 +273,14 @@ export function ChristmasCardForm({
             aria-hidden="true"
             className={cn("invisible col-start-1 row-start-1", alertTextClassName)}
           >
-            {alertIcon}좁은 화면에서도 읽을 수 있도록 최대 {CHRISTMAS_CARD_MESSAGE_MAX_LINES}줄로
+            {alertIcon}좁은 화면에서도 읽을 수 있도록 최대 {SEASONAL_CARD_MESSAGE_MAX_LINES}줄로
             제한해요.
           </span>
           <label
             className={cn("col-start-1 row-start-1 text-[#713b20]", limitFeedback && "invisible")}
             htmlFor="christmas-card-message"
           >
-            최대 {CHRISTMAS_CARD_MESSAGE_MAX_LINES}줄까지 작성할 수 있어요.
+            최대 {SEASONAL_CARD_MESSAGE_MAX_LINES}줄까지 작성할 수 있어요.
           </label>
           <p
             aria-live="polite"
@@ -299,10 +298,10 @@ export function ChristmasCardForm({
         <p
           className={cn(
             "shrink-0 rounded-full bg-[#fbefdc] px-2.5 py-0.5 font-medium tabular-nums",
-            messageCount > CHRISTMAS_CARD_MESSAGE_MAX_LENGTH && overLimitCounterClassName,
+            messageCount > SEASONAL_CARD_MESSAGE_MAX_LENGTH && overLimitCounterClassName,
           )}
         >
-          {messageCount} / {CHRISTMAS_CARD_MESSAGE_MAX_LENGTH}자
+          {messageCount} / {SEASONAL_CARD_MESSAGE_MAX_LENGTH}자
         </p>
       </div>
       {!onSubmit ? (

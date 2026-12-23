@@ -8,8 +8,8 @@ import { act } from "react";
 import { useRef, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
-import type { ChristmasCardLimitStatus } from "../model/christmasCardLimit";
 import type { SeasonalCard, SeasonalCardPage } from "../model/seasonalCard";
+import type { SeasonalCardLimitStatus } from "../model/seasonalCardLimit";
 import { ChristmasCardDialog } from "./ChristmasCardDialog";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -899,7 +899,7 @@ describe("ChristmasGuestbook", () => {
       onLoadLimitStatus,
       onSubmit,
     }: {
-      onLoadLimitStatus: () => Promise<ChristmasCardLimitStatus>;
+      onLoadLimitStatus: () => Promise<SeasonalCardLimitStatus>;
       onSubmit?: (nickname: string, message: string) => Promise<void | SeasonalCard>;
     }) {
       const [queryClient] = useState(
@@ -935,9 +935,9 @@ describe("ChristmasGuestbook", () => {
     }
 
     const status = (
-      reason: ChristmasCardLimitStatus["reason"],
+      reason: SeasonalCardLimitStatus["reason"],
       retryAfterMs = 0,
-    ): ChristmasCardLimitStatus => ({ reason, retryAfterMs });
+    ): SeasonalCardLimitStatus => ({ reason, retryAfterMs });
     const describedText = (button: HTMLButtonElement | undefined) => {
       const id = button?.getAttribute("aria-describedby");
       return id ? (document.getElementById(id)?.textContent ?? "") : "";
@@ -1090,12 +1090,12 @@ describe("ChristmasGuestbook", () => {
     );
 
     it("모달을 다시 열면 캐시된 상태를 먼저 보여 주고 다시 조회한다", async () => {
-      let resolveSecond!: (value: ChristmasCardLimitStatus) => void;
+      let resolveSecond!: (value: SeasonalCardLimitStatus) => void;
       const onLoadLimitStatus = vi
         .fn()
         .mockResolvedValueOnce(status("CARD_EVENT_LIMIT"))
         .mockReturnValueOnce(
-          new Promise<ChristmasCardLimitStatus>((resolve) => {
+          new Promise<SeasonalCardLimitStatus>((resolve) => {
             resolveSecond = resolve;
           }),
         );

@@ -1,8 +1,8 @@
 import { ensureAnonymousSession } from "@/shared/lib/auth/ensureAnonymousSession";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import { isChristmasCardLimitReason } from "../model/christmasCardLimit";
-import type { ChristmasCardLimitStatus } from "../model/christmasCardLimit";
+import { isSeasonalCardLimitReason } from "../model/seasonalCardLimit";
+import type { SeasonalCardLimitStatus } from "../model/seasonalCardLimit";
 
 /**
  * 현재 사용자의 크리스마스 카드 작성 가능 여부와 남은 대기 시간을 조회한다.
@@ -10,7 +10,7 @@ import type { ChristmasCardLimitStatus } from "../model/christmasCardLimit";
  */
 export async function fetchChristmasCardLimitStatus(
   supabase: SupabaseClient,
-): Promise<ChristmasCardLimitStatus> {
+): Promise<SeasonalCardLimitStatus> {
   await ensureAnonymousSession(supabase);
 
   const { data, error } = await supabase
@@ -18,7 +18,7 @@ export async function fetchChristmasCardLimitStatus(
     .single<{ reason: string | null; retry_after_ms: number | null }>();
 
   if (error) throw error;
-  if (data.reason !== null && !isChristmasCardLimitReason(data.reason)) {
+  if (data.reason !== null && !isSeasonalCardLimitReason(data.reason)) {
     throw new Error("카드 작성 가능 여부를 확인하지 못했어요.");
   }
 

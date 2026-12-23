@@ -2,9 +2,9 @@
 
 import { CHRISTMAS_CARD_DESIGN } from "@/features/christmasCard/model/christmasCardDesign";
 import {
-  CHRISTMAS_CARD_MESSAGE_MAX_LENGTH,
-  CHRISTMAS_CARD_MESSAGE_MAX_LINES,
-} from "@/features/christmasCard/model/christmasCardMessage";
+  SEASONAL_CARD_MESSAGE_MAX_LENGTH,
+  SEASONAL_CARD_MESSAGE_MAX_LINES,
+} from "@/features/christmasCard/model/seasonalCardMessage";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/shared/ui/textarea";
 
@@ -22,8 +22,8 @@ export function measureChristmasCardMessage(
   recoveryValue?: string,
 ) {
   const manualLineCount = value.split(/\r\n?|\n/).length;
-  const rawCharacterLimitExceeded = value.length > CHRISTMAS_CARD_MESSAGE_MAX_LENGTH;
-  const manualLineLimitExceeded = manualLineCount > CHRISTMAS_CARD_MESSAGE_MAX_LINES;
+  const rawCharacterLimitExceeded = value.length > SEASONAL_CARD_MESSAGE_MAX_LENGTH;
+  const manualLineLimitExceeded = manualLineCount > SEASONAL_CARD_MESSAGE_MAX_LINES;
   const currentLineHeight = Number.parseFloat(getComputedStyle(textarea).lineHeight) || 20;
 
   const measurement = textarea.cloneNode() as HTMLTextAreaElement;
@@ -119,14 +119,14 @@ export function measureChristmasCardMessage(
     }
     const recoveryEnforcedCharacterCount = recoveryValue?.length ?? enforcedCharacterCount;
     const currentActualOverflow = actualHeight > textarea.clientHeight;
-    const currentReferenceOverflow = referenceLineCount > CHRISTMAS_CARD_MESSAGE_MAX_LINES;
+    const currentReferenceOverflow = referenceLineCount > SEASONAL_CARD_MESSAGE_MAX_LINES;
     const exceedsLineLimit =
       manualLineLimitExceeded ||
       currentActualOverflow ||
       currentReferenceOverflow ||
-      enforcedLineCount > CHRISTMAS_CARD_MESSAGE_MAX_LINES;
+      enforcedLineCount > SEASONAL_CARD_MESSAGE_MAX_LINES;
     const exceedsCharacterLimit =
-      rawCharacterLimitExceeded || enforcedCharacterCount > CHRISTMAS_CARD_MESSAGE_MAX_LENGTH;
+      rawCharacterLimitExceeded || enforcedCharacterCount > SEASONAL_CARD_MESSAGE_MAX_LENGTH;
     const layoutOverflow = exceedsLineLimit || exceedsCharacterLimit;
     const isRecovering = recoveryValue !== undefined && value.length < recoveryValue.length;
     const worsensOverflow =
@@ -215,7 +215,7 @@ export function ChristmasCardFace({
     metrics: ReturnType<typeof measureChristmasCardMessage>,
   ) {
     const normalizedValue = nextValue
-      .slice(0, CHRISTMAS_CARD_MESSAGE_MAX_LENGTH)
+      .slice(0, SEASONAL_CARD_MESSAGE_MAX_LENGTH)
       .replace(/[\uD800-\uDBFF]$/, "");
     if (textarea.value !== normalizedValue) textarea.value = normalizedValue;
     onMessageChange?.(normalizedValue);
@@ -289,7 +289,7 @@ export function ChristmasCardFace({
           "christmas-card-message-focus absolute inset-x-[12%] top-[24%] -translate-y-[clamp(8px,1.5vw,20px)] h-[calc(var(--card-message-lines)*1lh_+_18px)] flex items-start justify-center rounded-2xl p-0 leading-5 [--card-message-padding:0px] sm:h-[calc(var(--card-message-lines)*1lh_+_42px)] sm:p-3 sm:leading-6 sm:[--card-message-padding:12px] md:leading-7 lg:h-[calc(var(--card-message-lines)*1lh_+_50px)] lg:p-4 lg:leading-8 lg:[--card-message-padding:16px] xl:leading-9 min-[921px]:top-[28%] max-[920px]:top-[32%] max-[920px]:leading-5 [@media(min-width:500px)_and_(max-width:540px)]:h-[calc(var(--card-message-lines)*1lh_+_22px)] [@media(max-width:920px)]:top-[calc(32%_-_0.5lh)]",
           "christmas-card-lines",
         )}
-        style={{ "--card-message-lines": CHRISTMAS_CARD_MESSAGE_MAX_LINES } as CSSProperties}
+        style={{ "--card-message-lines": SEASONAL_CARD_MESSAGE_MAX_LINES } as CSSProperties}
       >
         {editable ? (
           <>
@@ -355,7 +355,7 @@ export function ChristmasCardFace({
                 const suffix = textarea.value.slice(end);
                 const insertableLength = Math.max(
                   0,
-                  CHRISTMAS_CARD_MESSAGE_MAX_LENGTH - start - suffix.length,
+                  SEASONAL_CARD_MESSAGE_MAX_LENGTH - start - suffix.length,
                 );
                 let acceptedText = pastedText
                   .slice(0, insertableLength)

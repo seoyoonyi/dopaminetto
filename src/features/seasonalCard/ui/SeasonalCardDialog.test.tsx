@@ -8,9 +8,14 @@ import { act } from "react";
 import { useRef, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
+import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
 import type { SeasonalCard, SeasonalCardPage } from "../model/seasonalCard";
 import type { SeasonalCardLimitStatus } from "../model/seasonalCardLimit";
-import { ChristmasCardDialog } from "./ChristmasCardDialog";
+import { SeasonalCardDialog } from "./SeasonalCardDialog";
+import {
+  seasonalCardPrimaryButtonClassName,
+  seasonalCardSecondaryButtonClassName,
+} from "./seasonalCardButtonStyles";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -128,13 +133,17 @@ function DialogHarness({
         <button onClick={() => setOpen(true)} type="button">
           다시 열기
         </button>
-        <ChristmasCardDialog
+        <SeasonalCardDialog
           boundaryRef={boundaryRef}
+          eventType="christmas"
           nickname="눈사람"
           onOpenChange={setOpen}
           onSubmit={onSubmit}
           open={open}
           position={null}
+          presentation={CHRISTMAS_CARD_DESIGN}
+          primaryButtonClassName={seasonalCardPrimaryButtonClassName}
+          secondaryButtonClassName={seasonalCardSecondaryButtonClassName}
         />
       </div>
     </QueryClientProvider>
@@ -339,7 +348,7 @@ describe("ChristmasGuestbook", () => {
     expect(dialog()?.className).toContain("border-[#713b20]");
     expect(dialog()?.className).toContain("p-0");
     expect(dialog()?.className).toContain("w-76");
-    expect(dialog()?.className).toContain("christmas-card-menu-scrollbar");
+    expect(dialog()?.className).toContain("seasonal-card-menu-scrollbar");
     expect(dialog()?.className).toContain("[&_[data-slot=dialog-close]]:size-10");
     expect(dialog()?.className).toContain("[&_[data-slot=dialog-close]]:p-0");
     expect(dialog()?.className).not.toContain("[&_[data-slot=dialog-close]]:p-1");
@@ -445,7 +454,7 @@ describe("ChristmasGuestbook", () => {
     await act(async () => listButton?.click());
 
     expect(dialog()?.className).toContain("!w-screen");
-    expect(document.querySelector(".christmas-card-menu-scrollbar")).toBeNull();
+    expect(document.querySelector(".seasonal-card-menu-scrollbar")).toBeNull();
     const overlay = document.querySelector<HTMLElement>('[data-slot="dialog-overlay"]');
     expect(overlay).not.toBeNull();
     expect(overlay?.className).toContain("bg-black/50");
@@ -522,7 +531,7 @@ describe("ChristmasGuestbook", () => {
     expect(detailButton?.parentElement?.className).not.toContain("sm:mt-5");
     expect(detailButton?.parentElement?.parentElement?.className).not.toContain("lg:flex-1");
     expect(detailButton?.parentElement?.parentElement?.className).toContain(
-      "christmas-card-scrollbar",
+      "seasonal-card-scrollbar",
     );
     expect(detailButton?.className).toContain("font-display");
     expect(detailButton?.hasAttribute("autofocus")).toBe(false);
@@ -679,7 +688,7 @@ describe("ChristmasGuestbook", () => {
     await act(async () => cardButton.click());
 
     const detailContent = Array.from(
-      dialog()!.querySelectorAll<HTMLElement>(".christmas-card-scrollbar"),
+      dialog()!.querySelectorAll<HTMLElement>(".seasonal-card-scrollbar"),
     ).find((element) => element.querySelector("button"))!;
     detailContent.scrollTop = 169;
     const detailListButton = Array.from(dialog()!.querySelectorAll("button")).find((button) =>
@@ -735,7 +744,7 @@ describe("ChristmasGuestbook", () => {
     expect(writingContent?.className).toContain("min-h-0");
     expect(writingContent?.className).toContain("flex-1");
     expect(writingContent?.className).toContain("overflow-y-auto");
-    expect(writingContent?.className).toContain("christmas-card-scrollbar");
+    expect(writingContent?.className).toContain("seasonal-card-scrollbar");
     expect(dialog()?.querySelector("section")?.className).not.toContain("lg:h-[min(");
     expect(dialog()?.querySelector("#seasonal-card-nickname")).not.toBeNull();
     expect(dialog()?.querySelector("#seasonal-card-message")).not.toBeNull();
@@ -913,14 +922,18 @@ describe("ChristmasGuestbook", () => {
             <button onClick={() => setOpen(true)} type="button">
               다시 열기
             </button>
-            <ChristmasCardDialog
+            <SeasonalCardDialog
               boundaryRef={boundaryRef}
+              eventType="christmas"
               nickname="눈사람"
               onLoadLimitStatus={onLoadLimitStatus}
               onOpenChange={setOpen}
               onSubmit={onSubmit ?? vi.fn().mockResolvedValue(undefined)}
               open={open}
               position={null}
+              presentation={CHRISTMAS_CARD_DESIGN}
+              primaryButtonClassName={seasonalCardPrimaryButtonClassName}
+              secondaryButtonClassName={seasonalCardSecondaryButtonClassName}
             />
           </div>
         </QueryClientProvider>

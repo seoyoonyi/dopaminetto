@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
-import { ArrowLeft, List, Pencil, Snowflake, Sparkle, X } from "lucide-react";
+import { ArrowLeft, List, Pencil, Sparkle, X } from "lucide-react";
 
 import { useCallback, useId, useRef, useState } from "react";
 import type { RefObject } from "react";
@@ -20,20 +20,24 @@ import Image from "next/image";
 
 import { useCardMenuPosition } from "../hooks/useCardMenuPosition";
 import { useSeasonalCardLimitStatus } from "../hooks/useSeasonalCardLimitStatus";
-import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
-import type { SeasonalCard, SeasonalCardEventType, SeasonalCardPage } from "../model/seasonalCard";
+import type {
+  SeasonalCard,
+  SeasonalCardEventType,
+  SeasonalCardPage,
+  SeasonalCardPresentation,
+} from "../model/seasonalCard";
 import { getSeasonalCardLimitReason, getSeasonalCardWriteBlock } from "../model/seasonalCardLimit";
 import type { SeasonalCardLimitStatus } from "../model/seasonalCardLimit";
-import { ChristmasCardGallery } from "./ChristmasCardGallery";
 import { SeasonalCardFace } from "./SeasonalCardFace";
 import { SeasonalCardForm } from "./SeasonalCardForm";
+import { SeasonalCardGallery } from "./SeasonalCardGallery";
 import { SeasonalCardLimitNotice } from "./SeasonalCardLimitNotice";
 import {
-  christmasCardPrimaryButtonClassName,
-  christmasCardSecondaryButtonClassName,
-} from "./christmasCardButtonStyles";
+  seasonalCardPrimaryButtonClassName,
+  seasonalCardSecondaryButtonClassName,
+} from "./seasonalCardButtonStyles";
 
-interface ChristmasCardDialogProps {
+interface SeasonalCardDialogProps {
   open: boolean;
   position: { x: number; y: number } | null;
   boundaryRef: RefObject<HTMLElement | null>;
@@ -45,9 +49,13 @@ interface ChristmasCardDialogProps {
   /** 작성 가능 여부 조회. 없으면 작성하기 버튼을 막지 않고 저장 결과로만 제한을 안내한다. */
   onLoadLimitStatus?: () => Promise<SeasonalCardLimitStatus>;
   userId?: string;
+  eventType: SeasonalCardEventType;
+  presentation: SeasonalCardPresentation;
+  primaryButtonClassName?: string;
+  secondaryButtonClassName?: string;
 }
 
-export function ChristmasCardDialog({
+export function SeasonalCardDialog({
   open,
   position,
   boundaryRef,
@@ -58,8 +66,13 @@ export function ChristmasCardDialog({
   onLoadCards,
   onLoadLimitStatus,
   userId,
-}: ChristmasCardDialogProps) {
-  const eventType: SeasonalCardEventType = "christmas";
+  eventType,
+  presentation,
+  primaryButtonClassName,
+  secondaryButtonClassName,
+}: SeasonalCardDialogProps) {
+  const primaryButtonClass = primaryButtonClassName ?? seasonalCardPrimaryButtonClassName;
+  const secondaryButtonClass = secondaryButtonClassName ?? seasonalCardSecondaryButtonClassName;
   const [screen, setScreen] = useState<"menu" | "writing" | "complete" | "list" | "detail">("menu");
   const [selectedCard, setSelectedCard] = useState<SeasonalCard | null>(null);
   const [page, setPage] = useState(1);
@@ -118,27 +131,27 @@ export function ChristmasCardDialog({
         : isFormScreen
           ? "카드 작성하기"
           : screen === "list"
-            ? "크리스마스 카드 목록"
-            : "크리스마스 카드";
+            ? `${presentation.eventName} 카드 목록`
+            : `${presentation.eventName} 카드`;
   const fullScreenDescription = (
     <DialogDescription className="sr-only">
       {screen === "detail"
         ? `${selectedCard?.nickname}님이 남긴 카드입니다.`
         : screen === "complete"
-          ? "크리스마스 카드 작성을 완료했어요."
+          ? `${presentation.eventName} 카드 작성을 완료했어요.`
           : isFormScreen
-            ? "닉네임과 메시지를 입력해 크리스마스 카드를 작성하세요."
+            ? `닉네임과 메시지를 입력해 ${presentation.eventName} 카드를 작성하세요.`
             : screen === "list"
-              ? "크리스마스 카드 목록을 확인하세요."
+              ? `${presentation.eventName} 카드 목록을 확인하세요.`
               : "방명록 메뉴를 선택하세요."}
     </DialogDescription>
   );
   const dialogHeader = isFullScreen ? (
     <DialogHeader className="relative min-h-14 w-full shrink-0 justify-center border-b border-[#e6d3b4] bg-[#fbefdc] px-14 py-3 sm:text-center">
       <DialogTitle className="font-display flex items-center justify-center gap-1.5 text-[19px] font-bold whitespace-nowrap text-[#5a2a14]">
-        <Snowflake aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
+        <Sparkle aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
         {fullScreenTitle}
-        <Snowflake aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
+        <Sparkle aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
       </DialogTitle>
       {fullScreenDescription}
       <DialogClose asChild>
@@ -156,12 +169,12 @@ export function ChristmasCardDialog({
   ) : (
     <DialogHeader className="shrink-0 items-center gap-2 px-12 pt-6 sm:text-center">
       <DialogTitle className="font-display flex items-center gap-1.5 text-[19px] font-bold whitespace-nowrap text-[#5a2a14]">
-        <Snowflake aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
-        크리스마스 카드
-        <Snowflake aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
+        <Sparkle aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
+        {presentation.eventName} 카드
+        <Sparkle aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
       </DialogTitle>
       <DialogDescription className="text-base leading-snug text-balance break-keep text-[#713b20]">
-        함께한 한 해의 추억을 카드에 남겨보세요.
+        {presentation.menuDescription}
       </DialogDescription>
     </DialogHeader>
   );
@@ -174,17 +187,14 @@ export function ChristmasCardDialog({
             alt=""
             className="h-48 max-h-[25dvh] w-auto"
             height={1402}
-            src="/assets/images/christmas-card-menu-tree.webp"
+            src={presentation.menuImage}
             width={1122}
           />
           <Sparkle
             aria-hidden="true"
             className="absolute top-3 -left-7 size-3.5 fill-[#dda65a] text-[#dda65a]"
           />
-          <Snowflake
-            aria-hidden="true"
-            className="absolute top-1/3 -right-8 size-4 text-[#e6d3b4]"
-          />
+          <Sparkle aria-hidden="true" className="absolute top-1/3 -right-8 size-4 text-[#e6d3b4]" />
           <Sparkle
             aria-hidden="true"
             className="absolute bottom-6 -left-9 size-3 fill-[#e6d3b4] text-[#e6d3b4]"
@@ -214,15 +224,15 @@ export function ChristmasCardDialog({
       </div>
     ) : isFormScreen ? (
       <div
-        className={`christmas-card-scrollbar flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto px-3 pt-3 pb-4 sm:px-5 ${screen === "writing" ? "[scrollbar-gutter:stable]" : ""}`}
+        className={`seasonal-card-scrollbar flex min-h-0 w-full flex-1 flex-col items-center overflow-y-auto px-3 pt-3 pb-4 sm:px-5 ${screen === "writing" ? "[scrollbar-gutter:stable]" : ""}`}
         data-card-writing-content
         key="writing"
       >
         <SeasonalCardForm
           nickname={nickname}
-          presentation={CHRISTMAS_CARD_DESIGN}
-          primaryButtonClassName={christmasCardPrimaryButtonClassName}
-          secondaryButtonClassName={christmasCardSecondaryButtonClassName}
+          presentation={presentation}
+          primaryButtonClassName={primaryButtonClass}
+          secondaryButtonClassName={secondaryButtonClass}
           onBack={() => {
             requestVersion.current += 1;
             setScreen("list");
@@ -252,11 +262,11 @@ export function ChristmasCardDialog({
       </div>
     ) : screen === "detail" && selectedCard ? (
       <div
-        className="christmas-card-scrollbar flex min-h-0 flex-col gap-3 overflow-y-auto p-6 [scrollbar-gutter:stable] sm:gap-4"
+        className="seasonal-card-scrollbar flex min-h-0 flex-col gap-3 overflow-y-auto p-6 [scrollbar-gutter:stable] sm:gap-4"
         key="detail"
       >
         <div className="shrink-0">
-          <SeasonalCardFace message={selectedCard.content} presentation={CHRISTMAS_CARD_DESIGN} />
+          <SeasonalCardFace message={selectedCard.content} presentation={presentation} />
         </div>
         <p className="shrink-0 border-b border-[#c8a88b] px-1 py-1 text-sm text-[#63322d] sm:px-0 sm:pt-0 sm:pb-2">
           From. {selectedCard.nickname}
@@ -266,7 +276,7 @@ export function ChristmasCardDialog({
             {formatDateTimeWithoutSeconds(selectedCard.created_at)}
           </time>
           <Button
-            className={`font-display w-full shrink-0 sm:w-32 ${christmasCardSecondaryButtonClassName}`}
+            className={`font-display w-full shrink-0 sm:w-32 ${secondaryButtonClass}`}
             onClick={() => setScreen("list")}
             type="button"
             variant="outline"
@@ -278,8 +288,8 @@ export function ChristmasCardDialog({
     ) : screen === "list" ? (
       <div className="flex min-h-0 w-full flex-1 flex-col gap-4 p-6" key="list">
         {onLoadCards ? (
-          <div className="christmas-card-scrollbar min-h-0 flex-1 overflow-hidden">
-            <ChristmasCardGallery
+          <div className="seasonal-card-scrollbar min-h-0 flex-1 overflow-hidden">
+            <SeasonalCardGallery
               eventType={eventType}
               userId={userId}
               onLoadCards={onLoadCards}
@@ -292,6 +302,7 @@ export function ChristmasCardDialog({
               }}
               page={page}
               selectedCardId={selectedCard?.id}
+              eventName={presentation.eventName}
             />
           </div>
         ) : (
@@ -307,7 +318,7 @@ export function ChristmasCardDialog({
           {renderWriteNotice("min-w-0 justify-center text-center sm:justify-end sm:text-right")}
           <Button
             aria-describedby={writeBlock.message ? writeNoticeId : undefined}
-            className={`font-display w-full sm:w-32 ${christmasCardPrimaryButtonClassName}`}
+            className={`font-display w-full sm:w-32 ${primaryButtonClass}`}
             disabled={writeBlock.isBlocked}
             onClick={() => setScreen("writing")}
             type="button"
@@ -347,7 +358,7 @@ export function ChristmasCardDialog({
             : "[&_[data-slot=dialog-close]]:top-1 [&_[data-slot=dialog-close]]:right-1 [&_[data-slot=dialog-close]]:p-1"
         } ${
           !isFullScreen
-            ? `christmas-card-menu-scrollbar translate-x-0 translate-y-0 overflow-y-auto transition-none [&_[data-slot=dialog-close]]:top-2 [&_[data-slot=dialog-close]]:right-2 [&_[data-slot=dialog-close]]:grid [&_[data-slot=dialog-close]]:size-10 [&_[data-slot=dialog-close]]:place-items-center [&_[data-slot=dialog-close]]:p-0 [&_[data-slot=dialog-close]_svg]:!size-5 ${menuLayout.ready ? "" : "!animate-none"}`
+            ? `seasonal-card-menu-scrollbar translate-x-0 translate-y-0 overflow-y-auto transition-none [&_[data-slot=dialog-close]]:top-2 [&_[data-slot=dialog-close]]:right-2 [&_[data-slot=dialog-close]]:grid [&_[data-slot=dialog-close]]:size-10 [&_[data-slot=dialog-close]]:place-items-center [&_[data-slot=dialog-close]]:p-0 [&_[data-slot=dialog-close]_svg]:!size-5 ${menuLayout.ready ? "" : "!animate-none"}`
             : ""
         } ${
           !isFullScreen

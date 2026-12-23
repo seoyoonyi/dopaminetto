@@ -17,6 +17,9 @@ export interface SeasonalCardPage {
 }
 
 export interface SeasonalCardPresentation {
+  eventName: string;
+  menuImage: string;
+  menuDescription: string;
   image: string;
   video: string;
   previewLabel: string;

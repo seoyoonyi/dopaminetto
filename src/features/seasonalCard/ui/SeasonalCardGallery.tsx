@@ -19,10 +19,10 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useSeasonalCardsQuery } from "../hooks/useSeasonalCardsQuery";
 import { SEASONAL_CARD_PAGE_SIZE } from "../model/seasonalCard";
 import type { SeasonalCard, SeasonalCardEventType, SeasonalCardPage } from "../model/seasonalCard";
-import { ChristmasCardGallerySkeleton } from "./ChristmasCardGallerySkeleton";
-import { christmasCardSecondaryButtonClassName } from "./christmasCardButtonStyles";
+import { SeasonalCardGallerySkeleton } from "./SeasonalCardGallerySkeleton";
+import { seasonalCardSecondaryButtonClassName } from "./seasonalCardButtonStyles";
 
-interface ChristmasCardGalleryProps {
+interface SeasonalCardGalleryProps {
   eventType?: SeasonalCardEventType;
   page: number;
   onPageChange: (page: number) => void;
@@ -32,6 +32,7 @@ interface ChristmasCardGalleryProps {
   getScrollTop?: () => number;
   onScrollTopChange?: (scrollTop: number) => void;
   userId?: string;
+  eventName?: string;
 }
 
 function setScrollTopImmediately(element: HTMLElement, top: number) {
@@ -42,7 +43,7 @@ function setScrollTopImmediately(element: HTMLElement, top: number) {
   }
 }
 
-export function ChristmasCardGallery({
+export function SeasonalCardGallery({
   eventType = "christmas",
   page,
   onPageChange,
@@ -52,7 +53,8 @@ export function ChristmasCardGallery({
   getScrollTop,
   onScrollTopChange,
   userId,
-}: ChristmasCardGalleryProps) {
+  eventName = "시즌",
+}: SeasonalCardGalleryProps) {
   const query = useSeasonalCardsQuery(onLoadCards, eventType, page);
   const [api, setApi] = useState<CarouselApi>();
   const [hasVerticalOverflow, setHasVerticalOverflow] = useState(false);
@@ -135,7 +137,7 @@ export function ChristmasCardGallery({
 
   return (
     <Carousel
-      aria-label="크리스마스 카드 목록"
+      aria-label={`${eventName} 카드 목록`}
       className="flex h-full min-h-0 flex-1 flex-col"
       opts={{ startIndex, loop: false }}
       setApi={setApi}
@@ -149,14 +151,14 @@ export function ChristmasCardGallery({
             inert={index + 1 !== page}
           >
             {index + 1 !== page ? null : query.isPending || query.isPlaceholderData ? (
-              <ChristmasCardGallerySkeleton />
+              <SeasonalCardGallerySkeleton />
             ) : query.isError ? (
               <div className="flex min-h-64 flex-col items-center justify-center gap-4">
                 <p className="text-sm text-[#63322d]" role="alert">
                   카드를 불러오지 못했어요.
                 </p>
                 <Button
-                  className={`font-display w-32 ${christmasCardSecondaryButtonClassName}`}
+                  className={`font-display w-32 ${seasonalCardSecondaryButtonClassName}`}
                   onClick={() => void query.refetch()}
                   type="button"
                   variant="outline"

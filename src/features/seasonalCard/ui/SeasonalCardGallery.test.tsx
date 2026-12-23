@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
-import { ChristmasCardGallery } from "./ChristmasCardGallery";
+import { SeasonalCardGallery } from "./SeasonalCardGallery";
 
 const mockUseChristmasCardsQuery = vi.hoisted(() => vi.fn());
 vi.mock("../hooks/useSeasonalCardsQuery", () => ({
@@ -64,7 +64,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("ChristmasCardGallery", () => {
+describe("SeasonalCardGallery", () => {
   it("내 카드에 키보드 포커스하면 소유 설명 툴팁을 표시한다", async () => {
     mockUseChristmasCardsQuery.mockReturnValue({
       data: {
@@ -98,7 +98,7 @@ describe("ChristmasCardGallery", () => {
     root = createRoot(container);
     await act(async () =>
       root!.render(
-        <ChristmasCardGallery
+        <SeasonalCardGallery
           userId="user-1"
           onLoadCards={async () => ({ cards: [], totalCount: 2 })}
           onPageChange={vi.fn()}
@@ -154,7 +154,7 @@ describe("ChristmasCardGallery", () => {
 
     await act(async () =>
       root!.render(
-        <ChristmasCardGallery
+        <SeasonalCardGallery
           userId="user-1"
           onLoadCards={async () => ({ cards: [], totalCount: 1 })}
           onPageChange={vi.fn()}
@@ -201,7 +201,7 @@ describe("ChristmasCardGallery", () => {
 
     await act(async () =>
       root!.render(
-        <ChristmasCardGallery
+        <SeasonalCardGallery
           userId="user-1"
           onLoadCards={async () => ({ cards: [], totalCount: 1 })}
           onPageChange={vi.fn()}
@@ -262,7 +262,7 @@ describe("ChristmasCardGallery", () => {
 
     await act(async () =>
       root!.render(
-        <ChristmasCardGallery
+        <SeasonalCardGallery
           userId="user-1"
           onLoadCards={async () => ({ cards: [], totalCount: 1 })}
           onPageChange={vi.fn()}
@@ -313,7 +313,7 @@ describe("ChristmasCardGallery", () => {
 
     await act(async () =>
       root!.render(
-        <ChristmasCardGallery
+        <SeasonalCardGallery
           onLoadCards={async () => ({ cards: [], totalCount: 1 })}
           onPageChange={vi.fn()}
           onSelect={vi.fn()}
@@ -363,7 +363,7 @@ describe("ChristmasCardGallery", () => {
     root = createRoot(container);
     const renderPage = (page: number) =>
       root!.render(
-        <ChristmasCardGallery
+        <SeasonalCardGallery
           onLoadCards={async () => ({ cards: [], totalCount: 12 })}
           onPageChange={vi.fn()}
           onSelect={vi.fn()}
@@ -396,7 +396,7 @@ describe("ChristmasCardGallery", () => {
     root = createRoot(container);
     const renderGallery = () =>
       root!.render(
-        <ChristmasCardGallery
+        <SeasonalCardGallery
           onLoadCards={async () => ({ cards: [], totalCount: 1 })}
           onPageChange={vi.fn()}
           onSelect={vi.fn()}
@@ -439,7 +439,7 @@ describe("ChristmasCardGallery", () => {
 
     await act(async () =>
       root!.render(
-        <ChristmasCardGallery
+        <SeasonalCardGallery
           onLoadCards={async () => ({ cards: [], totalCount: 12 })}
           onPageChange={vi.fn()}
           onSelect={vi.fn()}

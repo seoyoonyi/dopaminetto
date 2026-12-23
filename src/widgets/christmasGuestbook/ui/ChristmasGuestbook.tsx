@@ -1,10 +1,13 @@
 "use client";
 
 import {
-  ChristmasCardDialog,
+  CHRISTMAS_CARD_DESIGN,
+  SeasonalCardDialog,
   createSeasonalCard,
   fetchSeasonalCardLimitStatus,
   fetchSeasonalCards,
+  seasonalCardPrimaryButtonClassName,
+  seasonalCardSecondaryButtonClassName,
   useChristmasCardCountSync,
 } from "@/features/seasonalCard";
 import { supabase } from "@/shared/config/supabase.client";
@@ -38,7 +41,11 @@ export function ChristmasGuestbook({
     typeof user?.user_metadata?.nickname === "string" ? user.user_metadata.nickname : "";
 
   return (
-    <ChristmasCardDialog
+    <SeasonalCardDialog
+      eventType="christmas"
+      presentation={CHRISTMAS_CARD_DESIGN}
+      primaryButtonClassName={seasonalCardPrimaryButtonClassName}
+      secondaryButtonClassName={seasonalCardSecondaryButtonClassName}
       nickname={nickname}
       userId={user?.id}
       boundaryRef={gameAreaRef}

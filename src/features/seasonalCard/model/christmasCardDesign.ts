@@ -1,6 +1,9 @@
 import type { SeasonalCardPresentation } from "./seasonalCard";
 
 export const CHRISTMAS_CARD_DESIGN: SeasonalCardPresentation = {
+  eventName: "크리스마스",
+  menuImage: "/assets/images/christmas-card-menu-tree.webp",
+  menuDescription: "함께한 한 해의 추억을 카드에 남겨보세요.",
   video: "/assets/media/christmas_card_A.mp4",
   image: "/assets/images/christmas_card_A.png",
   previewLabel: "크리스마스 카드 미리보기",

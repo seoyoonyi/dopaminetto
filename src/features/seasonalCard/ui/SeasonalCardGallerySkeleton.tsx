@@ -1,6 +1,6 @@
 const SKELETON_CARD_COUNT = 6;
 
-export function ChristmasCardGallerySkeleton() {
+export function SeasonalCardGallerySkeleton() {
   return (
     <div aria-label="카드를 불러오고 있어요." role="status">
       <ul

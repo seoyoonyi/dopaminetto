@@ -15,4 +15,3 @@ export {
   seasonalCardSecondaryButtonClassName,
 } from "./ui/seasonalCardButtonStyles";
 export { SeasonalCardDialog } from "./ui/SeasonalCardDialog";
-export { ChristmasCardDetailDialog } from "./ui/ChristmasCardDetailDialog";

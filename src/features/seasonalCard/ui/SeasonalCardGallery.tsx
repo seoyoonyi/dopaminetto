@@ -23,7 +23,7 @@ import { SeasonalCardGallerySkeleton } from "./SeasonalCardGallerySkeleton";
 import { seasonalCardSecondaryButtonClassName } from "./seasonalCardButtonStyles";
 
 interface SeasonalCardGalleryProps {
-  eventType?: SeasonalCardEventType;
+  eventType: SeasonalCardEventType;
   page: number;
   onPageChange: (page: number) => void;
   onLoadCards: (page: number) => Promise<SeasonalCardPage>;
@@ -44,7 +44,7 @@ function setScrollTopImmediately(element: HTMLElement, top: number) {
 }
 
 export function SeasonalCardGallery({
-  eventType = "christmas",
+  eventType,
   page,
   onPageChange,
   onLoadCards,

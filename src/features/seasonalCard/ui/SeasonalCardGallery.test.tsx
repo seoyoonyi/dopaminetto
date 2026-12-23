@@ -99,6 +99,7 @@ describe("SeasonalCardGallery", () => {
     await act(async () =>
       root!.render(
         <SeasonalCardGallery
+          eventType="christmas"
           userId="user-1"
           onLoadCards={async () => ({ cards: [], totalCount: 2 })}
           onPageChange={vi.fn()}
@@ -155,6 +156,7 @@ describe("SeasonalCardGallery", () => {
     await act(async () =>
       root!.render(
         <SeasonalCardGallery
+          eventType="christmas"
           userId="user-1"
           onLoadCards={async () => ({ cards: [], totalCount: 1 })}
           onPageChange={vi.fn()}
@@ -202,6 +204,7 @@ describe("SeasonalCardGallery", () => {
     await act(async () =>
       root!.render(
         <SeasonalCardGallery
+          eventType="christmas"
           userId="user-1"
           onLoadCards={async () => ({ cards: [], totalCount: 1 })}
           onPageChange={vi.fn()}
@@ -263,6 +266,7 @@ describe("SeasonalCardGallery", () => {
     await act(async () =>
       root!.render(
         <SeasonalCardGallery
+          eventType="christmas"
           userId="user-1"
           onLoadCards={async () => ({ cards: [], totalCount: 1 })}
           onPageChange={vi.fn()}
@@ -314,6 +318,7 @@ describe("SeasonalCardGallery", () => {
     await act(async () =>
       root!.render(
         <SeasonalCardGallery
+          eventType="christmas"
           onLoadCards={async () => ({ cards: [], totalCount: 1 })}
           onPageChange={vi.fn()}
           onSelect={vi.fn()}
@@ -364,6 +369,7 @@ describe("SeasonalCardGallery", () => {
     const renderPage = (page: number) =>
       root!.render(
         <SeasonalCardGallery
+          eventType="christmas"
           onLoadCards={async () => ({ cards: [], totalCount: 12 })}
           onPageChange={vi.fn()}
           onSelect={vi.fn()}
@@ -397,6 +403,7 @@ describe("SeasonalCardGallery", () => {
     const renderGallery = () =>
       root!.render(
         <SeasonalCardGallery
+          eventType="christmas"
           onLoadCards={async () => ({ cards: [], totalCount: 1 })}
           onPageChange={vi.fn()}
           onSelect={vi.fn()}
@@ -440,6 +447,7 @@ describe("SeasonalCardGallery", () => {
     await act(async () =>
       root!.render(
         <SeasonalCardGallery
+          eventType="christmas"
           onLoadCards={async () => ({ cards: [], totalCount: 12 })}
           onPageChange={vi.fn()}
           onSelect={vi.fn()}

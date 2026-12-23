@@ -9,7 +9,11 @@ import { useRef, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
 import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
-import type { SeasonalCard, SeasonalCardPage } from "../model/seasonalCard";
+import type {
+  SeasonalCard,
+  SeasonalCardPage,
+  SeasonalCardPresentation,
+} from "../model/seasonalCard";
 import type { SeasonalCardLimitStatus } from "../model/seasonalCardLimit";
 import { SeasonalCardDialog } from "./SeasonalCardDialog";
 import {
@@ -122,8 +126,10 @@ async function render() {
 
 function DialogHarness({
   onSubmit,
+  presentation = CHRISTMAS_CARD_DESIGN,
 }: {
   onSubmit: (nickname: string, message: string) => Promise<void | SeasonalCard>;
+  presentation?: SeasonalCardPresentation;
 }) {
   const [open, setOpen] = useState(true);
   const boundaryRef = useRef<HTMLDivElement>(null);
@@ -141,7 +147,7 @@ function DialogHarness({
           onSubmit={onSubmit}
           open={open}
           position={null}
-          presentation={CHRISTMAS_CARD_DESIGN}
+          presentation={presentation}
           primaryButtonClassName={seasonalCardPrimaryButtonClassName}
           secondaryButtonClassName={seasonalCardSecondaryButtonClassName}
         />
@@ -345,7 +351,7 @@ describe("ChristmasGuestbook", () => {
     expect(document.querySelector('[data-slot="dialog-overlay"]')).toBeNull();
     expect(document.body.style.pointerEvents).not.toBe("none");
     expect(dialog()?.className).toContain("bg-[#fff8ee]");
-    expect(dialog()?.className).toContain("border-[#713b20]");
+    expect(dialog()?.className).toContain("border-[var(--seasonal-card-text-secondary)]");
     expect(dialog()?.className).toContain("p-0");
     expect(dialog()?.className).toContain("w-76");
     expect(dialog()?.className).toContain("seasonal-card-menu-scrollbar");
@@ -380,7 +386,7 @@ describe("ChristmasGuestbook", () => {
     expect(dialog()?.style.top).toBe("124px");
     const writeButton = dialog()?.querySelector<HTMLButtonElement>("button[data-primary='true']");
     expect(writeButton?.textContent).toContain("작성하기");
-    expect(writeButton?.className).toContain("bg-[#c62026]");
+    expect(writeButton?.className).toContain("bg-[var(--seasonal-card-accent)]");
     expect(writeButton?.className).toContain("text-white");
     expect(document.activeElement).toBe(dialog());
     const [, listButton] = Array.from(dialog()!.querySelectorAll("button"));
@@ -392,6 +398,29 @@ describe("ChristmasGuestbook", () => {
       expect(button?.className).not.toContain("focus-visible:ring-ring/50");
     }
     expect(writeButton?.className).toContain("cursor-pointer");
+  });
+
+  it("presentation 테마 색상을 공통 카드 화면의 CSS 변수로 적용한다", async () => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () =>
+      root!.render(
+        <DialogHarness
+          onSubmit={vi.fn()}
+          presentation={{
+            ...CHRISTMAS_CARD_DESIGN,
+            theme: { accent: "#123456", text: "#234567" },
+          }}
+        />,
+      ),
+    );
+
+    expect(dialog()?.style.getPropertyValue("--seasonal-card-accent")).toBe("#123456");
+    expect(dialog()?.style.getPropertyValue("--seasonal-card-text")).toBe("#234567");
+    expect(dialog()?.style.getPropertyValue("--seasonal-card-background-image")).toBe(
+      'url("/assets/images/christmas_card_bg.webp")',
+    );
   });
 
   it("갤러리에서 카드 작성하기를 누르면 기존 작성 화면으로 전환한다", async () => {
@@ -471,7 +500,7 @@ describe("ChristmasGuestbook", () => {
     expect(galleryActions[0]?.className).toContain("sm:w-32");
     expect(galleryActions[0]?.className).toContain("has-[>svg]:px-2");
     expect(galleryActions[0]?.className).not.toContain("has-[>svg]:px-3");
-    expect(galleryActions[0]?.className).toContain("bg-[#c62026]");
+    expect(galleryActions[0]?.className).toContain("bg-[var(--seasonal-card-accent)]");
     expect(galleryActions[0]?.querySelector("span")).toBeNull();
     expect(galleryActions[0]?.querySelector("svg")?.classList.contains("absolute")).toBe(false);
     expect(galleryActions[0]?.parentElement?.className).toContain("justify-center");
@@ -482,9 +511,7 @@ describe("ChristmasGuestbook", () => {
       'button[aria-label="눈사람님의 카드 보기"]',
     );
     expect(cardButton?.textContent).toContain("따뜻한 겨울 보내세요!");
-    expect(cardButton?.className).toContain(
-      "before:bg-[url('/assets/images/christmas_card_bg.webp')]",
-    );
+    expect(cardButton?.className).toContain("seasonal-card-tile");
     expect(cardButton?.className).toContain("before:bg-[length:512px_512px]");
     expect(cardButton?.className).toContain("before:bg-repeat");
     expect(cardButton?.className).toContain("before:opacity-20");
@@ -520,7 +547,9 @@ describe("ChristmasGuestbook", () => {
     expect(dialog()?.querySelector("section")?.className).toContain(
       "max-w-[min(72rem,calc((100dvh-18rem)*16/9+4rem))]",
     );
-    expect(dialog()?.querySelector("section")?.className).toContain("border-[#713b20]");
+    expect(dialog()?.querySelector("section")?.className).toContain(
+      "border-[var(--seasonal-card-text-secondary)]",
+    );
     expect(dialog()?.textContent).toContain("From. 눈사람");
     expect(dialog()?.textContent).toContain("따뜻한 겨울 보내세요!");
     const detailButton = Array.from(dialog()!.querySelectorAll("button")).find((button) =>
@@ -537,7 +566,7 @@ describe("ChristmasGuestbook", () => {
     expect(detailButton?.hasAttribute("autofocus")).toBe(false);
     expect(detailButton?.className).toContain("w-full");
     expect(detailButton?.className).toContain("sm:w-32");
-    expect(detailButton?.className).toContain("border-[#713b20]");
+    expect(detailButton?.className).toContain("border-[var(--seasonal-card-text-secondary)]");
     expect(detailButton?.parentElement?.className).toContain("flex-col");
     expect(detailButton?.querySelector("span")).toBeNull();
     expect(detailButton?.querySelector("svg")?.classList.contains("lucide-list")).toBe(true);

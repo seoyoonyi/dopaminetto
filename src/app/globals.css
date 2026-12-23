@@ -3,6 +3,10 @@
 
 @tailwind base;
 
+.seasonal-card-tile::before {
+  background-image: var(--seasonal-card-background-image);
+}
+
 /* 시즌 카드 작성·목록·상세 모달의 스크롤 컨테이너 */
 .seasonal-card-scrollbar {
   min-height: 0;

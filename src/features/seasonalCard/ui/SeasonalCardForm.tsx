@@ -166,10 +166,10 @@ export function SeasonalCardForm({
             width={1536}
           />
           <div className="flex flex-col items-center gap-1 text-center" role="status">
-            <p className="font-display text-lg font-bold text-[#5a2a14]">
+            <p className="font-display text-lg font-bold text-[var(--seasonal-card-text-strong)]">
               {presentation.completionTitle}
             </p>
-            <p className="text-sm text-balance break-keep text-[#713b20]">
+            <p className="text-sm text-balance break-keep text-[var(--seasonal-card-text-secondary)]">
               {presentation.completionDescription}
             </p>
           </div>
@@ -231,13 +231,13 @@ export function SeasonalCardForm({
       />
       <div className="flex shrink-0 flex-col gap-1">
         {/* 포커스 표시는 ring 대신 편지지 밑줄 색으로 대신하며, 두께가 같아 레이아웃이 밀리지 않는다. */}
-        <div className="group flex items-center gap-1 border-b border-[#c8a88b] px-1 py-1 text-sm text-[#63322d] transition-colors focus-within:border-[#5a2a14]">
+        <div className="group flex items-center gap-1 border-b border-[#c8a88b] px-1 py-1 text-sm text-[var(--seasonal-card-text)] transition-colors focus-within:border-[var(--seasonal-card-text-strong)]">
           <label className="shrink-0 font-serif italic" htmlFor="seasonal-card-nickname">
             From.
           </label>
           <Input
             autoComplete="off"
-            className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 py-0 text-sm text-[#63322d] caret-[#713b20] shadow-none selection:bg-[#f3e2c7] selection:text-[#5a2a14] focus-visible:ring-0"
+            className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-1 py-0 text-sm text-[var(--seasonal-card-text)] caret-[var(--seasonal-card-text-secondary)] shadow-none selection:bg-[#f3e2c7] selection:text-[var(--seasonal-card-text-strong)] focus-visible:ring-0"
             id="seasonal-card-nickname"
             maxLength={SEASONAL_CARD_NICKNAME_MAX_LENGTH}
             onChange={(event) => setNickname(event.target.value)}
@@ -250,7 +250,7 @@ export function SeasonalCardForm({
           {/* 수정 안내와 글자 수를 같은 칸에 겹쳐 포커스 전환 시 크기가 변하지 않는다. */}
           <div className="grid shrink-0 items-center justify-items-end text-xs whitespace-nowrap">
             <label
-              className="col-start-1 row-start-1 flex cursor-pointer items-center gap-1 text-[#a56b48] group-focus-within:invisible hover:text-[#713b20]"
+              className="col-start-1 row-start-1 flex cursor-pointer items-center gap-1 text-[#a56b48] group-focus-within:invisible hover:text-[var(--seasonal-card-text-secondary)]"
               htmlFor="seasonal-card-nickname"
             >
               <Pencil aria-hidden="true" className="size-3" />
@@ -271,7 +271,7 @@ export function SeasonalCardForm({
           <p className={alertTextClassName}>{alertIcon}닉네임을 입력해 주세요.</p>
         ) : null}
       </div>
-      <div className="flex shrink-0 items-center justify-between gap-2 text-xs text-[#63322d]">
+      <div className="flex shrink-0 items-center justify-between gap-2 text-xs text-[var(--seasonal-card-text)]">
         {/* 기본 안내와 경고를 같은 칸에 겹쳐 가장 긴 경고 높이를 확보하므로 전환 시 레이아웃이 밀리지 않는다. */}
         <div className="grid min-w-0 break-keep">
           <span
@@ -282,7 +282,10 @@ export function SeasonalCardForm({
             제한해요.
           </span>
           <label
-            className={cn("col-start-1 row-start-1 text-[#713b20]", limitFeedback && "invisible")}
+            className={cn(
+              "col-start-1 row-start-1 text-[var(--seasonal-card-text-secondary)]",
+              limitFeedback && "invisible",
+            )}
             htmlFor="seasonal-card-message"
           >
             최대 {SEASONAL_CARD_MESSAGE_MAX_LINES}줄까지 작성할 수 있어요.

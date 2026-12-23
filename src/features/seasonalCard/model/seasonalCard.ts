@@ -16,10 +16,29 @@ export interface SeasonalCardPage {
   totalCount: number;
 }
 
+export interface SeasonalCardTheme {
+  cardBackgroundImage: string;
+  accent: string;
+  accentHover: string;
+  text: string;
+  textStrong: string;
+  textSecondary: string;
+}
+
+export const DEFAULT_SEASONAL_CARD_THEME: SeasonalCardTheme = {
+  cardBackgroundImage: "/assets/images/christmas_card_bg.webp",
+  accent: "#c62026",
+  accentHover: "#a81b20",
+  text: "#63322d",
+  textStrong: "#5a2a14",
+  textSecondary: "#713b20",
+};
+
 export interface SeasonalCardPresentation {
   eventName: string;
   menuImage: string;
   menuDescription: string;
+  theme?: Partial<SeasonalCardTheme>;
   image: string;
   video: string;
   previewLabel: string;

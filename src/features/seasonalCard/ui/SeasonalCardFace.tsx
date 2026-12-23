@@ -298,7 +298,7 @@ export function SeasonalCardFace({
           <>
             <Textarea
               aria-label="카드 메시지 입력"
-              className="relative z-10 h-full w-full max-h-[calc(var(--card-message-lines)*1lh)] min-h-0 field-sizing-fixed resize-none overflow-hidden rounded-none border-0 bg-transparent px-1 py-0 text-center text-sm leading-5 text-[#63322d] shadow-none placeholder:text-center focus-visible:border-0 focus-visible:ring-0 sm:px-1.5 sm:py-0 sm:text-base sm:leading-6 md:text-lg md:leading-7 lg:px-2 lg:py-0 lg:text-xl lg:leading-8 xl:leading-9 max-[920px]:text-sm max-[920px]:leading-5 max-[501px]:!text-[0.8125rem] [@media(min-width:501px)_and_(max-width:540px)]:!text-[0.84375rem] [@media(min-width:541px)_and_(max-width:711px)]:!text-[0.875rem] [@media(min-width:712px)_and_(max-width:920px)]:!text-[1rem]"
+              className="relative z-10 h-full w-full max-h-[calc(var(--card-message-lines)*1lh)] min-h-0 field-sizing-fixed resize-none overflow-hidden rounded-none border-0 bg-transparent px-1 py-0 text-center text-sm leading-5 text-[var(--seasonal-card-text)] shadow-none placeholder:text-center focus-visible:border-0 focus-visible:ring-0 sm:px-1.5 sm:py-0 sm:text-base sm:leading-6 md:text-lg md:leading-7 lg:px-2 lg:py-0 lg:text-xl lg:leading-8 xl:leading-9 max-[920px]:text-sm max-[920px]:leading-5 max-[501px]:!text-[0.8125rem] [@media(min-width:501px)_and_(max-width:540px)]:!text-[0.84375rem] [@media(min-width:541px)_and_(max-width:711px)]:!text-[0.875rem] [@media(min-width:712px)_and_(max-width:920px)]:!text-[1rem]"
               id={inputId}
               onCompositionStart={(event) => {
                 const textarea = event.currentTarget;
@@ -461,7 +461,7 @@ export function SeasonalCardFace({
             ) : null}
           </>
         ) : (
-          <p className="relative z-10 size-full overflow-hidden whitespace-pre-wrap break-words px-1 py-0 text-center text-sm leading-5 text-[#63322d] sm:px-1.5 sm:text-base sm:leading-6 md:text-lg md:leading-7 lg:px-2 lg:text-xl lg:leading-8 xl:leading-9 max-[920px]:text-sm max-[920px]:leading-5 max-[501px]:!text-[0.8125rem] [@media(min-width:501px)_and_(max-width:540px)]:!text-[0.84375rem] [@media(min-width:541px)_and_(max-width:711px)]:!text-[0.875rem] [@media(min-width:712px)_and_(max-width:920px)]:!text-[1rem]">
+          <p className="relative z-10 size-full overflow-hidden whitespace-pre-wrap break-words px-1 py-0 text-center text-sm leading-5 text-[var(--seasonal-card-text)] sm:px-1.5 sm:text-base sm:leading-6 md:text-lg md:leading-7 lg:px-2 lg:text-xl lg:leading-8 xl:leading-9 max-[920px]:text-sm max-[920px]:leading-5 max-[501px]:!text-[0.8125rem] [@media(min-width:501px)_and_(max-width:540px)]:!text-[0.84375rem] [@media(min-width:541px)_and_(max-width:711px)]:!text-[0.875rem] [@media(min-width:712px)_and_(max-width:920px)]:!text-[1rem]">
             {message}
           </p>
         )}

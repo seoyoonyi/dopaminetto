@@ -641,7 +641,9 @@ describe("SeasonalCardForm", () => {
       "최대 7줄까지 작성할 수 있어요.",
     );
     expect(limitGuide().closest(".justify-between")?.className).toContain("justify-between");
-    expect(limitGuide().closest(".justify-between")?.className).toContain("text-[#63322d]");
+    expect(limitGuide().closest(".justify-between")?.className).toContain(
+      "text-[var(--seasonal-card-text)]",
+    );
     expect(container!.querySelectorAll('[data-card-template="true"]')).toHaveLength(1);
     expect(container!.querySelector('[data-card-template="true"]')?.className).toContain(
       "aspect-video",

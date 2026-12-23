@@ -14,7 +14,7 @@ import {
 import { ArrowLeft, List, Pencil, Sparkle, X } from "lucide-react";
 
 import { useCallback, useId, useRef, useState } from "react";
-import type { RefObject } from "react";
+import type { CSSProperties, RefObject } from "react";
 
 import Image from "next/image";
 
@@ -26,6 +26,7 @@ import type {
   SeasonalCardPage,
   SeasonalCardPresentation,
 } from "../model/seasonalCard";
+import { DEFAULT_SEASONAL_CARD_THEME } from "../model/seasonalCard";
 import { getSeasonalCardLimitReason, getSeasonalCardWriteBlock } from "../model/seasonalCardLimit";
 import type { SeasonalCardLimitStatus } from "../model/seasonalCardLimit";
 import { SeasonalCardFace } from "./SeasonalCardFace";
@@ -73,6 +74,15 @@ export function SeasonalCardDialog({
 }: SeasonalCardDialogProps) {
   const primaryButtonClass = primaryButtonClassName ?? seasonalCardPrimaryButtonClassName;
   const secondaryButtonClass = secondaryButtonClassName ?? seasonalCardSecondaryButtonClassName;
+  const theme = { ...DEFAULT_SEASONAL_CARD_THEME, ...presentation.theme };
+  const themeStyle = {
+    "--seasonal-card-background-image": `url("${theme.cardBackgroundImage}")`,
+    "--seasonal-card-accent": theme.accent,
+    "--seasonal-card-accent-hover": theme.accentHover,
+    "--seasonal-card-text": theme.text,
+    "--seasonal-card-text-strong": theme.textStrong,
+    "--seasonal-card-text-secondary": theme.textSecondary,
+  } as CSSProperties;
   const [screen, setScreen] = useState<"menu" | "writing" | "complete" | "list" | "detail">("menu");
   const [selectedCard, setSelectedCard] = useState<SeasonalCard | null>(null);
   const [page, setPage] = useState(1);
@@ -148,7 +158,7 @@ export function SeasonalCardDialog({
   );
   const dialogHeader = isFullScreen ? (
     <DialogHeader className="relative min-h-14 w-full shrink-0 justify-center border-b border-[#e6d3b4] bg-[#fbefdc] px-14 py-3 sm:text-center">
-      <DialogTitle className="font-display flex items-center justify-center gap-1.5 text-[19px] font-bold whitespace-nowrap text-[#5a2a14]">
+      <DialogTitle className="font-display flex items-center justify-center gap-1.5 text-[19px] font-bold whitespace-nowrap text-[var(--seasonal-card-text-strong)]">
         <Sparkle aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
         {fullScreenTitle}
         <Sparkle aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
@@ -157,7 +167,7 @@ export function SeasonalCardDialog({
       <DialogClose asChild>
         <Button
           aria-label="닫기"
-          className="absolute top-1/2 right-2 size-10 -translate-y-1/2 cursor-pointer text-[#713b20] hover:bg-[#f7e7cf] hover:text-[#5a2a14] focus-visible:ring-2 focus-visible:ring-[#dda65a] [&_svg]:size-5!"
+          className="absolute top-1/2 right-2 size-10 -translate-y-1/2 cursor-pointer text-[var(--seasonal-card-text-secondary)] hover:bg-[#f7e7cf] hover:text-[var(--seasonal-card-text-strong)] focus-visible:ring-2 focus-visible:ring-[#dda65a] [&_svg]:size-5!"
           size="icon"
           type="button"
           variant="ghost"
@@ -168,12 +178,12 @@ export function SeasonalCardDialog({
     </DialogHeader>
   ) : (
     <DialogHeader className="shrink-0 items-center gap-2 px-12 pt-6 sm:text-center">
-      <DialogTitle className="font-display flex items-center gap-1.5 text-[19px] font-bold whitespace-nowrap text-[#5a2a14]">
+      <DialogTitle className="font-display flex items-center gap-1.5 text-[19px] font-bold whitespace-nowrap text-[var(--seasonal-card-text-strong)]">
         <Sparkle aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
         {presentation.eventName} 카드
         <Sparkle aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
       </DialogTitle>
-      <DialogDescription className="text-base leading-snug text-balance break-keep text-[#713b20]">
+      <DialogDescription className="text-base leading-snug text-balance break-keep text-[var(--seasonal-card-text-secondary)]">
         {presentation.menuDescription}
       </DialogDescription>
     </DialogHeader>
@@ -202,7 +212,7 @@ export function SeasonalCardDialog({
         </div>
         <DialogFooter className="font-display w-full flex-row flex-wrap gap-2 sm:justify-center">
           <Button
-            className="h-12 min-w-28 flex-1 cursor-pointer gap-1.5 rounded-lg font-bold border border-transparent bg-[#c62026] text-[13px] text-white shadow-xs hover:bg-[#a81b20] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
+            className="h-12 min-w-28 flex-1 cursor-pointer gap-1.5 rounded-lg font-bold border border-transparent bg-[var(--seasonal-card-accent)] text-[13px] text-white shadow-xs hover:bg-[var(--seasonal-card-accent-hover)] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
             aria-describedby={writeBlock.message ? writeNoticeId : undefined}
             data-primary="true"
             disabled={writeBlock.isBlocked}
@@ -212,7 +222,7 @@ export function SeasonalCardDialog({
             <Pencil aria-hidden="true" /> 작성하기
           </Button>
           <Button
-            className="h-12 min-w-28 flex-1 cursor-pointer gap-1.5 rounded-lg font-bold border border-[#713b20] bg-[#fff8ee] text-[13px] text-[#713b20] shadow-xs hover:bg-[#f7e7cf] hover:text-[#5a2a14] focus-visible:border-[#713b20] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
+            className="h-12 min-w-28 flex-1 cursor-pointer gap-1.5 rounded-lg font-bold border border-[var(--seasonal-card-text-secondary)] bg-[#fff8ee] text-[13px] text-[var(--seasonal-card-text-secondary)] shadow-xs hover:bg-[#f7e7cf] hover:text-[var(--seasonal-card-text-strong)] focus-visible:border-[var(--seasonal-card-text-secondary)] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
             onClick={handleViewList}
             type="button"
             variant="outline"
@@ -268,11 +278,14 @@ export function SeasonalCardDialog({
         <div className="shrink-0">
           <SeasonalCardFace message={selectedCard.content} presentation={presentation} />
         </div>
-        <p className="shrink-0 border-b border-[#c8a88b] px-1 py-1 text-sm text-[#63322d] sm:px-0 sm:pt-0 sm:pb-2">
+        <p className="shrink-0 border-b border-[#c8a88b] px-1 py-1 text-sm text-[var(--seasonal-card-text)] sm:px-0 sm:pt-0 sm:pb-2">
           From. {selectedCard.nickname}
         </p>
         <div className="flex shrink-0 flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <time className="min-w-0 text-xs text-[#63322d]" dateTime={selectedCard.created_at}>
+          <time
+            className="min-w-0 text-xs text-[var(--seasonal-card-text)]"
+            dateTime={selectedCard.created_at}
+          >
             {formatDateTimeWithoutSeconds(selectedCard.created_at)}
           </time>
           <Button
@@ -307,10 +320,12 @@ export function SeasonalCardDialog({
           </div>
         ) : (
           <>
-            <p className="font-display text-lg font-semibold text-[#5a2a14]">
+            <p className="font-display text-lg font-semibold text-[var(--seasonal-card-text-strong)]">
               아직 카드 목록을 준비하고 있어요.
             </p>
-            <p className="text-sm text-[#713b20]">카드가 모이면 이곳에서 확인할 수 있어요.</p>
+            <p className="text-sm text-[var(--seasonal-card-text-secondary)]">
+              카드가 모이면 이곳에서 확인할 수 있어요.
+            </p>
           </>
         )}
         {/* 안내 문구는 버튼 왼쪽에 함께 우측 정렬하고, 좁은 화면에서는 버튼 위에 둔다. */}
@@ -351,7 +366,7 @@ export function SeasonalCardDialog({
         className={`${
           isFullScreen
             ? "!top-0 !left-0 !h-dvh !max-h-dvh !w-screen !max-w-none !translate-x-0 !translate-y-0 !gap-0 !overflow-visible !rounded-none !border-0 !bg-transparent !p-0 !shadow-none !pointer-events-none sm:!max-w-none"
-            : "z-40 w-76 gap-1.5 overflow-hidden outline-none rounded-2xl border-2 border-[#713b20] bg-[#fff8ee] bg-linear-to-b from-[#fff8ee] to-[#fbefdc] p-0 shadow-lg sm:max-w-76 [&_[data-slot=dialog-close]]:text-[#713b20]"
+            : "z-40 w-76 gap-1.5 overflow-hidden outline-none rounded-2xl border-2 border-[var(--seasonal-card-text-secondary)] bg-[#fff8ee] bg-linear-to-b from-[#fff8ee] to-[#fbefdc] p-0 shadow-lg sm:max-w-76 [&_[data-slot=dialog-close]]:text-[var(--seasonal-card-text-secondary)]"
         } text-slate-800 ${
           isFullScreen
             ? ""
@@ -382,8 +397,9 @@ export function SeasonalCardDialog({
         showOverlay={isFullScreen}
         style={
           isFullScreen
-            ? undefined
+            ? themeStyle
             : {
+                ...themeStyle,
                 ...menuLayout.style,
                 visibility: menuLayout.ready ? "visible" : "hidden",
               }
@@ -392,7 +408,7 @@ export function SeasonalCardDialog({
         {isFullScreen ? (
           <div className="pointer-events-none flex h-dvh w-full min-w-0 items-center justify-center p-4 sm:p-8">
             <section
-              className={`pointer-events-auto flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-2xl border-2 border-[#713b20] bg-[#fff8ee] shadow-lg sm:max-h-[calc(100dvh-4rem)] ${
+              className={`pointer-events-auto flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-2xl border-2 border-[var(--seasonal-card-text-secondary)] bg-[#fff8ee] shadow-lg sm:max-h-[calc(100dvh-4rem)] ${
                 screen === "writing"
                   ? // 16:9 편지지가 화면 높이 안에 들어오도록 너비를 제한한다.
                     // 17rem: 헤더·여백·닉네임·안내·버튼 높이, 5rem: 편지지 외 가로 여백.

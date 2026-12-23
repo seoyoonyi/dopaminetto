@@ -154,7 +154,7 @@ export function SeasonalCardGallery({
               <SeasonalCardGallerySkeleton />
             ) : query.isError ? (
               <div className="flex min-h-64 flex-col items-center justify-center gap-4">
-                <p className="text-sm text-[#63322d]" role="alert">
+                <p className="text-sm text-[var(--seasonal-card-text)]" role="alert">
                   카드를 불러오지 못했어요.
                 </p>
                 <Button
@@ -168,7 +168,7 @@ export function SeasonalCardGallery({
               </div>
             ) : query.data.cards.length === 0 ? (
               <p
-                className="flex min-h-64 items-center justify-center text-sm text-[#63322d]"
+                className="flex min-h-64 items-center justify-center text-sm text-[var(--seasonal-card-text)]"
                 role="status"
               >
                 아직 작성된 카드가 없어요.
@@ -193,7 +193,7 @@ export function SeasonalCardGallery({
                         flex-col gap-4 overflow-visible rounded-xl
                         border border-[#e6d3b4]
                         bg-transparent
-                        p-4 text-left text-[#63322d]
+                        p-4 text-left text-[var(--seasonal-card-text)]
                         shadow-[0_2px_8px_rgba(113,59,32,0.08)]
                         transition-[background-color,border-color,box-shadow]
                         duration-300 ease-out
@@ -203,7 +203,7 @@ export function SeasonalCardGallery({
                         active:scale-[0.99]
                         before:pointer-events-none before:absolute before:inset-0
                         before:-z-10 before:rounded-[inherit]
-                        before:bg-[url('/assets/images/christmas_card_bg.webp')]
+                        seasonal-card-tile
                         before:bg-[length:512px_512px]
                         before:bg-repeat before:opacity-20
                         focus-visible:outline-2
@@ -228,7 +228,7 @@ export function SeasonalCardGallery({
                           {card.content}
                         </span>
                       </span>
-                      <span className="relative z-10 flex flex-col gap-1 text-sm text-[#713b20]">
+                      <span className="relative z-10 flex flex-col gap-1 text-sm text-[var(--seasonal-card-text-secondary)]">
                         <span className="truncate text-right font-medium">
                           From. {card.nickname}
                         </span>
@@ -249,15 +249,15 @@ export function SeasonalCardGallery({
                             >
                               <Pin
                                 aria-hidden="true"
-                                className="size-5 rotate-[25deg] fill-[#c62026] text-[#a81b20] drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]"
+                                className="size-5 rotate-[25deg] fill-[var(--seasonal-card-accent)] text-[var(--seasonal-card-accent-hover)] drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]"
                                 strokeWidth={1.8}
                               />
                             </span>
                           </TooltipTrigger>
                           <TooltipContent
                             align="end"
-                            arrowClassName="-translate-x-2.5 -translate-y-px fill-[#713b20]"
-                            className="border border-[#5a2a14] bg-[#713b20] text-[#fff8ee]"
+                            arrowClassName="-translate-x-2.5 -translate-y-px fill-[var(--seasonal-card-text-secondary)]"
+                            className="border border-[var(--seasonal-card-text-strong)] bg-[var(--seasonal-card-text-secondary)] text-[#fff8ee]"
                             side="top"
                             sideOffset={6}
                           >
@@ -281,14 +281,14 @@ export function SeasonalCardGallery({
       >
         <CarouselPrevious
           aria-label="이전 페이지"
-          className="static translate-y-0 rounded-lg border-[#713b20] bg-[#fff8ee] text-[#713b20] shadow-xs hover:bg-[#f7e7cf] hover:text-[#5a2a14] focus-visible:border-[#713b20] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
+          className="static translate-y-0 rounded-lg border-[var(--seasonal-card-text-secondary)] bg-[#fff8ee] text-[var(--seasonal-card-text-secondary)] shadow-xs hover:bg-[#f7e7cf] hover:text-[var(--seasonal-card-text-strong)] focus-visible:border-[var(--seasonal-card-text-secondary)] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
         />
-        <p aria-live="polite" className="text-sm tabular-nums text-[#63322d]">
+        <p aria-live="polite" className="text-sm tabular-nums text-[var(--seasonal-card-text)]">
           {page} / {totalPages}
         </p>
         <CarouselNext
           aria-label="다음 페이지"
-          className="static translate-y-0 rounded-lg border-[#713b20] bg-[#fff8ee] text-[#713b20] shadow-xs hover:bg-[#f7e7cf] hover:text-[#5a2a14] focus-visible:border-[#713b20] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
+          className="static translate-y-0 rounded-lg border-[var(--seasonal-card-text-secondary)] bg-[#fff8ee] text-[var(--seasonal-card-text-secondary)] shadow-xs hover:bg-[#f7e7cf] hover:text-[var(--seasonal-card-text-strong)] focus-visible:border-[var(--seasonal-card-text-secondary)] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
         />
       </nav>
     </Carousel>

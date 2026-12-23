@@ -17,7 +17,6 @@ import type { FormEvent } from "react";
 import Image from "next/image";
 
 import { useRemainingSeconds } from "../hooks/useRemainingSeconds";
-import type { ChristmasCard } from "../model/christmasCard";
 import {
   getChristmasCardLimitMessage,
   getChristmasCardLimitReason,
@@ -25,6 +24,7 @@ import {
   getChristmasCardWriteBlock,
 } from "../model/christmasCardLimit";
 import type { ChristmasCardLimitState } from "../model/christmasCardLimit";
+import type { SeasonalCard } from "../model/seasonalCard";
 import { ChristmasCardFace, measureChristmasCardMessage } from "./ChristmasCardFace";
 import {
   ChristmasCardLimitNotice,
@@ -41,7 +41,7 @@ const overLimitCounterClassName = "bg-[#f8e0dc] text-[#b4232c]";
 
 interface ChristmasCardFormProps {
   nickname: string;
-  onSubmit?: (nickname: string, message: string) => Promise<void | ChristmasCard>;
+  onSubmit?: (nickname: string, message: string) => Promise<void | SeasonalCard>;
   onViewList: () => void;
   onBack: () => void;
   onClose: () => void;

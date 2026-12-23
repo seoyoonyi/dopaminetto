@@ -1,4 +1,4 @@
-export interface ChristmasCard {
+export interface SeasonalCard {
   id: number;
   created_at: string;
   nickname: string;
@@ -7,9 +7,9 @@ export interface ChristmasCard {
   user_id: string;
 }
 
-export const CHRISTMAS_CARD_PAGE_SIZE = 6;
+export const SEASONAL_CARD_PAGE_SIZE = 6;
 
-export interface ChristmasCardPage {
-  cards: ChristmasCard[];
+export interface SeasonalCardPage {
+  cards: SeasonalCard[];
   totalCount: number;
 }

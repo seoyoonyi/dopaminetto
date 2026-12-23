@@ -1,17 +1,17 @@
 import { ensureAnonymousSession } from "@/shared/lib/auth/ensureAnonymousSession";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { ChristmasCard } from "../model/christmasCard";
 import {
   CHRISTMAS_CARD_NICKNAME_MAX_LENGTH,
   validateChristmasCardMessage,
 } from "../model/christmasCardMessage";
+import type { SeasonalCard } from "../model/seasonalCard";
 
 export async function createChristmasCard(
   supabase: SupabaseClient,
   nickname: string,
   message: string,
-): Promise<ChristmasCard> {
+): Promise<SeasonalCard> {
   const normalizedNickname = nickname.trim();
   const { normalizedMessage, isValid } = validateChristmasCardMessage(message);
   if (
@@ -36,7 +36,7 @@ export async function createChristmasCard(
       user_id: auth.user.id,
     })
     .select("id, created_at, nickname, content, event_type, user_id")
-    .single<ChristmasCard>();
+    .single<SeasonalCard>();
 
   if (error) throw error;
   if (!data) throw new Error("저장된 카드를 확인하지 못했어요.");

@@ -8,8 +8,8 @@ import { act } from "react";
 import { useRef, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
-import type { ChristmasCard, ChristmasCardPage } from "../model/christmasCard";
 import type { ChristmasCardLimitStatus } from "../model/christmasCardLimit";
+import type { SeasonalCard, SeasonalCardPage } from "../model/seasonalCard";
 import { ChristmasCardDialog } from "./ChristmasCardDialog";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -118,7 +118,7 @@ async function render() {
 function DialogHarness({
   onSubmit,
 }: {
-  onSubmit: (nickname: string, message: string) => Promise<void | ChristmasCard>;
+  onSubmit: (nickname: string, message: string) => Promise<void | SeasonalCard>;
 }) {
   const [open, setOpen] = useState(true);
   const boundaryRef = useRef<HTMLDivElement>(null);
@@ -563,9 +563,9 @@ describe("ChristmasGuestbook", () => {
   it("카드 목록을 불러오는 동안 여섯 장의 스켈레톤을 표시하고 실제 카드로 바꾼다", async () => {
     await render();
 
-    let resolveCards!: (page: ChristmasCardPage) => void;
+    let resolveCards!: (page: SeasonalCardPage) => void;
     mockLoadCards.mockReturnValueOnce(
-      new Promise<ChristmasCardPage>((resolve) => {
+      new Promise<SeasonalCardPage>((resolve) => {
         resolveCards = resolve;
       }),
     );
@@ -847,7 +847,7 @@ describe("ChristmasGuestbook", () => {
   });
 
   it("카드 저장에 성공하면 작은 완료 팝업을 표시한다", async () => {
-    const savedCard: ChristmasCard = {
+    const savedCard: SeasonalCard = {
       id: 2,
       created_at: "2026-11-10T00:00:00.000Z",
       nickname: "눈사람",
@@ -900,7 +900,7 @@ describe("ChristmasGuestbook", () => {
       onSubmit,
     }: {
       onLoadLimitStatus: () => Promise<ChristmasCardLimitStatus>;
-      onSubmit?: (nickname: string, message: string) => Promise<void | ChristmasCard>;
+      onSubmit?: (nickname: string, message: string) => Promise<void | SeasonalCard>;
     }) {
       const [queryClient] = useState(
         () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),

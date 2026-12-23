@@ -17,16 +17,16 @@ import { Pin } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useChristmasCardsQuery } from "../hooks/useChristmasCardsQuery";
-import { CHRISTMAS_CARD_PAGE_SIZE } from "../model/christmasCard";
-import type { ChristmasCard, ChristmasCardPage } from "../model/christmasCard";
+import { SEASONAL_CARD_PAGE_SIZE } from "../model/seasonalCard";
+import type { SeasonalCard, SeasonalCardPage } from "../model/seasonalCard";
 import { ChristmasCardGallerySkeleton } from "./ChristmasCardGallerySkeleton";
 import { christmasCardSecondaryButtonClassName } from "./christmasCardButtonStyles";
 
 interface ChristmasCardGalleryProps {
   page: number;
   onPageChange: (page: number) => void;
-  onLoadCards: (page: number) => Promise<ChristmasCardPage>;
-  onSelect: (card: ChristmasCard) => void;
+  onLoadCards: (page: number) => Promise<SeasonalCardPage>;
+  onSelect: (card: SeasonalCard) => void;
   selectedCardId?: number;
   getScrollTop?: () => number;
   onScrollTopChange?: (scrollTop: number) => void;
@@ -62,7 +62,7 @@ export function ChristmasCardGallery({
   const [startIndex] = useState(page - 1);
   const [totalCount, setTotalCount] = useState(0);
   if (query.data && query.data.totalCount !== totalCount) setTotalCount(query.data.totalCount);
-  const totalPages = Math.max(page, 1, Math.ceil(totalCount / CHRISTMAS_CARD_PAGE_SIZE));
+  const totalPages = Math.max(page, 1, Math.ceil(totalCount / SEASONAL_CARD_PAGE_SIZE));
 
   useEffect(() => {
     if (!api) return;

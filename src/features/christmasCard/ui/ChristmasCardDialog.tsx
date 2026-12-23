@@ -20,12 +20,12 @@ import Image from "next/image";
 
 import { useCardMenuPosition } from "../hooks/useCardMenuPosition";
 import { useSeasonalCardLimitStatus } from "../hooks/useSeasonalCardLimitStatus";
-import type { ChristmasCard, ChristmasCardPage } from "../model/christmasCard";
 import {
   getChristmasCardLimitReason,
   getChristmasCardWriteBlock,
 } from "../model/christmasCardLimit";
 import type { ChristmasCardLimitStatus } from "../model/christmasCardLimit";
+import type { SeasonalCard, SeasonalCardPage } from "../model/seasonalCard";
 import { ChristmasCardFace } from "./ChristmasCardFace";
 import { ChristmasCardForm } from "./ChristmasCardForm";
 import { ChristmasCardGallery } from "./ChristmasCardGallery";
@@ -42,8 +42,8 @@ interface ChristmasCardDialogProps {
   onOpenChange: (open: boolean) => void;
   onViewList?: () => void;
   nickname?: string;
-  onSubmit?: (nickname: string, message: string) => Promise<void | ChristmasCard>;
-  onLoadCards?: (page: number) => Promise<ChristmasCardPage>;
+  onSubmit?: (nickname: string, message: string) => Promise<void | SeasonalCard>;
+  onLoadCards?: (page: number) => Promise<SeasonalCardPage>;
   /** 작성 가능 여부 조회. 없으면 작성하기 버튼을 막지 않고 저장 결과로만 제한을 안내한다. */
   onLoadLimitStatus?: () => Promise<ChristmasCardLimitStatus>;
   userId?: string;
@@ -62,7 +62,7 @@ export function ChristmasCardDialog({
   userId,
 }: ChristmasCardDialogProps) {
   const [screen, setScreen] = useState<"menu" | "writing" | "complete" | "list" | "detail">("menu");
-  const [selectedCard, setSelectedCard] = useState<ChristmasCard | null>(null);
+  const [selectedCard, setSelectedCard] = useState<SeasonalCard | null>(null);
   const [page, setPage] = useState(1);
   const galleryScrollTopRef = useRef(0);
   const getGalleryScrollTop = useCallback(() => galleryScrollTopRef.current, []);

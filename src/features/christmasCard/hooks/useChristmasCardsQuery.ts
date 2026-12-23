@@ -1,9 +1,9 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
-import type { ChristmasCardPage } from "../model/christmasCard";
+import type { SeasonalCardPage } from "../model/seasonalCard";
 
 export function useChristmasCardsQuery(
-  loadCards: (page: number) => Promise<ChristmasCardPage>,
+  loadCards: (page: number) => Promise<SeasonalCardPage>,
   page: number,
 ) {
   return useQuery({

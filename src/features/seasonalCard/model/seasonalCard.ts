@@ -1,10 +1,12 @@
+export type SeasonalCardEventType = "christmas" | "newyear";
+
 export interface SeasonalCard {
   id: number;
   created_at: string;
   nickname: string;
   content: string;
-  event_type: "christmas" | "newyear";
-  user_id: string;
+  event_type: SeasonalCardEventType;
+  user_id: string | null;
 }
 
 export const SEASONAL_CARD_PAGE_SIZE = 6;

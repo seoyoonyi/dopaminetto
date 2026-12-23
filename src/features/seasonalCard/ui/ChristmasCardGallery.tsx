@@ -16,13 +16,14 @@ import { Pin } from "lucide-react";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { useChristmasCardsQuery } from "../hooks/useChristmasCardsQuery";
+import { useSeasonalCardsQuery } from "../hooks/useSeasonalCardsQuery";
 import { SEASONAL_CARD_PAGE_SIZE } from "../model/seasonalCard";
-import type { SeasonalCard, SeasonalCardPage } from "../model/seasonalCard";
+import type { SeasonalCard, SeasonalCardEventType, SeasonalCardPage } from "../model/seasonalCard";
 import { ChristmasCardGallerySkeleton } from "./ChristmasCardGallerySkeleton";
 import { christmasCardSecondaryButtonClassName } from "./christmasCardButtonStyles";
 
 interface ChristmasCardGalleryProps {
+  eventType?: SeasonalCardEventType;
   page: number;
   onPageChange: (page: number) => void;
   onLoadCards: (page: number) => Promise<SeasonalCardPage>;
@@ -42,6 +43,7 @@ function setScrollTopImmediately(element: HTMLElement, top: number) {
 }
 
 export function ChristmasCardGallery({
+  eventType = "christmas",
   page,
   onPageChange,
   onLoadCards,
@@ -51,7 +53,7 @@ export function ChristmasCardGallery({
   onScrollTopChange,
   userId,
 }: ChristmasCardGalleryProps) {
-  const query = useChristmasCardsQuery(onLoadCards, page);
+  const query = useSeasonalCardsQuery(onLoadCards, eventType, page);
   const [api, setApi] = useState<CarouselApi>();
   const [hasVerticalOverflow, setHasVerticalOverflow] = useState(false);
   const [openTooltipCardId, setOpenTooltipCardId] = useState<number | null>(null);

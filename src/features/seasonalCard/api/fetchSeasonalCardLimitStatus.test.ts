@@ -2,7 +2,7 @@ import { ensureAnonymousSession } from "@/shared/lib/auth/ensureAnonymousSession
 import { createClient } from "@supabase/supabase-js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fetchChristmasCardLimitStatus } from "./fetchChristmasCardLimitStatus";
+import { fetchSeasonalCardLimitStatus } from "./fetchSeasonalCardLimitStatus";
 
 vi.mock("@/shared/lib/auth/ensureAnonymousSession", () => ({
   ensureAnonymousSession: vi.fn().mockResolvedValue(undefined),
@@ -23,14 +23,15 @@ function setup(status: number, body: unknown) {
     global: { fetch },
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
+
   return { client, fetch };
 }
 
-describe("fetchChristmasCardLimitStatus", () => {
+describe("fetchSeasonalCardLimitStatus", () => {
   it("현재 사용자 기준 RPC를 christmas 이벤트로만 호출하고 user_id를 넘기지 않는다", async () => {
     const { client, fetch } = setup(200, { reason: null, retry_after_ms: null });
 
-    await expect(fetchChristmasCardLimitStatus(client)).resolves.toEqual({
+    await expect(fetchSeasonalCardLimitStatus(client, "christmas")).resolves.toEqual({
       reason: null,
       retryAfterMs: 0,
     });
@@ -40,6 +41,12 @@ describe("fetchChristmasCardLimitStatus", () => {
     expect(options.method).toBe("POST");
     expect(JSON.parse(options.body)).toEqual({ p_event_type: "christmas" });
     expect(ensureAnonymousSession).toHaveBeenCalledWith(client);
+  });
+
+  it("newyear event_type을 제한 상태 RPC에 전달한다", async () => {
+    const { client, fetch } = setup(200, { reason: null, retry_after_ms: null });
+    await fetchSeasonalCardLimitStatus(client, "newyear");
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ p_event_type: "newyear" });
   });
 
   it.each([
@@ -58,7 +65,7 @@ describe("fetchChristmasCardLimitStatus", () => {
   ])("제한 사유와 남은 시간을 변환한다: %o", async (body, expected) => {
     const { client } = setup(200, body);
 
-    await expect(fetchChristmasCardLimitStatus(client)).resolves.toEqual(expected);
+    await expect(fetchSeasonalCardLimitStatus(client, "christmas")).resolves.toEqual(expected);
   });
 
   it.each(["CARD_UNKNOWN", "toString", ""])(
@@ -66,7 +73,7 @@ describe("fetchChristmasCardLimitStatus", () => {
     async (reason) => {
       const { client } = setup(200, { reason, retry_after_ms: null });
 
-      await expect(fetchChristmasCardLimitStatus(client)).rejects.toThrow(
+      await expect(fetchSeasonalCardLimitStatus(client, "christmas")).rejects.toThrow(
         "카드 작성 가능 여부를 확인하지 못했어요.",
       );
     },
@@ -80,7 +87,7 @@ describe("fetchChristmasCardLimitStatus", () => {
       hint: null,
     });
 
-    await expect(fetchChristmasCardLimitStatus(client)).rejects.toMatchObject({
+    await expect(fetchSeasonalCardLimitStatus(client, "christmas")).rejects.toMatchObject({
       message: "CARD_LIMIT_NO_USER",
     });
   });
@@ -89,7 +96,9 @@ describe("fetchChristmasCardLimitStatus", () => {
     const { client, fetch } = setup(200, { reason: null, retry_after_ms: null });
     vi.mocked(ensureAnonymousSession).mockRejectedValueOnce(new Error("session failed"));
 
-    await expect(fetchChristmasCardLimitStatus(client)).rejects.toThrow("session failed");
+    await expect(fetchSeasonalCardLimitStatus(client, "christmas")).rejects.toThrow(
+      "session failed",
+    );
     expect(fetch).not.toHaveBeenCalled();
   });
 });

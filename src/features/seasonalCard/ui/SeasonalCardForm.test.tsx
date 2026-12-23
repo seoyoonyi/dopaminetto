@@ -855,8 +855,8 @@ describe("SeasonalCardForm", () => {
   });
 
   it.each([
-    ["CARD_RATE_LIMIT", "10초 뒤에 다시 써 주세요."],
-    ["CARD_EVENT_LIMIT", "카드는 한 사람당 5장까지 쓸 수 있어요."],
+    ["CARD_RATE_LIMIT", "잠시 후 다시 써 주세요."],
+    ["CARD_EVENT_LIMIT", "이 이벤트에서 작성할 수 있는 카드 수를 모두 사용했어요."],
     ["CARD_GLOBAL_LIMIT", "카드 작성이 마감되었어요."],
   ])("등록 제한(%s) 시 제한 안내를 표시하고 작성 내용을 유지한다", async (code, expected) => {
     // PostgREST가 트리거 예외를 돌려주는 형태 그대로 전달한다.
@@ -1162,7 +1162,11 @@ describe("SeasonalCardForm 작성 제한 상태", () => {
   });
 
   it.each([
-    ["CARD_EVENT_LIMIT", ready("CARD_EVENT_LIMIT"), "카드는 한 사람당 5장까지 쓸 수 있어요."],
+    [
+      "CARD_EVENT_LIMIT",
+      ready("CARD_EVENT_LIMIT"),
+      "이 이벤트에서 작성할 수 있는 카드 수를 모두 사용했어요.",
+    ],
     ["CARD_GLOBAL_LIMIT", ready("CARD_GLOBAL_LIMIT"), "카드 작성이 마감되었어요."],
     [
       "조회 실패",
@@ -1203,7 +1207,7 @@ describe("SeasonalCardForm 작성 제한 상태", () => {
     await setMessage("메리 크리스마스");
 
     await act(async () => vi.advanceTimersByTime(5000));
-    expect(limitNotice()).toBe("카드는 한 사람당 5장까지 쓸 수 있어요.");
+    expect(limitNotice()).toBe("이 이벤트에서 작성할 수 있는 카드 수를 모두 사용했어요.");
     expect(submitButton().disabled).toBe(true);
   });
 
@@ -1266,7 +1270,7 @@ describe("SeasonalCardForm 작성 제한 상태", () => {
     expect(alertText()).toBe("");
     expect(messageField().value).toBe("다시 만나요!");
     await rerender({ onSubmit, limitStatus: ready("CARD_EVENT_LIMIT") });
-    expect(limitNotice()).toBe("카드는 한 사람당 5장까지 쓸 수 있어요.");
+    expect(limitNotice()).toBe("이 이벤트에서 작성할 수 있는 카드 수를 모두 사용했어요.");
     expect(messageField().value).toBe("다시 만나요!");
   });
 

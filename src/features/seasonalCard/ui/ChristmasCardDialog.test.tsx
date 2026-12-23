@@ -22,11 +22,11 @@ const originalResizeObserver = globalThis.ResizeObserver;
 
 vi.mock("@/shared/hooks/useUserInfo", () => ({ useUserInfo: mockUseUserInfo }));
 vi.mock("@/shared/config/supabase.client", () => ({ supabase: {} }));
-vi.mock("../api/fetchChristmasCards", () => ({ fetchChristmasCards: mockLoadCards }));
-vi.mock("../api/fetchChristmasCardLimitStatus", () => ({
-  fetchChristmasCardLimitStatus: mockLoadLimitStatus,
+vi.mock("../api/fetchSeasonalCards", () => ({ fetchSeasonalCards: mockLoadCards }));
+vi.mock("../api/fetchSeasonalCardLimitStatus", () => ({
+  fetchSeasonalCardLimitStatus: mockLoadLimitStatus,
 }));
-vi.mock("../api/createChristmasCard", () => ({ createChristmasCard: mockCreateCard }));
+vi.mock("../api/createSeasonalCard", () => ({ createSeasonalCard: mockCreateCard }));
 
 class ResizeObserverStub {
   static instances: ResizeObserverStub[] = [];
@@ -970,7 +970,7 @@ describe("ChristmasGuestbook", () => {
     });
 
     it.each([
-      ["CARD_EVENT_LIMIT", "카드는 한 사람당 5장까지 쓸 수 있어요."],
+      ["CARD_EVENT_LIMIT", "이 이벤트에서 작성할 수 있는 카드 수를 모두 사용했어요."],
       ["CARD_GLOBAL_LIMIT", "카드 작성이 마감되었어요."],
     ] as const)(
       "%s이면 메뉴와 목록의 작성하기 버튼을 잠그고 미리 안내한다",
@@ -1059,7 +1059,11 @@ describe("ChristmasGuestbook", () => {
     });
 
     it.each([
-      ["CARD_EVENT_LIMIT", status("CARD_EVENT_LIMIT"), /^카드는 한 사람당 5장까지 쓸 수 있어요\.$/],
+      [
+        "CARD_EVENT_LIMIT",
+        status("CARD_EVENT_LIMIT"),
+        /^이 이벤트에서 작성할 수 있는 카드 수를 모두 사용했어요\.$/,
+      ],
       ["CARD_RATE_LIMIT", status("CARD_RATE_LIMIT", 7000), /^[67]초 뒤에 다시 쓸 수 있어요\.$/],
       ["CARD_GLOBAL_LIMIT", status("CARD_GLOBAL_LIMIT"), /^카드 작성이 마감되었어요\.$/],
     ] as const)(
@@ -1102,7 +1106,7 @@ describe("ChristmasGuestbook", () => {
       await renderLimit({ onLoadLimitStatus });
       await vi.waitFor(() =>
         expect(describedText(findButton("작성하기"))).toBe(
-          "카드는 한 사람당 5장까지 쓸 수 있어요.",
+          "이 이벤트에서 작성할 수 있는 카드 수를 모두 사용했어요.",
         ),
       );
 
@@ -1113,7 +1117,9 @@ describe("ChristmasGuestbook", () => {
 
       expect(onLoadLimitStatus).toHaveBeenCalledTimes(2);
       expect(findButton("작성하기")?.disabled).toBe(true);
-      expect(describedText(findButton("작성하기"))).toBe("카드는 한 사람당 5장까지 쓸 수 있어요.");
+      expect(describedText(findButton("작성하기"))).toBe(
+        "이 이벤트에서 작성할 수 있는 카드 수를 모두 사용했어요.",
+      );
 
       await act(async () => resolveSecond(status(null)));
       await vi.waitFor(() => expect(findButton("작성하기")?.disabled).toBe(false));

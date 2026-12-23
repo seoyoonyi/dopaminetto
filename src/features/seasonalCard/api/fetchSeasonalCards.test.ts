@@ -1,9 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
 
-import { fetchChristmasCards } from "./fetchChristmasCards";
+import { fetchSeasonalCards } from "./fetchSeasonalCards";
 
-describe("fetchChristmasCards", () => {
+describe("fetchSeasonalCards", () => {
   it("최신 크리스마스 카드 6장을 페이지 단위로 조회한다", async () => {
     const rows = Array.from({ length: 2 }, (_, index) => ({
       id: index + 7,
@@ -11,7 +11,7 @@ describe("fetchChristmasCards", () => {
       nickname: `QA_${index}`,
       content: "따뜻한 하루 되세요",
       event_type: "christmas",
-      user_id: "user-id",
+      user_id: index === 0 ? null : "user-id",
     }));
     const fetch = vi.fn().mockResolvedValue(
       new Response(JSON.stringify(rows), {
@@ -24,12 +24,31 @@ describe("fetchChristmasCards", () => {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
 
-    await expect(fetchChristmasCards(client, 2)).resolves.toEqual({ cards: rows, totalCount: 8 });
+    await expect(fetchSeasonalCards(client, "christmas", 2)).resolves.toEqual({
+      cards: rows,
+      totalCount: 8,
+    });
     const [url] = fetch.mock.calls[0];
     expect(String(url)).toContain("event_type=eq.christmas");
     expect(new URL(String(url)).searchParams.get("order")).toBe("created_at.desc,id.desc");
     expect(new URL(String(url)).searchParams.get("offset")).toBe("6");
     expect(new URL(String(url)).searchParams.get("limit")).toBe("6");
+  });
+
+  it("newyear event_type만 조회한다", async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      new Response("[]", {
+        status: 200,
+        headers: { "Content-Range": "*/0", "Content-Type": "application/json" },
+      }),
+    );
+    const client = createClient("https://example.test", "test-key", {
+      global: { fetch },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+
+    await fetchSeasonalCards(client, "newyear", 1);
+    expect(String(fetch.mock.calls[0][0])).toContain("event_type=eq.newyear");
   });
 
   it("조회 오류를 호출자에게 전달한다", async () => {
@@ -44,6 +63,8 @@ describe("fetchChristmasCards", () => {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
 
-    await expect(fetchChristmasCards(client, 1)).rejects.toMatchObject({ code: "42501" });
+    await expect(fetchSeasonalCards(client, "christmas", 1)).rejects.toMatchObject({
+      code: "42501",
+    });
   });
 });

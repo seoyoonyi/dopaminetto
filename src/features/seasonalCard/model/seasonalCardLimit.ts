@@ -2,9 +2,8 @@
 // Map 조회라 "toString" 같은 prototype 키를 제한 코드로 오인하지 않는다.
 const SEASONAL_CARD_LIMIT_MESSAGES = new Map([
   ["CARD_GLOBAL_LIMIT", "카드 작성이 마감되었어요."],
-  ["CARD_EVENT_LIMIT", "카드는 한 사람당 5장까지 쓸 수 있어요."],
-  // 상태 조회가 없는 화면에서 저장이 거부됐을 때만 쓴다. 상태 조회가 있으면 남은 시간을 보여 준다.
-  ["CARD_RATE_LIMIT", "10초 뒤에 다시 써 주세요."],
+  ["CARD_EVENT_LIMIT", "이 이벤트에서 작성할 수 있는 카드 수를 모두 사용했어요."],
+  ["CARD_RATE_LIMIT", "잠시 후 다시 써 주세요."],
 ]);
 
 const SEASONAL_CARD_LIMIT_CHECK_FAILED_MESSAGE =

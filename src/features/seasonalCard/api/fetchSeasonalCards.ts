@@ -1,14 +1,18 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { SEASONAL_CARD_PAGE_SIZE } from "../model/seasonalCard";
-import type { SeasonalCard } from "../model/seasonalCard";
+import type { SeasonalCard, SeasonalCardEventType } from "../model/seasonalCard";
 
-export async function fetchChristmasCards(supabase: SupabaseClient, page: number) {
+export async function fetchSeasonalCards(
+  supabase: SupabaseClient,
+  eventType: SeasonalCardEventType,
+  page: number,
+) {
   const start = Math.max(0, page - 1) * SEASONAL_CARD_PAGE_SIZE;
   const { data, error, count } = await supabase
     .from("seasonal_cards")
     .select("id, created_at, nickname, content, event_type, user_id", { count: "exact" })
-    .eq("event_type", "christmas")
+    .eq("event_type", eventType)
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(start, start + SEASONAL_CARD_PAGE_SIZE - 1);

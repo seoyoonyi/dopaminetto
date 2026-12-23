@@ -7,8 +7,8 @@ import { type Root, createRoot } from "react-dom/client";
 import { ChristmasCardGallery } from "./ChristmasCardGallery";
 
 const mockUseChristmasCardsQuery = vi.hoisted(() => vi.fn());
-vi.mock("../hooks/useChristmasCardsQuery", () => ({
-  useChristmasCardsQuery: mockUseChristmasCardsQuery,
+vi.mock("../hooks/useSeasonalCardsQuery", () => ({
+  useSeasonalCardsQuery: mockUseChristmasCardsQuery,
 }));
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -80,10 +80,10 @@ describe("ChristmasCardGallery", () => {
           {
             id: 2,
             created_at: "2026-11-12",
-            nickname: "QA_나1",
+            nickname: "웰컴카드",
             content: "다른 사람 카드",
             event_type: "christmas",
-            user_id: "user-2",
+            user_id: null,
           },
         ],
         totalCount: 2,
@@ -108,6 +108,11 @@ describe("ChristmasCardGallery", () => {
       ),
     );
     expect(container.querySelectorAll('[data-owned-card="true"]')).toHaveLength(1);
+    expect(
+      container
+        .querySelector('[aria-label^="웰컴카드님의 카드 보기"]')
+        ?.getAttribute("data-owned-card"),
+    ).toBeNull();
     const ownedCard = container.querySelector<HTMLButtonElement>('[data-owned-card="true"]');
     expect(ownedCard?.querySelector("svg")).toBeTruthy();
     expect(ownedCard?.getAttribute("aria-label")).toBe("QA_나1님의 카드 보기, 내가 작성한 카드");

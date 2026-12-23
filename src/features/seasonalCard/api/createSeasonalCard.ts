@@ -1,14 +1,15 @@
 import { ensureAnonymousSession } from "@/shared/lib/auth/ensureAnonymousSession";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import type { SeasonalCard } from "../model/seasonalCard";
+import type { SeasonalCard, SeasonalCardEventType } from "../model/seasonalCard";
 import {
   SEASONAL_CARD_NICKNAME_MAX_LENGTH,
   validateSeasonalCardMessage,
 } from "../model/seasonalCardMessage";
 
-export async function createChristmasCard(
+export async function createSeasonalCard(
   supabase: SupabaseClient,
+  eventType: SeasonalCardEventType,
   nickname: string,
   message: string,
 ): Promise<SeasonalCard> {
@@ -32,7 +33,7 @@ export async function createChristmasCard(
     .insert({
       nickname: normalizedNickname,
       content: normalizedMessage,
-      event_type: "christmas",
+      event_type: eventType,
       user_id: auth.user.id,
     })
     .select("id, created_at, nickname, content, event_type, user_id")

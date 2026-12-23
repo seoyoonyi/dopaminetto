@@ -6,10 +6,10 @@ import { focusManager, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useEffect } from "react";
 
-import { fetchChristmasCardCount } from "../api/fetchChristmasCardCount";
+import { fetchSeasonalCardCount } from "../api/fetchSeasonalCardCount";
 
-/** 카드 작성 성공 시 ["christmasCards"] 무효화에 함께 재조회되도록 갤러리 키 아래에 둔다. */
-const CHRISTMAS_CARD_COUNT_QUERY_KEY = ["christmasCards", "count"];
+/** 크리스마스 카드 작성 성공 시 갤러리 query key prefix로 함께 무효화한다. */
+const CHRISTMAS_CARD_COUNT_QUERY_KEY = ["seasonalCards", "christmas", "count"];
 /** Realtime 이벤트가 몰려도 개수 재조회는 이 간격에 한 번으로 묶는다. */
 const CHRISTMAS_CARD_COUNT_REFETCH_THROTTLE_MS = 2_500;
 /** Realtime 이벤트가 누락되거나 채널이 끊긴 경우를 대비한 안전망 조회 간격이다. */
@@ -26,7 +26,7 @@ export function useChristmasCardCountSync(supabase: SupabaseClient, userId: stri
   const queryClient = useQueryClient();
   const { data } = useQuery({
     queryKey: CHRISTMAS_CARD_COUNT_QUERY_KEY,
-    queryFn: () => fetchChristmasCardCount(supabase),
+    queryFn: () => fetchSeasonalCardCount(supabase, "christmas"),
     // 세션 확인 전 anon 권한으로 조회하면 RLS에 따라 0개나 오류가 될 수 있어 인증 사용자 확인 뒤에 조회한다.
     enabled: Boolean(userId),
     refetchInterval: CHRISTMAS_CARD_COUNT_SAFETY_REFETCH_MS,

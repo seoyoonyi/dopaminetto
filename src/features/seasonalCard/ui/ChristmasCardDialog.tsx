@@ -21,7 +21,7 @@ import Image from "next/image";
 import { useCardMenuPosition } from "../hooks/useCardMenuPosition";
 import { useSeasonalCardLimitStatus } from "../hooks/useSeasonalCardLimitStatus";
 import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
-import type { SeasonalCard, SeasonalCardPage } from "../model/seasonalCard";
+import type { SeasonalCard, SeasonalCardEventType, SeasonalCardPage } from "../model/seasonalCard";
 import { getSeasonalCardLimitReason, getSeasonalCardWriteBlock } from "../model/seasonalCardLimit";
 import type { SeasonalCardLimitStatus } from "../model/seasonalCardLimit";
 import { ChristmasCardGallery } from "./ChristmasCardGallery";
@@ -59,6 +59,7 @@ export function ChristmasCardDialog({
   onLoadLimitStatus,
   userId,
 }: ChristmasCardDialogProps) {
+  const eventType: SeasonalCardEventType = "christmas";
   const [screen, setScreen] = useState<"menu" | "writing" | "complete" | "list" | "detail">("menu");
   const [selectedCard, setSelectedCard] = useState<SeasonalCard | null>(null);
   const [page, setPage] = useState(1);
@@ -70,7 +71,7 @@ export function ChristmasCardDialog({
   const requestVersion = useRef(0);
   const limitStatus = useSeasonalCardLimitStatus(
     onLoadLimitStatus,
-    ["christmasCards", "limitStatus", userId],
+    ["seasonalCards", eventType, "limitStatus", userId],
     open,
   );
   // 5장·3,000장·조회 실패는 작성 화면 진입부터 막는다. 작성 간격은 작성 화면에서 남은 시간으로 안내한다.
@@ -279,6 +280,7 @@ export function ChristmasCardDialog({
         {onLoadCards ? (
           <div className="christmas-card-scrollbar min-h-0 flex-1 overflow-hidden">
             <ChristmasCardGallery
+              eventType={eventType}
               userId={userId}
               onLoadCards={onLoadCards}
               onPageChange={setPage}

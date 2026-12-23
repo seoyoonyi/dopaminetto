@@ -13,10 +13,10 @@ import { StrictMode, act } from "react";
 import type { ReactNode } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
-import { fetchChristmasCardCount } from "../api/fetchChristmasCardCount";
+import { fetchSeasonalCardCount } from "../api/fetchSeasonalCardCount";
 import { useChristmasCardCountSync } from "./useChristmasCardCountSync";
 
-vi.mock("../api/fetchChristmasCardCount", () => ({ fetchChristmasCardCount: vi.fn() }));
+vi.mock("../api/fetchSeasonalCardCount", () => ({ fetchSeasonalCardCount: vi.fn() }));
 
 const ensureFreshRealtimeAuthOnce = vi.hoisted(() => vi.fn());
 vi.mock("@/shared/lib/realtime/realtimeAuthFreshness", () => ({ ensureFreshRealtimeAuthOnce }));
@@ -25,7 +25,7 @@ vi.mock("@/shared/lib/realtime/realtimeAuthFreshness", () => ({ ensureFreshRealt
 // fake timer에서 TanStack의 setTimeout(0) 알림이 flush 뒤로 밀리지 않도록 즉시 알린다.
 notifyManager.setScheduler((callback) => callback());
 
-const fetchCount = vi.mocked(fetchChristmasCardCount);
+const fetchCount = vi.mocked(fetchSeasonalCardCount);
 
 type FakeChannel = {
   topic: string;
@@ -281,13 +281,15 @@ describe("useChristmasCardCountSync", () => {
     expect(count()).toBe(60);
   });
 
-  it("카드 작성 성공 시의 christmasCards 무효화로도 개수를 다시 조회한다", async () => {
+  it("크리스마스 카드 작성 성공 시 이벤트 query key 무효화로 개수를 다시 조회한다", async () => {
     fetchCount.mockResolvedValueOnce(60).mockResolvedValueOnce(61);
     const { supabase } = createSupabase();
     await render(<CountSync supabase={supabase} userId="user-1" />);
     await advance(0);
 
-    await act(async () => queryClient.invalidateQueries({ queryKey: ["christmasCards"] }));
+    await act(async () =>
+      queryClient.invalidateQueries({ queryKey: ["seasonalCards", "christmas"] }),
+    );
     await advance(0);
 
     expect(fetchCount).toHaveBeenCalledTimes(2);

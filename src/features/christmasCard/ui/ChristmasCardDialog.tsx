@@ -19,7 +19,7 @@ import type { RefObject } from "react";
 import Image from "next/image";
 
 import { useCardMenuPosition } from "../hooks/useCardMenuPosition";
-import { useChristmasCardLimitStatus } from "../hooks/useChristmasCardLimitStatus";
+import { useSeasonalCardLimitStatus } from "../hooks/useSeasonalCardLimitStatus";
 import type { ChristmasCard, ChristmasCardPage } from "../model/christmasCard";
 import {
   getChristmasCardLimitReason,
@@ -70,7 +70,11 @@ export function ChristmasCardDialog({
     galleryScrollTopRef.current = scrollTop;
   }, []);
   const requestVersion = useRef(0);
-  const limitStatus = useChristmasCardLimitStatus(onLoadLimitStatus, open, userId);
+  const limitStatus = useSeasonalCardLimitStatus(
+    onLoadLimitStatus,
+    ["christmasCards", "limitStatus", userId],
+    open,
+  );
   // 5장·3,000장·조회 실패는 작성 화면 진입부터 막는다. 작성 간격은 작성 화면에서 남은 시간으로 안내한다.
   const writeBlock = getChristmasCardWriteBlock(limitStatus.state);
   const writeNoticeId = useId();

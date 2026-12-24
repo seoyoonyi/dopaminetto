@@ -15,10 +15,16 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
 import { Pin } from "lucide-react";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 
 import { useSeasonalCardsQuery } from "../hooks/useSeasonalCardsQuery";
-import { SEASONAL_CARD_PAGE_SIZE } from "../model/seasonalCard";
-import type { SeasonalCard, SeasonalCardEventType, SeasonalCardPage } from "../model/seasonalCard";
+import { DEFAULT_SEASONAL_CARD_THEME, SEASONAL_CARD_PAGE_SIZE } from "../model/seasonalCard";
+import type {
+  SeasonalCard,
+  SeasonalCardEventType,
+  SeasonalCardPage,
+  SeasonalCardTheme,
+} from "../model/seasonalCard";
 import { SeasonalCardGallerySkeleton } from "./SeasonalCardGallerySkeleton";
 import { seasonalCardSecondaryButtonClassName } from "./seasonalCardButtonStyles";
 
@@ -33,6 +39,7 @@ interface SeasonalCardGalleryProps {
   onScrollTopChange?: (scrollTop: number) => void;
   userId?: string;
   eventName?: string;
+  theme?: Pick<SeasonalCardTheme, "textSecondary" | "textStrong">;
 }
 
 function setScrollTopImmediately(element: HTMLElement, top: number) {
@@ -54,6 +61,7 @@ export function SeasonalCardGallery({
   onScrollTopChange,
   userId,
   eventName = "시즌",
+  theme = DEFAULT_SEASONAL_CARD_THEME,
 }: SeasonalCardGalleryProps) {
   const query = useSeasonalCardsQuery(onLoadCards, eventType, page);
   const [api, setApi] = useState<CarouselApi>();
@@ -258,6 +266,12 @@ export function SeasonalCardGallery({
                             align="end"
                             arrowClassName="-translate-x-2.5 -translate-y-px fill-[var(--seasonal-card-text-secondary)]"
                             className="border border-[var(--seasonal-card-text-strong)] bg-[var(--seasonal-card-text-secondary)] text-[#fff8ee]"
+                            style={
+                              {
+                                "--seasonal-card-text-secondary": theme.textSecondary,
+                                "--seasonal-card-text-strong": theme.textStrong,
+                              } as CSSProperties
+                            }
                             side="top"
                             sideOffset={6}
                           >

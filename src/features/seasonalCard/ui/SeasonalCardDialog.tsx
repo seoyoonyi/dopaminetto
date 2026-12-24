@@ -304,6 +304,7 @@ export function SeasonalCardDialog({
           <div className="seasonal-card-scrollbar min-h-0 flex-1 overflow-hidden">
             <SeasonalCardGallery
               eventType={eventType}
+              theme={theme}
               userId={userId}
               onLoadCards={onLoadCards}
               onPageChange={setPage}

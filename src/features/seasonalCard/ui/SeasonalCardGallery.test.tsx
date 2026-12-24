@@ -105,6 +105,7 @@ describe("SeasonalCardGallery", () => {
           onPageChange={vi.fn()}
           onSelect={vi.fn()}
           page={1}
+          theme={{ textSecondary: "#224466", textStrong: "#112233" }}
         />,
       ),
     );
@@ -124,9 +125,10 @@ describe("SeasonalCardGallery", () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 
-    expect(document.body.querySelector('[role="tooltip"]')?.textContent).toContain(
-      "내가 작성한 카드",
-    );
+    const tooltip = document.body.querySelector<HTMLElement>('[data-slot="tooltip-content"]');
+    expect(tooltip?.textContent).toContain("내가 작성한 카드");
+    expect(tooltip?.style.getPropertyValue("--seasonal-card-text-secondary")).toBe("#224466");
+    expect(tooltip?.style.getPropertyValue("--seasonal-card-text-strong")).toBe("#112233");
   });
 
   it("프로그램 포커스 복원은 내 카드 툴팁을 열지 않는다", async () => {

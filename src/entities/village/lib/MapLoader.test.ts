@@ -98,7 +98,7 @@ describe("MapLoader", () => {
   it("Effects 레이어의 트리 기준점을 환경음 위치로 제공한다", () => {
     const mapLoader = loadTownMap();
 
-    expect(mapLoader.getChristmasTreeEffect()).toEqual({
+    expect(mapLoader.getSeasonalTreeEffect()).toEqual({
       id: 436,
       name: "christmas-tree",
       x: 734,
@@ -113,7 +113,7 @@ describe("MapLoader", () => {
       ),
     );
 
-    expect(new MapLoader(tmj).getChristmasTreeEffect()).toBeUndefined();
+    expect(new MapLoader(tmj).getSeasonalTreeEffect()).toBeUndefined();
   });
 
   it("parses image layers from TMJ", () => {

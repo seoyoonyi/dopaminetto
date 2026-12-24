@@ -1,18 +1,23 @@
-import type { ChristmasTreeEffect } from "@/entities/village";
+import type { SeasonalTreeEffect } from "@/entities/village";
 import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
 import * as Phaser from "phaser";
 
-export const CHRISTMAS_TREE_BASE_ASSET_KEY = "christmas-tree-base";
-export const CHRISTMAS_TREE_BASE_ASSET_URL = "/assets/images/christmas-tree-base.png";
-export const CHRISTMAS_TREE_DECORATION_ASSET_KEY = "christmas-tree-decoration";
-export const CHRISTMAS_TREE_DECORATION_ASSET_URL = "/assets/images/christmas-tree-decoration.png";
-export const CHRISTMAS_TREE_FRAME_WIDTH = 320;
-export const CHRISTMAS_TREE_FRAME_HEIGHT = 357;
-export const CHRISTMAS_TREE_CARD_ASSET_KEY = "christmas-tree-card";
-export const CHRISTMAS_TREE_CARD_ASSET_URL = "/assets/images/christmas-tree-card.png";
-export const CHRISTMAS_TREE_COUNT_ICON_ASSET_KEY = "christmas-tree-card-count-icon";
-export const CHRISTMAS_TREE_COUNT_ICON_ASSET_URL =
-  "/assets/images/christmas-tree-card-count-icon.png";
+import type { SeasonalTreeConfig } from "../model/config";
+
+const SEASONAL_TREE_BASE_ASSET_KEY = "christmas-tree-base";
+const SEASONAL_TREE_BASE_ASSET_URL = "/assets/images/christmas-tree-base.png";
+const SEASONAL_TREE_FRAME_WIDTH = 320;
+const SEASONAL_TREE_FRAME_HEIGHT = 357;
+
+// Phaser는 Scene이 종료돼도 텍스처와 애니메이션을 캐시하므로 시즌별로 키를 구분한다.
+function getTreeKeys(eventType: SeasonalTreeConfig["eventType"]) {
+  return {
+    decoration: `${eventType}-tree-decoration`,
+    card: `${eventType}-tree-card`,
+    countIcon: `${eventType}-tree-card-count-icon`,
+    animation: `${eventType}-tree-pulse`,
+  };
+}
 
 /**
  * 대표 카드 배치값. 트리 기준점(밑동 가운데)에서 카드 윗변 가운데까지의 offset이다.
@@ -54,14 +59,12 @@ const CARD_SHADOW_OFFSET_Y = 2;
 const CARD_SHADOW_ALPHA = 0.3;
 const COUNT_BADGE_SHADOW_ALPHA = 0.2;
 
-const CHRISTMAS_TREE_ANIMATION_KEY = "christmas-tree-pulse";
-const CHRISTMAS_TREE_ANIMATION_FRAME_COUNT = 24;
-const CHRISTMAS_TREE_ANIMATION_FRAME_RATE = 1000 / 30;
-const CHRISTMAS_TREE_HOVER_GLOW_COLOR = 0xffd28a;
-const CHRISTMAS_TREE_HOVER_GLOW_STRENGTH = 5;
-const CHRISTMAS_TREE_HOVER_GLOW_PADDING = 16;
+const SEASONAL_TREE_ANIMATION_FRAME_COUNT = 24;
+const SEASONAL_TREE_ANIMATION_FRAME_RATE = 1000 / 30;
+const SEASONAL_TREE_HOVER_GLOW_COLOR = 0xffd28a;
+const SEASONAL_TREE_HOVER_GLOW_STRENGTH = 5;
+const SEASONAL_TREE_HOVER_GLOW_PADDING = 16;
 
-const TOOLTIP_TEXT = "트리를 클릭하고\n❤️ 크리스마스 카드를 남겨보세요!";
 const TOOLTIP_GAP_ABOVE_TREE = 8;
 const TOOLTIP_PADDING_X = 12;
 const TOOLTIP_PADDING_Y = 12;
@@ -85,19 +88,16 @@ const TOOLTIP_FONT_SIZE = "13px";
 const TOOLTIP_TEXT_COLOR = "#5b3a1e";
 
 /** 로비 트리 본체와 반복 애니메이션 장식 레이어를 같은 기준점에 렌더링한다. */
-export class ChristmasTreeEffectsController {
-  static preload(scene: Phaser.Scene): void {
-    scene.load.image(CHRISTMAS_TREE_BASE_ASSET_KEY, CHRISTMAS_TREE_BASE_ASSET_URL);
-    scene.load.spritesheet(
-      CHRISTMAS_TREE_DECORATION_ASSET_KEY,
-      CHRISTMAS_TREE_DECORATION_ASSET_URL,
-      {
-        frameWidth: CHRISTMAS_TREE_FRAME_WIDTH,
-        frameHeight: CHRISTMAS_TREE_FRAME_HEIGHT,
-      },
-    );
-    scene.load.image(CHRISTMAS_TREE_CARD_ASSET_KEY, CHRISTMAS_TREE_CARD_ASSET_URL);
-    scene.load.image(CHRISTMAS_TREE_COUNT_ICON_ASSET_KEY, CHRISTMAS_TREE_COUNT_ICON_ASSET_URL);
+export class SeasonalTreeEffectsController {
+  static preload(scene: Phaser.Scene, config: SeasonalTreeConfig): void {
+    const keys = getTreeKeys(config.eventType);
+    scene.load.image(SEASONAL_TREE_BASE_ASSET_KEY, SEASONAL_TREE_BASE_ASSET_URL);
+    scene.load.spritesheet(keys.decoration, config.decorationUrl, {
+      frameWidth: SEASONAL_TREE_FRAME_WIDTH,
+      frameHeight: SEASONAL_TREE_FRAME_HEIGHT,
+    });
+    scene.load.image(keys.card, config.cardUrl);
+    scene.load.image(keys.countIcon, config.countIconUrl);
   }
 
   private readonly scene: Phaser.Scene;
@@ -148,21 +148,23 @@ export class ChristmasTreeEffectsController {
 
   constructor(
     scene: Phaser.Scene,
-    effect: ChristmasTreeEffect,
+    effect: SeasonalTreeEffect,
     characterDepthBase: number,
+    config: SeasonalTreeConfig,
     onOpenGuestbook: (position: { x: number; y: number }) => void = () => undefined,
   ) {
     this.scene = scene;
     this.onOpenGuestbook = onOpenGuestbook;
 
-    if (!scene.anims.exists(CHRISTMAS_TREE_ANIMATION_KEY)) {
+    const keys = getTreeKeys(config.eventType);
+    if (!scene.anims.exists(keys.animation)) {
       scene.anims.create({
-        key: CHRISTMAS_TREE_ANIMATION_KEY,
-        frames: scene.anims.generateFrameNumbers(CHRISTMAS_TREE_DECORATION_ASSET_KEY, {
+        key: keys.animation,
+        frames: scene.anims.generateFrameNumbers(keys.decoration, {
           start: 0,
-          end: CHRISTMAS_TREE_ANIMATION_FRAME_COUNT - 1,
+          end: SEASONAL_TREE_ANIMATION_FRAME_COUNT - 1,
         }),
-        frameRate: CHRISTMAS_TREE_ANIMATION_FRAME_RATE,
+        frameRate: SEASONAL_TREE_ANIMATION_FRAME_RATE,
         repeat: -1,
       });
     }
@@ -170,14 +172,14 @@ export class ChristmasTreeEffectsController {
     const depth = characterDepthBase + effect.y;
 
     this.base = scene.add
-      .image(effect.x, effect.y, CHRISTMAS_TREE_BASE_ASSET_KEY)
+      .image(effect.x, effect.y, SEASONAL_TREE_BASE_ASSET_KEY)
       .setOrigin(0.5, 1)
       .setDepth(depth);
     // 호버마다 만들지 않도록 glow는 한 번만 생성하고 활성 상태만 토글한다.
-    this.base.preFX?.setPadding(CHRISTMAS_TREE_HOVER_GLOW_PADDING);
+    this.base.preFX?.setPadding(SEASONAL_TREE_HOVER_GLOW_PADDING);
     this.glow = this.base.preFX?.addGlow(
-      CHRISTMAS_TREE_HOVER_GLOW_COLOR,
-      CHRISTMAS_TREE_HOVER_GLOW_STRENGTH,
+      SEASONAL_TREE_HOVER_GLOW_COLOR,
+      SEASONAL_TREE_HOVER_GLOW_STRENGTH,
     );
     this.glow?.setActive(false);
     this.base.setInteractive({ pixelPerfect: true, cursor: "pointer" });
@@ -188,14 +190,15 @@ export class ChristmasTreeEffectsController {
     this.hint = createHoverTooltip(
       scene,
       effect.x,
-      effect.y - CHRISTMAS_TREE_FRAME_HEIGHT - TOOLTIP_GAP_ABOVE_TREE,
+      effect.y - SEASONAL_TREE_FRAME_HEIGHT - TOOLTIP_GAP_ABOVE_TREE,
+      config.hoverText,
     )
       .setDepth(depth + 1)
       .setVisible(false);
 
-    this.decoration = scene.add.sprite(effect.x, effect.y, CHRISTMAS_TREE_DECORATION_ASSET_KEY, 0);
+    this.decoration = scene.add.sprite(effect.x, effect.y, keys.decoration, 0);
     this.decoration.setOrigin(0.5, 1).setDepth(depth);
-    this.decoration.play(CHRISTMAS_TREE_ANIMATION_KEY);
+    this.decoration.play(keys.animation);
 
     // 트리와 같은 depth로 장식 뒤에 생성해 가지에 매달린 장식처럼 트리와 장식 위에 그린다.
     const cardX = effect.x + CARD_OFFSET_X;
@@ -204,21 +207,14 @@ export class ChristmasTreeEffectsController {
     // Canvas 렌더러는 tintFill을 지원하지 않아 반투명 카드 잔상이 되므로 WebGL(preFX 존재)에서만 만든다.
     if (this.base.preFX) {
       this.cardShadow = scene.add
-        .image(
-          cardX + CARD_SHADOW_OFFSET_X,
-          cardTop + CARD_SHADOW_OFFSET_Y,
-          CHRISTMAS_TREE_CARD_ASSET_KEY,
-        )
+        .image(cardX + CARD_SHADOW_OFFSET_X, cardTop + CARD_SHADOW_OFFSET_Y, keys.card)
         .setOrigin(0.5, 0)
         .setTintFill(CARD_SHADOW_COLOR)
         .setAlpha(CARD_SHADOW_ALPHA)
         .setDepth(depth);
       this.cardShadow.setScale(CARD_DISPLAY_WIDTH / this.cardShadow.width);
     }
-    this.card = scene.add
-      .image(cardX, cardTop, CHRISTMAS_TREE_CARD_ASSET_KEY)
-      .setOrigin(0.5, 0)
-      .setDepth(depth);
+    this.card = scene.add.image(cardX, cardTop, keys.card).setOrigin(0.5, 0).setDepth(depth);
     this.card.setScale(CARD_DISPLAY_WIDTH / this.card.width);
 
     const badgeBottom = cardTop - COUNT_BADGE_GAP_ABOVE_CARD;
@@ -227,11 +223,9 @@ export class ChristmasTreeEffectsController {
     this.countBadgeBox = scene.add.graphics({ x: cardX, y: badgeBottom }).setDepth(depth);
     // 같은 depth에서는 생성 순서대로 그려지므로 배경 → 아이콘 → 숫자 순으로 만든다.
     // 가로·세로 위치는 숫자 폭과 높이에 맞춰 setMessageCount에서 정한다.
-    scene.textures
-      .get(CHRISTMAS_TREE_COUNT_ICON_ASSET_KEY)
-      .setFilter(Phaser.Textures.FilterMode.NEAREST);
+    scene.textures.get(keys.countIcon).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.countBadgeIcon = scene.add
-      .image(cardX, badgeBottom, CHRISTMAS_TREE_COUNT_ICON_ASSET_KEY)
+      .image(cardX, badgeBottom, keys.countIcon)
       .setOrigin(0, 0)
       .setDepth(depth);
     this.countBadgeText = scene.add
@@ -329,10 +323,10 @@ export class ChristmasTreeEffectsController {
  * 트리 위에 뜨는 아이보리 말풍선 안내를 만든다.
  * Container 원점(x, y)이 꼬리 끝이며, 말풍선은 그 위쪽으로 그려진다.
  */
-function createHoverTooltip(scene: Phaser.Scene, x: number, y: number) {
+function createHoverTooltip(scene: Phaser.Scene, x: number, y: number, hoverText: string) {
   const bottom = -TOOLTIP_TAIL_HEIGHT;
   const text = scene.add
-    .text(0, bottom - TOOLTIP_PADDING_Y, TOOLTIP_TEXT, {
+    .text(0, bottom - TOOLTIP_PADDING_Y, hoverText, {
       fontFamily: "galmuri9",
       fontSize: TOOLTIP_FONT_SIZE,
       align: "center",

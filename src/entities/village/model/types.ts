@@ -36,8 +36,8 @@ export interface SpawnPoint {
   y: number;
 }
 
-/** Effects 오브젝트 레이어의 크리스마스트리 기준점. 렌더링과 환경음이 같은 위치를 사용한다. */
-export interface ChristmasTreeEffect {
+/** Effects 레이어의 시즌 트리 기준점. 크리스마스에는 환경음도 이 위치를 사용한다. */
+export interface SeasonalTreeEffect {
   id: number;
   name: string;
   x: number;

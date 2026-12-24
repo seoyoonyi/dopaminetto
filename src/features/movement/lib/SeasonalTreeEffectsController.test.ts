@@ -2,12 +2,13 @@ import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCount
 import * as Phaser from "phaser";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ChristmasTreeEffectsController } from "./ChristmasTreeEffectsController";
+import { CHRISTMAS_TREE_CONFIG } from "../model/config";
+import { SeasonalTreeEffectsController } from "./SeasonalTreeEffectsController";
 
 // 실제 phaser는 window가 필요하므로 컨트롤러가 런타임에 쓰는 텍스처 필터 상수만 둔다.
 vi.mock("phaser", () => ({ Textures: { FilterMode: { LINEAR: 0, NEAREST: 1 } } }));
 
-describe("ChristmasTreeEffectsController", () => {
+describe("SeasonalTreeEffectsController", () => {
   afterEach(() => {
     useChristmasCardCountStore.setState({ count: null });
   });
@@ -16,7 +17,10 @@ describe("ChristmasTreeEffectsController", () => {
     const image = vi.fn();
     const spritesheet = vi.fn();
 
-    ChristmasTreeEffectsController.preload({ load: { image, spritesheet } } as never);
+    SeasonalTreeEffectsController.preload(
+      { load: { image, spritesheet } } as never,
+      CHRISTMAS_TREE_CONFIG,
+    );
 
     expect(image).toHaveBeenCalledWith(
       "christmas-tree-base",
@@ -52,10 +56,11 @@ describe("ChristmasTreeEffectsController", () => {
     const image = vi.fn(() => base);
     const sprite = vi.fn(() => decoration);
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       { add: { image, sprite, ...createTooltipAdds() }, anims, textures } as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
     );
 
     expect(image).toHaveBeenCalledWith(734, 857, "christmas-tree-base");
@@ -79,7 +84,7 @@ describe("ChristmasTreeEffectsController", () => {
       play: vi.fn().mockReturnThis(),
     };
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       {
         add: {
           image: vi.fn(() => createBase()),
@@ -91,6 +96,7 @@ describe("ChristmasTreeEffectsController", () => {
       } as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
     );
 
     expect(anims.generateFrameNumbers).toHaveBeenCalledWith("christmas-tree-decoration", {
@@ -118,7 +124,7 @@ describe("ChristmasTreeEffectsController", () => {
       play: vi.fn().mockReturnThis(),
     };
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       {
         add: {
           image: vi.fn(() => createBase()),
@@ -130,6 +136,7 @@ describe("ChristmasTreeEffectsController", () => {
       } as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
     );
 
     expect(anims.create).not.toHaveBeenCalled();
@@ -140,10 +147,11 @@ describe("ChristmasTreeEffectsController", () => {
   it("트리 본체만 픽셀 기준 클릭 영역과 말풍선 호버 안내를 가진다", () => {
     const tree = createTreeHarness();
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
 
@@ -176,10 +184,11 @@ describe("ChristmasTreeEffectsController", () => {
     const tree = createTreeHarness();
     const onOpenGuestbook = vi.fn();
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       onOpenGuestbook,
     );
 
@@ -199,10 +208,11 @@ describe("ChristmasTreeEffectsController", () => {
     const tree = createTreeHarness();
     const onOpenGuestbook = vi.fn();
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       onOpenGuestbook,
     );
 
@@ -216,10 +226,11 @@ describe("ChristmasTreeEffectsController", () => {
 
   it("호버 종료와 destroy에서 리스너·안내·커서를 정리한다", () => {
     const tree = createTreeHarness();
-    const controller = new ChristmasTreeEffectsController(
+    const controller = new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
 
@@ -239,10 +250,11 @@ describe("ChristmasTreeEffectsController", () => {
     useChristmasCardCountStore.setState({ count: 0 });
     const tree = createTreeHarness();
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
 
@@ -292,10 +304,11 @@ describe("ChristmasTreeEffectsController", () => {
     useChristmasCardCountStore.setState({ count: 63 });
     const tree = createTreeHarness();
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
 
@@ -320,10 +333,11 @@ describe("ChristmasTreeEffectsController", () => {
     const tree = createTreeHarness();
     tree.countLabel.height = 15;
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
 
@@ -340,10 +354,11 @@ describe("ChristmasTreeEffectsController", () => {
     const tree = createTreeHarness();
     tree.countLabel.height = 10;
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
 
@@ -355,10 +370,11 @@ describe("ChristmasTreeEffectsController", () => {
   it("카드 실루엣을 따라 오른쪽 1px·아래 2px에 블러 없는 브라운 그림자를 카드 뒤에 만든다", () => {
     const tree = createTreeHarness();
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
 
@@ -380,10 +396,11 @@ describe("ChristmasTreeEffectsController", () => {
   it("tintFill을 지원하지 않는 Canvas 렌더러에서는 카드 그림자를 만들지 않는다", () => {
     const tree = createTreeHarness({ withPreFX: false });
 
-    const controller = new ChristmasTreeEffectsController(
+    const controller = new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
     controller.destroy();
@@ -396,10 +413,11 @@ describe("ChristmasTreeEffectsController", () => {
   it("최초 개수 조회 전에는 개수 뱃지를 숨기고 카드는 그대로 표시한다", () => {
     const tree = createTreeHarness();
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
 
@@ -418,10 +436,11 @@ describe("ChristmasTreeEffectsController", () => {
       this.width = text.length * 10;
       return this;
     });
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
     const createdCounts = {
@@ -479,10 +498,11 @@ describe("ChristmasTreeEffectsController", () => {
   it("같은 개수로 다시 저장되면 뱃지를 다시 그리지 않는다", () => {
     useChristmasCardCountStore.setState({ count: 60 });
     const tree = createTreeHarness();
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
 
@@ -494,10 +514,11 @@ describe("ChristmasTreeEffectsController", () => {
 
   it("destroy 뒤에는 개수 스토어 변경을 구독하지 않는다", () => {
     const tree = createTreeHarness();
-    const controller = new ChristmasTreeEffectsController(
+    const controller = new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
 
@@ -509,10 +530,11 @@ describe("ChristmasTreeEffectsController", () => {
 
   it("destroy에서 대표 카드와 개수 뱃지를 정리한다", () => {
     const tree = createTreeHarness();
-    const controller = new ChristmasTreeEffectsController(
+    const controller = new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
 
@@ -529,10 +551,11 @@ describe("ChristmasTreeEffectsController", () => {
   it("호버 glow를 한 번만 만들고 over/out/down에 따라 켜고 끈다", () => {
     const tree = createTreeHarness();
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       vi.fn(),
     );
 
@@ -556,10 +579,11 @@ describe("ChristmasTreeEffectsController", () => {
     const tree = createTreeHarness({ withPreFX: false });
     const onOpenGuestbook = vi.fn();
 
-    new ChristmasTreeEffectsController(
+    new SeasonalTreeEffectsController(
       tree.scene as never,
       { id: 436, name: "christmas-tree", x: 734, y: 857 },
       1000,
+      CHRISTMAS_TREE_CONFIG,
       onOpenGuestbook,
     );
 

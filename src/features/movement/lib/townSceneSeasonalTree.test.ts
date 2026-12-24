@@ -1,14 +1,27 @@
 // @vitest-environment jsdom
+import { MapLoader } from "@/entities/village";
 import { useMovementStore } from "@/features/movement/model/useMovementStore";
 import { useSettingsDialogStore } from "@/shared/store";
 import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
 import { useGuestbookDialogStore } from "@/shared/store/useGuestbookDialogStore";
 import { useNicknameDialogStore } from "@/shared/store/useNicknameDialogStore";
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { makeScene, mockAmbient, shutdownScenes } from "./townSceneTestUtils";
 
-describe("TownScene 크리스마스 트리 연동", () => {
+const townMap = new MapLoader(
+  JSON.parse(readFileSync("public/assets/images/town-map.tmj", "utf8")),
+);
+const newYearTree = {
+  eventType: "newyear",
+  decorationUrl: "/fixtures/ornaments.png",
+  cardUrl: "/fixtures/wish.png",
+  countIconUrl: "/fixtures/badge.png",
+  hoverText: "새해 소원을 남겨보세요!",
+} as const;
+
+describe("TownScene 시즌 트리 연동", () => {
   beforeEach(() => {
     useMovementStore.setState({
       mapLoader: null,
@@ -25,8 +38,9 @@ describe("TownScene 크리스마스 트리 연동", () => {
 
   afterEach(() => {
     shutdownScenes.splice(0).forEach((shutdown) => shutdown());
-    useMovementStore.setState({ remotePlayers: {}, userId: "" });
+    useMovementStore.setState({ mapLoader: null, remotePlayers: {}, userId: "" });
     useChristmasCardCountStore.setState({ count: null });
+    mockAmbient.resolveSources.mockReturnValue([]);
     vi.restoreAllMocks();
   });
 
@@ -35,6 +49,7 @@ describe("TownScene 크리스마스 트리 연동", () => {
 
     scene.preload();
 
+    expect(scene.load.audio).toHaveBeenCalledOnce();
     expect(scene.load.image).toHaveBeenCalledWith(
       "christmas-tree-base",
       "/assets/images/christmas-tree-base.png",
@@ -46,13 +61,58 @@ describe("TownScene 크리스마스 트리 연동", () => {
     );
   });
 
+  it("신년 설정의 장식과 배지를 불러와 같은 트리에 표시하고 소원 안내와 클릭을 유지한다", () => {
+    useMovementStore.setState({ mapLoader: townMap });
+    const { scene, images, labels } = makeScene(newYearTree);
+    scene.preload();
+    scene.create();
+
+    expect(scene.load.spritesheet).toHaveBeenCalledWith(
+      "newyear-tree-decoration",
+      "/fixtures/ornaments.png",
+      { frameWidth: 320, frameHeight: 357 },
+    );
+    expect(scene.load.image).toHaveBeenCalledWith("newyear-tree-card", "/fixtures/wish.png");
+    expect(scene.load.image).toHaveBeenCalledWith(
+      "newyear-tree-card-count-icon",
+      "/fixtures/badge.png",
+    );
+    expect(scene.add.sprite).toHaveBeenCalledWith(734, 857, "newyear-tree-decoration", 0);
+    expect(scene.anims.exists).toHaveBeenCalledWith("newyear-tree-pulse");
+    expect(images.map((image) => image.texture?.key)).toEqual(
+      expect.arrayContaining(["newyear-tree-card", "newyear-tree-card-count-icon"]),
+    );
+    expect(labels.some((label) => label.text === "새해 소원을 남겨보세요!")).toBe(true);
+    const base = images.find((image) => image.texture?.key === "christmas-tree-base");
+    base?.emit("pointerdown", { downElement: scene.game.canvas });
+    expect(useGuestbookDialogStore.getState().isOpen).toBe(true);
+  });
+
+  it("신년에는 캐럴을 로드하지 않고 캐시에 남아 있어도 재생을 예약하지 않는다", () => {
+    useMovementStore.setState({ mapLoader: townMap });
+    const { scene } = makeScene(newYearTree);
+    const delayedCall = vi.fn();
+    Object.assign(scene, {
+      cache: { audio: { exists: () => true } },
+      sound: {},
+      time: { delayedCall },
+    });
+    mockAmbient.resolveSources.mockReturnValue([
+      { id: "christmas-tree-436", villageId: "lobby", x: 734, y: 857 },
+    ]);
+    scene.preload();
+    scene.create();
+    expect(scene.load.audio).not.toHaveBeenCalled();
+    expect(delayedCall).not.toHaveBeenCalled();
+  });
+
   it("승인된 맵 위치에 트리 본체와 첫 장식 프레임을 표시한다", () => {
     useMovementStore.setState({
       mapLoader: {
         getBackgroundImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
         getFrontImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
         getMapBounds: () => ({ x: 0, y: 0, width: 1448, height: 1086 }),
-        getChristmasTreeEffect: () => ({ id: 436, name: "christmas-tree", x: 734, y: 857 }),
+        getSeasonalTreeEffect: () => ({ id: 436, name: "christmas-tree", x: 734, y: 857 }),
       } as never,
     });
     const { scene } = makeScene();
@@ -69,7 +129,7 @@ describe("TownScene 크리스마스 트리 연동", () => {
         getBackgroundImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
         getFrontImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
         getMapBounds: () => ({ x: 0, y: 0, width: 1448, height: 1086 }),
-        getChristmasTreeEffect: () => ({ id: 436, name: "christmas-tree", x: 734, y: 857 }),
+        getSeasonalTreeEffect: () => ({ id: 436, name: "christmas-tree", x: 734, y: 857 }),
       } as never,
     });
     const { scene, events, images, sprites } = makeScene();
@@ -104,7 +164,7 @@ describe("TownScene 크리스마스 트리 연동", () => {
       getBackgroundImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
       getFrontImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
       getMapBounds: () => ({ x: 0, y: 0, width: 1448, height: 1086 }),
-      getChristmasTreeEffect: () => ({ id: 436, name: "christmas-tree", x: 734, y: 857 }),
+      getSeasonalTreeEffect: () => ({ id: 436, name: "christmas-tree", x: 734, y: 857 }),
     } as never;
     useMovementStore.setState({ mapLoader });
     const first = makeScene();
@@ -137,7 +197,7 @@ describe("TownScene 크리스마스 트리 연동", () => {
         getBackgroundImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
         getFrontImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
         getMapBounds: () => ({ x: 0, y: 0, width: 1448, height: 1086 }),
-        getChristmasTreeEffect: () => undefined,
+        getSeasonalTreeEffect: () => undefined,
       } as never,
     });
     const { scene } = makeScene();
@@ -170,7 +230,7 @@ describe("TownScene 크리스마스 트리 연동", () => {
         getBackgroundImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
         getFrontImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
         getMapBounds: () => ({ x: 0, y: 0, width: 1448, height: 1086 }),
-        getChristmasTreeEffect: () => ({ id: 436, name: "christmas-tree", x: 734, y: 857 }),
+        getSeasonalTreeEffect: () => ({ id: 436, name: "christmas-tree", x: 734, y: 857 }),
       } as never,
     });
     useSettingsDialogStore.setState({ isOpen: true });

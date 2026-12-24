@@ -9,8 +9,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RemotePlayer } from "../model/types";
 import { makeScene, mockAmbientDestroy, mockSnowfall, shutdownScenes } from "./townSceneTestUtils";
 
-vi.mock("./ChristmasTreeEffectsController", () => ({
-  ChristmasTreeEffectsController: class {
+vi.mock("./SeasonalTreeEffectsController", () => ({
+  SeasonalTreeEffectsController: class {
     static preload() {}
     destroy() {}
   },
@@ -62,7 +62,7 @@ describe("TownScene 원격 캐릭터 재시작", () => {
       getFrontImage: () => ({ visible: false }),
       getMapBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }),
       getVillageAreas: () => [],
-      getChristmasTreeEffect: () => undefined,
+      getSeasonalTreeEffect: () => undefined,
     } as unknown as MapLoader;
     useMovementStore.setState({ mapLoader, villageId: "village-b" });
 

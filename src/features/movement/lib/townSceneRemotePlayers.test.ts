@@ -7,7 +7,7 @@ import { useNicknameDialogStore } from "@/shared/store/useNicknameDialogStore";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RemotePlayer } from "../model/types";
-import { makeScene, mockAmbientDestroy, mockSnowfall, shutdownScenes } from "./townSceneTestUtils";
+import { makeScene, mockSnowfall, shutdownScenes } from "./townSceneTestUtils";
 
 vi.mock("./SeasonalTreeEffectsController", () => ({
   SeasonalTreeEffectsController: class {
@@ -29,6 +29,8 @@ function makeRemotePlayer(overrides: Partial<RemotePlayer> = {}): RemotePlayer {
   };
 }
 
+const treeDestroy = vi.fn();
+
 describe("TownScene 원격 캐릭터 재시작", () => {
   beforeEach(() => {
     useMovementStore.setState({
@@ -44,7 +46,7 @@ describe("TownScene 원격 캐릭터 재시작", () => {
     useSettingsDialogStore.setState({ isOpen: false });
     useNicknameDialogStore.setState({ isOpen: false });
     useGuestbookDialogStore.setState({ isOpen: false });
-    mockAmbientDestroy.mockClear();
+    treeDestroy.mockClear();
     mockSnowfall.create.mockClear();
     mockSnowfall.destroy.mockClear();
   });
@@ -244,13 +246,13 @@ describe("TownScene 원격 캐릭터 재시작", () => {
     events.on("shutdown", otherShutdownListener);
     events.on("destroy", otherDestroyListener);
     scene.create();
-    Object.assign(scene, { christmasTreeAmbientController: { destroy: mockAmbientDestroy } });
+    Object.assign(scene, { seasonalTreeEffectsController: { destroy: treeDestroy } });
     const localSprite = sprites[0];
 
     events.emit("destroy");
     useMovementStore.setState({ position: { x: 150, y: 250 } });
 
-    expect(mockAmbientDestroy).toHaveBeenCalledOnce();
+    expect(treeDestroy).toHaveBeenCalledOnce();
     expect(localSprite.x).toBe(100);
     expect(events.listenerCount("shutdown")).toBe(1);
     expect(events.listenerCount("destroy")).toBe(1);
@@ -263,17 +265,17 @@ describe("TownScene 원격 캐릭터 재시작", () => {
   it("shutdown 후 재시작하고 destroy해도 각 실행의 자원을 한 번씩 정리한다", () => {
     const { scene, events } = makeScene();
     scene.create();
-    Object.assign(scene, { christmasTreeAmbientController: { destroy: mockAmbientDestroy } });
+    Object.assign(scene, { seasonalTreeEffectsController: { destroy: treeDestroy } });
     events.emit("shutdown");
 
-    expect(mockAmbientDestroy).toHaveBeenCalledTimes(1);
+    expect(treeDestroy).toHaveBeenCalledTimes(1);
     expect(events.listenerCount("destroy")).toBe(1);
 
     scene.create();
-    Object.assign(scene, { christmasTreeAmbientController: { destroy: mockAmbientDestroy } });
+    Object.assign(scene, { seasonalTreeEffectsController: { destroy: treeDestroy } });
     events.emit("destroy");
 
-    expect(mockAmbientDestroy).toHaveBeenCalledTimes(2);
+    expect(treeDestroy).toHaveBeenCalledTimes(2);
     expect(events.listenerCount("shutdown")).toBe(0);
     expect(events.listenerCount("destroy")).toBe(0);
   });
@@ -295,6 +297,5 @@ describe("TownScene 원격 캐릭터 재시작", () => {
 
     expect(scene.scale.on).toHaveBeenCalledOnce();
     expect(scene.scale.off).toHaveBeenCalledOnce();
-    expect(mockAmbientDestroy).not.toHaveBeenCalled();
   });
 });

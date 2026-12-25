@@ -4,7 +4,6 @@ import { vi } from "vitest";
 import type { SeasonalTreeConfig } from "../model/config";
 import { TownScene } from "./TownScene";
 
-const mockAmbientDestroy = vi.hoisted(() => vi.fn());
 const mockSnowfall = vi.hoisted(() => ({
   create: vi.fn(),
   destroy: vi.fn(),
@@ -49,27 +48,6 @@ vi.mock("@/features/movement", async () => {
 
   return { ...config, ...actionAnimation, ...store, TownEngine: () => null };
 });
-
-const mockAmbient = vi.hoisted(() => ({
-  create: vi.fn(),
-  update: vi.fn(),
-  resolveSources: vi.fn((): unknown[] => []),
-}));
-
-vi.mock("@/features/ambientSound/phaser", () => ({
-  AMBIENT_AUDIO_KEYS: { CHRISTMAS_TREE: "christmas-tree" },
-  AMBIENT_AUDIO_URLS: { CHRISTMAS_TREE: "" },
-  CHRISTMAS_TREE_ENTRY_DELAY_MS: 2000,
-  CHRISTMAS_TREE_SOUND_CONFIG: {},
-  AmbientSoundController: class AmbientSoundController {
-    constructor(...args: unknown[]) {
-      mockAmbient.create(...args);
-    }
-    destroy = mockAmbientDestroy;
-    update = mockAmbient.update;
-  },
-  resolveChristmasTreeSources: mockAmbient.resolveSources,
-}));
 
 type DisplayObject = {
   x: number;
@@ -316,4 +294,4 @@ export function makeScene(treeConfig?: SeasonalTreeConfig): {
 
 export const shutdownScenes: Array<() => void> = [];
 
-export { mockAmbient, mockAmbientDestroy, mockSnowfall };
+export { mockSnowfall };

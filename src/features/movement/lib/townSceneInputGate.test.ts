@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { useAmbientSoundStore } from "@/features/ambientSound";
 import { useMovementStore } from "@/features/movement/model/useMovementStore";
 import { useSettingsDialogStore } from "@/shared/store";
 import { useGuestbookDialogStore } from "@/shared/store/useGuestbookDialogStore";
@@ -13,8 +12,6 @@ import { TownScene } from "./TownScene";
 /**
  * 실제 TownScene.update() 경로를 실행해 다음을 검증한다.
  * - 설정 다이얼로그가 열리거나 채팅 입력이 포커스되면 이동/액션 입력은 차단된다.
- * - 그와 무관하게 트리 캐롤 환경음 갱신(update() 4번 단계)은 매 프레임 계속 도달한다.
- *   (`if (isInputFocused) return;`으로 되돌아가면 이 테스트가 깨진다)
  * - 다이얼로그를 닫으면 이동 입력이 복구된다.
  *
  * phaser와 @/features/movement 배럴(= TownEngine → Supabase 체인)만 격리한다.
@@ -66,7 +63,6 @@ type SceneHarness = {
 type TestKey = { isDown: boolean; _justDown: boolean };
 
 const updatePosition = vi.fn();
-const ambientUpdate = vi.fn();
 const remotePlayersUpdate = vi.fn();
 let scene: SceneHarness;
 
@@ -107,7 +103,6 @@ function makeScene(): SceneHarness {
   Object.assign(instance, {
     player,
     remotePlayersController: { update: remotePlayersUpdate },
-    christmasTreeAmbientController: { update: ambientUpdate },
     input: { keyboard },
     inputController: new TownInputController(keyboard as never),
     localPlayerController: new TownLocalPlayerController(player as never, {
@@ -126,7 +121,6 @@ function makeScene(): SceneHarness {
 
 beforeEach(() => {
   updatePosition.mockReset();
-  ambientUpdate.mockClear();
   remotePlayersUpdate.mockClear();
   useMovementStore.setState({
     villageId: "village-a",
@@ -134,7 +128,6 @@ beforeEach(() => {
     localActionState: null,
     updatePosition,
   });
-  useAmbientSoundStore.setState({ christmasTreeVolume: 0.6, isChristmasTreeMuted: false });
   useSettingsDialogStore.setState({ isOpen: false });
   useNicknameDialogStore.setState({ isOpen: false });
   useGuestbookDialogStore.setState({ isOpen: false });
@@ -146,35 +139,28 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("TownScene.update() — 입력 차단과 환경음 갱신 분리", () => {
+describe("TownScene.update() — 입력 차단", () => {
   it("닉네임 변경창에서 이동을 차단하고 닫으면 복구한다", () => {
     scene.wasd.A.isDown = true;
     useNicknameDialogStore.setState({ isOpen: true });
     scene.update(0, 16);
     expect(updatePosition).not.toHaveBeenCalled();
-    expect(ambientUpdate).toHaveBeenCalledTimes(1);
 
     useNicknameDialogStore.setState({ isOpen: false });
     scene.update(0, 16);
     expect(updatePosition).toHaveBeenCalledWith({ x: -4, y: 0 });
   });
 
-  it("이동키를 누른 채 설정 다이얼로그가 열리면 이동은 차단되지만 환경음 갱신은 계속된다", () => {
+  it("이동키를 누른 채 설정 다이얼로그가 열리면 이동을 차단한다", () => {
     scene.wasd.A.isDown = true; // 왼쪽 이동 시도
     useSettingsDialogStore.setState({ isOpen: true });
 
     scene.update(0, 16);
 
     expect(updatePosition).not.toHaveBeenCalled();
-    expect(ambientUpdate).toHaveBeenCalledTimes(1);
-    expect(ambientUpdate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ x: 100, y: 200 }),
-      "village-a",
-      0.6,
-    );
   });
 
-  it("채팅 입력이 포커스돼도 이동은 차단되지만 환경음 갱신은 계속된다", () => {
+  it("채팅 입력이 포커스돼도 이동을 차단한다", () => {
     const chatInput = document.createElement("input");
     document.body.appendChild(chatInput);
     chatInput.focus();
@@ -183,16 +169,6 @@ describe("TownScene.update() — 입력 차단과 환경음 갱신 분리", () =
     scene.update(0, 16);
 
     expect(updatePosition).not.toHaveBeenCalled();
-    expect(ambientUpdate).toHaveBeenCalledTimes(1);
-  });
-
-  it("음소거 상태면 환경음 출력 배율 0을 전달한다", () => {
-    useAmbientSoundStore.setState({ christmasTreeVolume: 0.6, isChristmasTreeMuted: true });
-    useSettingsDialogStore.setState({ isOpen: true });
-
-    scene.update(0, 16);
-
-    expect(ambientUpdate).toHaveBeenLastCalledWith(expect.anything(), "village-a", 0);
   });
 
   it("다이얼로그를 닫으면 이동 입력이 복구된다", () => {
@@ -206,7 +182,6 @@ describe("TownScene.update() — 입력 차단과 환경음 갱신 분리", () =
     scene.update(0, 16);
 
     expect(updatePosition).toHaveBeenCalledWith({ x: -4, y: 0 });
-    expect(ambientUpdate).toHaveBeenCalledTimes(2);
   });
 
   it("방명록이 열려 있는 동안 이동과 액션을 막고 닫으면 이동을 복구한다", () => {
@@ -220,7 +195,6 @@ describe("TownScene.update() — 입력 차단과 환경음 갱신 분리", () =
     scene.update(0, 16);
     expect(updatePosition).not.toHaveBeenCalled();
     expect(updateLocalPlayer).not.toHaveBeenCalled();
-    expect(ambientUpdate).toHaveBeenCalledTimes(1);
     expect(remotePlayersUpdate).toHaveBeenCalledTimes(1);
 
     useGuestbookDialogStore.getState().setOpen(false);
@@ -228,7 +202,6 @@ describe("TownScene.update() — 입력 차단과 환경음 갱신 분리", () =
 
     expect(updatePosition).toHaveBeenCalledWith({ x: -4, y: 0 });
     expect(updateLocalPlayer).toHaveBeenCalledOnce();
-    expect(ambientUpdate).toHaveBeenCalledTimes(2);
   });
 
   it("방명록을 닫아도 다른 입력 차단 조건이 남아 있으면 이동을 막는다", () => {
@@ -264,16 +237,5 @@ describe("TownScene.update() — 입력 차단과 환경음 갱신 분리", () =
     chatInput.blur();
     scene.update(0, 16);
     expect(updatePosition).toHaveBeenCalledWith({ x: -4, y: 0 });
-  });
-
-  it("이동 중 빌리지가 바뀌면 같은 프레임의 환경음에 새 빌리지를 전달한다", () => {
-    updatePosition.mockImplementation(() => {
-      useMovementStore.setState({ villageId: "village-b" });
-    });
-    scene.wasd.A.isDown = true;
-
-    scene.update(0, 16);
-
-    expect(ambientUpdate).toHaveBeenLastCalledWith(expect.anything(), "village-b", 0.6);
   });
 });

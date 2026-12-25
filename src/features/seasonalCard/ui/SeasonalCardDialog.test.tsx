@@ -64,6 +64,7 @@ let boundary: HTMLDivElement | null = null;
 let boundaryPosition = { left: 40, top: 20 };
 
 beforeEach(() => {
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
   mockLoadCards.mockReset().mockResolvedValue({ cards: [], totalCount: 0 });
   mockLoadLimitStatus.mockReset().mockResolvedValue({ reason: null, retryAfterMs: 0 });
   mockCreateCard.mockReset();

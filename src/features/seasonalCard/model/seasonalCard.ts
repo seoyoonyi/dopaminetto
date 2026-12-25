@@ -65,6 +65,21 @@ export interface SeasonalCardPresentation {
   theme?: Partial<SeasonalCardTheme>;
   image: string;
   video: string;
+  videoLoop?: boolean;
+  greeting?: {
+    year: {
+      src: string;
+      width: number;
+      height: number;
+      alt: string;
+    };
+    message: {
+      src: string;
+      width: number;
+      height: number;
+      alt: string;
+    };
+  };
   previewLabel: string;
   messagePlaceholder: string;
   completionImage: string;

@@ -230,6 +230,77 @@
   box-shadow: 0 4px 14px color-mix(in srgb, var(--seasonal-card-text-secondary) 12%, transparent);
 }
 
+@keyframes seasonal-card-sunrise-year {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes seasonal-card-sunrise-greeting {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-seasonal-greeting="true"] [data-card-greeting-year],
+[data-seasonal-greeting="true"] [data-card-greeting-message] {
+  opacity: 0;
+}
+
+[data-seasonal-greeting="true"] [data-card-greeting-year][data-revealed="true"] {
+  animation: seasonal-card-sunrise-year 1.2s ease-out forwards;
+}
+
+[data-seasonal-greeting="true"] [data-card-greeting-message][data-revealed="true"] {
+  animation: seasonal-card-sunrise-greeting 1.5s ease-out forwards;
+}
+
+[data-seasonal-greeting="true"][data-video-buffering="true"] [data-revealed="true"] {
+  animation-play-state: paused;
+}
+
+[data-seasonal-greeting="true"][data-greeting-fallback="true"] [data-card-greeting-year],
+[data-seasonal-greeting="true"][data-greeting-fallback="true"] [data-card-greeting-message] {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+.seasonal-card-message-focus-newyear {
+  transform: translateY(8px);
+}
+
+.seasonal-card-greeting-lowered-newyear {
+  transform: translateY(4px);
+}
+
+@media (min-width: 921px) {
+  .seasonal-card-greeting-lowered-newyear {
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-seasonal-greeting="true"] [data-card-greeting-year],
+  [data-seasonal-greeting="true"] [data-card-greeting-message] {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+}
+
 @utility seasonal-card-lines {
   isolation: isolate;
   background: none;

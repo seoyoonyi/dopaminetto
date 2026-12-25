@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { act } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
 import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
+import { NEW_YEAR_WISH_CARD_DESIGN } from "../model/newYearWishCardDesign";
 import { SeasonalCardForm } from "./SeasonalCardForm";
 import { seasonalCardButtonClassNames } from "./seasonalCardButtonStyles";
 
@@ -29,6 +30,10 @@ afterEach(() => {
       removeEventListener: vi.fn(),
     })),
   });
+});
+
+beforeEach(() => {
+  vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
 });
 
 Object.defineProperty(window, "matchMedia", {
@@ -141,6 +146,65 @@ describe("SeasonalCardForm", () => {
     matches = true;
     await act(async () => changeListener?.(new Event("change") as MediaQueryListEvent));
     expect(container!.querySelector("video")).toBeNull();
+  });
+
+  it("신년 영상의 실제 재생 시간에 맞춰 연도와 인사 이미지를 순서대로 표시한다", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    let currentTime = 0;
+    await render({ presentation: NEW_YEAR_WISH_CARD_DESIGN });
+
+    const face = container!.querySelector<HTMLElement>("[data-seasonal-greeting='true']")!;
+    const video = container!.querySelector<HTMLVideoElement>("video")!;
+    const year = face.querySelector<HTMLElement>("[data-card-greeting-year]")!;
+    const greeting = face.querySelector<HTMLElement>("[data-card-greeting-message]")!;
+    Object.defineProperty(video, "currentTime", { configurable: true, get: () => currentTime });
+
+    expect(year.getAttribute("src")).toContain("new_year_2027.svg");
+    expect(year.getAttribute("alt")).toBe("2027");
+    expect(greeting.getAttribute("src")).toContain("new_year_greeting_text.svg");
+    expect(greeting.getAttribute("alt")).toBe("새해 복 많이 받으세요");
+    expect(video.loop).toBe(false);
+    expect(video.muted).toBe(true);
+    expect(video.playsInline).toBe(true);
+
+    await act(async () => {
+      video.dispatchEvent(new Event("canplay", { bubbles: true }));
+      await Promise.resolve();
+    });
+    expect(HTMLMediaElement.prototype.play).toHaveBeenCalled();
+
+    currentTime = 1.5;
+    await act(async () => video.dispatchEvent(new Event("timeupdate")));
+    expect(year.dataset.revealed).toBe("true");
+    expect(greeting.dataset.revealed).toBeUndefined();
+
+    currentTime = 1.8;
+    await act(async () => video.dispatchEvent(new Event("timeupdate")));
+    expect(greeting.dataset.revealed).toBe("true");
+
+    await act(async () => video.dispatchEvent(new Event("waiting")));
+    expect(face.dataset.videoBuffering).toBe("true");
+    await act(async () => video.dispatchEvent(new Event("playing")));
+    expect(face.dataset.videoBuffering).toBe("false");
+  });
+
+  it("신년 영상 로드 또는 자동 재생에 실패하면 인사 이미지를 최종 상태로 표시한다", async () => {
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockRejectedValue(new Error("autoplay blocked"));
+    await render({ presentation: NEW_YEAR_WISH_CARD_DESIGN });
+
+    const face = container!.querySelector<HTMLElement>("[data-seasonal-greeting='true']")!;
+    const video = container!.querySelector<HTMLVideoElement>("video")!;
+    await act(async () => {
+      video.dispatchEvent(new Event("canplay", { bubbles: true }));
+      await Promise.resolve();
+    });
+    expect(face.dataset.greetingFallback).toBe("true");
+
+    await act(async () => video.dispatchEvent(new Event("error")));
+    expect(face.dataset.greetingFallback).toBe("true");
+    expect(
+      face.querySelectorAll("[data-card-greeting-year], [data-card-greeting-message]"),
+    ).toHaveLength(2);
   });
 
   it("메시지가 비어 있을 때 안내 문구를 입력 시작 위치에 표시하고 입력하면 숨긴다", async () => {

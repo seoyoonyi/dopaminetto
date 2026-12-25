@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
 import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
+import { NEW_YEAR_WISH_CARD_DESIGN } from "../model/newYearWishCardDesign";
 import type {
   SeasonalCard,
   SeasonalCardPage,
@@ -350,7 +351,7 @@ describe("ChristmasGuestbook", () => {
     expect(dialog()?.querySelector("img")?.getAttribute("alt")).toBe("");
     expect(document.querySelector('[data-slot="dialog-overlay"]')).toBeNull();
     expect(document.body.style.pointerEvents).not.toBe("none");
-    expect(dialog()?.className).toContain("bg-[#fff8ee]");
+    expect(dialog()?.className).toContain("bg-[var(--seasonal-card-paper)]");
     expect(dialog()?.className).toContain("border-[var(--seasonal-card-text-secondary)]");
     expect(dialog()?.className).toContain("p-0");
     expect(dialog()?.className).toContain("w-76");
@@ -420,6 +421,28 @@ describe("ChristmasGuestbook", () => {
     expect(dialog()?.style.getPropertyValue("--seasonal-card-text")).toBe("#234567");
     expect(dialog()?.style.getPropertyValue("--seasonal-card-background-image")).toBe(
       'url("/assets/images/christmas_card_bg.webp")',
+    );
+  });
+
+  it("신년 디자인과 연분홍 편지지 테마를 공통 화면에 적용한다", async () => {
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () =>
+      root!.render(<DialogHarness onSubmit={vi.fn()} presentation={NEW_YEAR_WISH_CARD_DESIGN} />),
+    );
+
+    expect(dialog()?.style.getPropertyValue("--seasonal-card-background-image")).toBe(
+      'url("/assets/images/wish_card_A.png")',
+    );
+    expect(dialog()?.style.getPropertyValue("--seasonal-card-paper")).toBe("#fff1f1");
+    expect(dialog()?.style.getPropertyValue("--seasonal-card-paper-line")).toBe(
+      "rgb(190 125 128 / 34%)",
+    );
+    expect(dialog()?.textContent).toContain("새해 소원 카드");
+    await act(async () => findButton("작성하기")?.click());
+    expect(dialog()?.querySelector("[data-card-message-placeholder]")?.textContent).toBe(
+      "도파민또에 소원을 빌어보세요. ✨",
     );
   });
 

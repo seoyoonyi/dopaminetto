@@ -82,6 +82,10 @@ export function SeasonalCardDialog({
     "--seasonal-card-text": theme.text,
     "--seasonal-card-text-strong": theme.textStrong,
     "--seasonal-card-text-secondary": theme.textSecondary,
+    "--seasonal-card-paper": theme.paper,
+    "--seasonal-card-paper-secondary": theme.paperSecondary,
+    "--seasonal-card-paper-hover": theme.paperHover,
+    "--seasonal-card-paper-line": theme.paperLine,
   } as CSSProperties;
   const [screen, setScreen] = useState<"menu" | "writing" | "complete" | "list" | "detail">("menu");
   const [selectedCard, setSelectedCard] = useState<SeasonalCard | null>(null);
@@ -157,7 +161,7 @@ export function SeasonalCardDialog({
     </DialogDescription>
   );
   const dialogHeader = isFullScreen ? (
-    <DialogHeader className="relative min-h-14 w-full shrink-0 justify-center border-b border-[#e6d3b4] bg-[#fbefdc] px-14 py-3 sm:text-center">
+    <DialogHeader className="relative min-h-14 w-full shrink-0 justify-center border-b border-[var(--seasonal-card-paper-line)] bg-[var(--seasonal-card-paper-secondary)] px-14 py-3 sm:text-center">
       <DialogTitle className="font-display flex items-center justify-center gap-1.5 text-[19px] font-bold whitespace-nowrap text-[var(--seasonal-card-text-strong)]">
         <Sparkle aria-hidden="true" className="size-3.5 shrink-0 text-[#dda65a]" />
         {fullScreenTitle}
@@ -222,7 +226,7 @@ export function SeasonalCardDialog({
             <Pencil aria-hidden="true" /> 작성하기
           </Button>
           <Button
-            className="h-12 min-w-28 flex-1 cursor-pointer gap-1.5 rounded-lg font-bold border border-[var(--seasonal-card-text-secondary)] bg-[#fff8ee] text-[13px] text-[var(--seasonal-card-text-secondary)] shadow-xs hover:bg-[#f7e7cf] hover:text-[var(--seasonal-card-text-strong)] focus-visible:border-[var(--seasonal-card-text-secondary)] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
+            className="h-12 min-w-28 flex-1 cursor-pointer gap-1.5 rounded-lg font-bold border border-[var(--seasonal-card-text-secondary)] bg-[var(--seasonal-card-paper)] text-[13px] text-[var(--seasonal-card-text-secondary)] shadow-xs hover:bg-[var(--seasonal-card-paper-hover)] hover:text-[var(--seasonal-card-text-strong)] focus-visible:border-[var(--seasonal-card-text-secondary)] focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--seasonal-card-paper)]"
             onClick={handleViewList}
             type="button"
             variant="outline"
@@ -367,7 +371,7 @@ export function SeasonalCardDialog({
         className={`${
           isFullScreen
             ? "!top-0 !left-0 !h-dvh !max-h-dvh !w-screen !max-w-none !translate-x-0 !translate-y-0 !gap-0 !overflow-visible !rounded-none !border-0 !bg-transparent !p-0 !shadow-none !pointer-events-none sm:!max-w-none"
-            : "z-40 w-76 gap-1.5 overflow-hidden outline-none rounded-2xl border-2 border-[var(--seasonal-card-text-secondary)] bg-[#fff8ee] bg-linear-to-b from-[#fff8ee] to-[#fbefdc] p-0 shadow-lg sm:max-w-76 [&_[data-slot=dialog-close]]:text-[var(--seasonal-card-text-secondary)]"
+            : "z-40 w-76 gap-1.5 overflow-hidden outline-none rounded-2xl border-2 border-[var(--seasonal-card-text-secondary)] bg-[var(--seasonal-card-paper)] bg-linear-to-b from-[var(--seasonal-card-paper)] to-[var(--seasonal-card-paper-secondary)] p-0 shadow-lg sm:max-w-76 [&_[data-slot=dialog-close]]:text-[var(--seasonal-card-text-secondary)]"
         } text-slate-800 ${
           isFullScreen
             ? ""
@@ -409,7 +413,7 @@ export function SeasonalCardDialog({
         {isFullScreen ? (
           <div className="pointer-events-none flex h-dvh w-full min-w-0 items-center justify-center p-4 sm:p-8">
             <section
-              className={`pointer-events-auto flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-2xl border-2 border-[var(--seasonal-card-text-secondary)] bg-[#fff8ee] shadow-lg sm:max-h-[calc(100dvh-4rem)] ${
+              className={`pointer-events-auto flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-2xl border-2 border-[var(--seasonal-card-text-secondary)] bg-[var(--seasonal-card-paper)] shadow-lg sm:max-h-[calc(100dvh-4rem)] ${
                 screen === "writing"
                   ? // 16:9 편지지가 화면 높이 안에 들어오도록 너비를 제한한다.
                     // 17rem: 헤더·여백·닉네임·안내·버튼 높이, 5rem: 편지지 외 가로 여백.

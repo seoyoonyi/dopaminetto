@@ -23,6 +23,10 @@ export interface SeasonalCardTheme {
   text: string;
   textStrong: string;
   textSecondary: string;
+  paper: string;
+  paperSecondary: string;
+  paperHover: string;
+  paperLine: string;
 }
 
 export const DEFAULT_SEASONAL_CARD_THEME: SeasonalCardTheme = {
@@ -32,6 +36,23 @@ export const DEFAULT_SEASONAL_CARD_THEME: SeasonalCardTheme = {
   text: "#63322d",
   textStrong: "#5a2a14",
   textSecondary: "#713b20",
+  paper: "#fff8ee",
+  paperSecondary: "#fbefdc",
+  paperHover: "#f7e7cf",
+  paperLine: "rgb(165 107 72 / 35%)",
+};
+
+export const NEW_YEAR_WISH_CARD_THEME: Partial<SeasonalCardTheme> = {
+  cardBackgroundImage: "/assets/images/wish_card_A.png",
+  accent: "#df858b",
+  accentHover: "#c96f77",
+  text: "#754b4b",
+  textStrong: "#643d34",
+  textSecondary: "#895a50",
+  paper: "#fff1f1",
+  paperSecondary: "#f8e2e6",
+  paperHover: "#f8e2e6",
+  paperLine: "rgb(190 125 128 / 34%)",
 };
 
 export interface SeasonalCardPresentation {

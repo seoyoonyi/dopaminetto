@@ -45,6 +45,7 @@ interface SeasonalCardDialogProps {
   boundaryRef: RefObject<HTMLElement | null>;
   onOpenChange: (open: boolean) => void;
   onViewList?: () => void;
+  onReplayOpening?: () => void;
   nickname?: string;
   onSubmit?: (nickname: string, message: string) => Promise<void | SeasonalCard>;
   onLoadCards?: (page: number) => Promise<SeasonalCardPage>;
@@ -63,6 +64,7 @@ export function SeasonalCardDialog({
   boundaryRef,
   onOpenChange,
   onViewList,
+  onReplayOpening,
   nickname = "",
   onSubmit,
   onLoadCards,
@@ -232,6 +234,16 @@ export function SeasonalCardDialog({
           </Button>
         </DialogFooter>
         {renderWriteNotice("w-full justify-center text-center")}
+        {onReplayOpening ? (
+          <Button
+            className="font-display h-auto min-h-8 cursor-pointer px-2 py-1 text-xs text-[var(--seasonal-card-text-secondary)] underline-offset-4 hover:bg-transparent hover:text-[var(--seasonal-card-text-strong)] hover:underline focus-visible:ring-2 focus-visible:ring-[#dda65a]"
+            onClick={onReplayOpening}
+            type="button"
+            variant="ghost"
+          >
+            새해 영상 다시 보기
+          </Button>
+        ) : null}
       </div>
     ) : isFormScreen ? (
       <div

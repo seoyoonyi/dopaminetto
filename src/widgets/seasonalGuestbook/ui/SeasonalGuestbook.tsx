@@ -20,12 +20,14 @@ import type { RefObject } from "react";
 interface SeasonalGuestbookProps {
   eventType: SeasonalCardEventType;
   gameAreaRef: RefObject<HTMLDivElement | null>;
+  onReplayOpening?: () => void;
   presentation: SeasonalCardPresentation;
 }
 
 export function SeasonalGuestbook({
   eventType,
   gameAreaRef,
+  onReplayOpening,
   presentation,
 }: SeasonalGuestbookProps) {
   const queryClient = useQueryClient();
@@ -43,6 +45,7 @@ export function SeasonalGuestbook({
   return (
     <SeasonalCardDialog
       eventType={eventType}
+      onReplayOpening={onReplayOpening}
       presentation={presentation}
       primaryButtonClassName={buttonClassNames.primary}
       secondaryButtonClassName={buttonClassNames.secondary}

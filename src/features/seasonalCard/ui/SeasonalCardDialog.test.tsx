@@ -126,9 +126,11 @@ async function render(Guestbook = NewYearWishGuestbook) {
 
 function DialogHarness({
   onSubmit,
+  onReplayOpening,
   presentation = CHRISTMAS_CARD_DESIGN,
 }: {
   onSubmit: (nickname: string, message: string) => Promise<void | SeasonalCard>;
+  onReplayOpening?: () => void;
   presentation?: SeasonalCardPresentation;
 }) {
   const [open, setOpen] = useState(true);
@@ -144,6 +146,7 @@ function DialogHarness({
           eventType="christmas"
           nickname="눈사람"
           onOpenChange={setOpen}
+          onReplayOpening={onReplayOpening}
           onSubmit={onSubmit}
           open={open}
           position={null}
@@ -514,6 +517,26 @@ describe("타운 시즌 카드 위젯", () => {
     expect(dialog()?.querySelector("[data-card-message-placeholder]")?.textContent).toBe(
       "도파민또에서 소원을 빌어보세요. ✨",
     );
+  });
+
+  it("새해 영상 다시 보기 버튼에서 오프닝 재생 요청을 전달한다", async () => {
+    const onReplayOpening = vi.fn();
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () =>
+      root!.render(
+        <DialogHarness
+          onReplayOpening={onReplayOpening}
+          onSubmit={vi.fn()}
+          presentation={NEW_YEAR_WISH_CARD_DESIGN}
+        />,
+      ),
+    );
+
+    await act(async () => findButton("새해 영상 다시 보기")?.click());
+
+    expect(onReplayOpening).toHaveBeenCalledTimes(1);
   });
 
   it("갤러리에서 카드 작성하기를 누르면 기존 작성 화면으로 전환한다", async () => {

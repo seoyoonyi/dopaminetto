@@ -20,7 +20,7 @@ import { UsersPanel } from "@/widgets/usersPanel";
 import { Wifi, WifiOff } from "lucide-react";
 import { toast } from "sonner";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -81,6 +81,7 @@ function ActiveTownPage() {
   const gameAreaRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const { data: user, isLoading } = useUserInfo();
+  const [townReady, setTownReady] = useState(false);
   const userNickname = user?.user_metadata?.nickname;
   const characterId = resolveCharacterId(user?.user_metadata?.characterId);
   const [voiceRole, setVoiceRole] = useState<VoiceRole | null>(null);
@@ -89,6 +90,9 @@ function ActiveTownPage() {
   const resetMovement = useMovementStore((state) => state.reset);
   const { channelStatus } = useTownPresence(voiceRole === "speaker");
   const townConnectionStatus = CHANNEL_CONNECTION_STATUS[channelStatus] ?? "disconnected";
+  const handleTownReadyChange = useCallback((isReady: boolean) => {
+    setTownReady(isReady);
+  }, []);
 
   /** 페이지 이탈 시 타운 이동 상태를 초기화해 이전 씬 데이터를 남기지 않는다. */
   useEffect(() => {
@@ -156,7 +160,7 @@ function ActiveTownPage() {
     <div className="flex h-dvh flex-col overflow-hidden">
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:min-w-3xl lg:flex-row">
         <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center p-4">
-          <TownEngine containerRef={gameAreaRef} />
+          <TownEngine containerRef={gameAreaRef} onReadyChange={handleTownReadyChange} />
         </div>
         <div className="flex min-h-0 w-full flex-1 flex-col overflow-hidden border-t lg:h-full lg:w-96 lg:min-w-96 lg:flex-none lg:border-l lg:border-t-0">
           {panelContent}
@@ -171,7 +175,7 @@ function ActiveTownPage() {
         />
       ) : null}
       {ACTIVE_SEASONAL_EVENT_TYPE === "newyear" ? (
-        <NewYearWishGuestbook gameAreaRef={gameAreaRef} />
+        <NewYearWishGuestbook gameAreaRef={gameAreaRef} townReady={townReady} />
       ) : (
         <ChristmasGuestbook gameAreaRef={gameAreaRef} />
       )}

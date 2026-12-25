@@ -9,7 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/ui/dialog";
-import { X } from "lucide-react";
+import { Play, SkipForward, X } from "lucide-react";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -141,12 +141,12 @@ export function NewYearWishOpeningDialog({ onFinish }: NewYearWishOpeningDialogP
               {playbackStatus === "blocked" ? (
                 <div className="absolute inset-0 flex items-center justify-center bg-[#704638]/15 p-4">
                   <Button
-                    className="font-display cursor-pointer border border-[#704638] bg-[#fff8ee] text-[#704638] hover:bg-[#f7e1e5] focus-visible:ring-2 focus-visible:ring-[#dda65a]"
+                    aria-label="새해 영상 재생"
+                    className="absolute top-1/2 left-1/2 flex size-16 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-[#704638]/50 bg-[#fff8ee]/90 text-[#704638] shadow-sm hover:bg-[#fff8ee] focus-visible:ring-2 focus-visible:ring-[#dda65a]"
                     onClick={() => playVideo(true)}
                     type="button"
-                    variant="outline"
                   >
-                    새해 영상 재생
+                    <Play aria-hidden="true" className="size-7 fill-current" />
                   </Button>
                 </div>
               ) : playbackStatus === "error" ? (
@@ -165,6 +165,7 @@ export function NewYearWishOpeningDialog({ onFinish }: NewYearWishOpeningDialogP
               type="button"
               variant="outline"
             >
+              <SkipForward aria-hidden="true" className="mr-2 size-4" />
               영상 건너뛰기
             </Button>
           </main>

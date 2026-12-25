@@ -78,8 +78,8 @@ describe("NewYearWishOpeningDialog", () => {
     await render();
     await act(async () => Promise.resolve());
 
-    const retryButton = Array.from(document.body.querySelectorAll("button")).find((button) =>
-      button.textContent?.includes("새해 영상 재생"),
+    const retryButton = Array.from(document.body.querySelectorAll("button")).find(
+      (button) => button.getAttribute("aria-label") === "새해 영상 재생",
     );
     expect(retryButton).toBeDefined();
 

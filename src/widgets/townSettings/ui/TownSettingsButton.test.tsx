@@ -94,10 +94,6 @@ async function firePageShow(persisted: boolean) {
 }
 
 const text = () => dialog()!.textContent ?? "";
-const notificationCategoryButton = () =>
-  Array.from(dialog()!.querySelectorAll<HTMLButtonElement>("nav button")).find(
-    (button) => button.textContent === "알림",
-  ) ?? null;
 const presenceNotificationSwitch = () =>
   dialog()!.querySelector<HTMLButtonElement>('[role="switch"][aria-label="입장·퇴장 알림"]');
 
@@ -177,11 +173,13 @@ describe("TownSettingsButton", () => {
     await render();
     await clickTrigger();
 
-    const categoryButton = notificationCategoryButton();
-    expect(categoryButton).not.toBeNull();
-    if (!categoryButton) return;
-
-    await act(async () => categoryButton.click());
+    // 카테고리가 알림 하나뿐이라 내비게이션이나 버튼 없이 일반 텍스트 라벨로 표시한다.
+    expect(dialog()!.querySelector("nav, ul, [aria-current]")).toBeNull();
+    const categoryLabel = Array.from(dialog()!.querySelectorAll("p")).find(
+      (element) => element.textContent === "알림",
+    );
+    expect(categoryLabel).toBeDefined();
+    expect(categoryLabel?.closest("button")).toBeNull();
 
     const toggle = presenceNotificationSwitch();
     expect(toggle).not.toBeNull();

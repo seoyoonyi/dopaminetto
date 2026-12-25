@@ -1,4 +1,4 @@
-import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
+import { useSeasonalCardCountStore } from "@/shared/store/useSeasonalCardCountStore";
 import * as Phaser from "phaser";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -10,7 +10,7 @@ vi.mock("phaser", () => ({ Textures: { FilterMode: { LINEAR: 0, NEAREST: 1 } } }
 
 describe("SeasonalTreeEffectsController", () => {
   afterEach(() => {
-    useChristmasCardCountStore.setState({ count: null });
+    useSeasonalCardCountStore.setState({ counts: { christmas: null, newyear: null } });
   });
 
   it("320×357 트리 본체와 24프레임 장식 시트를 미리 불러온다", () => {
@@ -247,7 +247,7 @@ describe("SeasonalTreeEffectsController", () => {
   });
 
   it("트리 몸통 오른쪽에 원본 비율의 대표 카드와 클릭 이벤트 없는 개수 뱃지를 표시한다", () => {
-    useChristmasCardCountStore.setState({ count: 0 });
+    useSeasonalCardCountStore.setState({ counts: { christmas: 0, newyear: null } });
     const tree = createTreeHarness();
 
     new SeasonalTreeEffectsController(
@@ -300,8 +300,30 @@ describe("SeasonalTreeEffectsController", () => {
     expect(tree.countLabel.y).toBe(626);
   });
 
+  it("신년 트리 뱃지는 신년 개수만 반영하고 크리스마스 개수 변경은 무시한다", () => {
+    useSeasonalCardCountStore.setState({ counts: { christmas: 12, newyear: null } });
+    const tree = createTreeHarness({ withPreFX: false, eventType: "newyear" });
+    const newYearConfig = { ...CHRISTMAS_TREE_CONFIG, eventType: "newyear" } as const;
+
+    new SeasonalTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      newYearConfig,
+      vi.fn(),
+    );
+    expect(tree.countLabel.setVisible).toHaveBeenLastCalledWith(false);
+
+    useSeasonalCardCountStore.getState().setCount("christmas", 13);
+    expect(tree.countLabel.setVisible).toHaveBeenLastCalledWith(false);
+
+    useSeasonalCardCountStore.getState().setCount("newyear", 4);
+    expect(tree.countLabel.setText).toHaveBeenCalledWith("4");
+    expect(tree.countLabel.setVisible).toHaveBeenLastCalledWith(true);
+  });
+
   it("편지 아이콘 PNG를 NEAREST 필터로 1배 크기 그대로 배경과 숫자 사이에 표시한다", () => {
-    useChristmasCardCountStore.setState({ count: 63 });
+    useSeasonalCardCountStore.setState({ counts: { christmas: 63, newyear: null } });
     const tree = createTreeHarness();
 
     new SeasonalTreeEffectsController(
@@ -329,7 +351,7 @@ describe("SeasonalTreeEffectsController", () => {
   });
 
   it("글자 높이가 홀수여도 아이콘과 숫자를 정수 좌표에 두고 세로 가운데를 맞춘다", () => {
-    useChristmasCardCountStore.setState({ count: 63 });
+    useSeasonalCardCountStore.setState({ counts: { christmas: 63, newyear: null } });
     const tree = createTreeHarness();
     tree.countLabel.height = 15;
 
@@ -350,7 +372,7 @@ describe("SeasonalTreeEffectsController", () => {
   });
 
   it("글자 높이가 아이콘보다 낮아도 아이콘이 상하 여백 4px 안에 들어가도록 뱃지 높이를 정한다", () => {
-    useChristmasCardCountStore.setState({ count: 63 });
+    useSeasonalCardCountStore.setState({ counts: { christmas: 63, newyear: null } });
     const tree = createTreeHarness();
     tree.countLabel.height = 10;
 
@@ -459,7 +481,7 @@ describe("SeasonalTreeEffectsController", () => {
       [1000, "999+"],
       [500_000_000, "999+"],
     ] as const) {
-      useChristmasCardCountStore.getState().setCount(count);
+      useSeasonalCardCountStore.getState().setCount("christmas", count);
 
       expect(tree.countLabel.setText).toHaveBeenLastCalledWith(text);
       expect(tree.countBox.setVisible).toHaveBeenLastCalledWith(true);
@@ -496,7 +518,7 @@ describe("SeasonalTreeEffectsController", () => {
   });
 
   it("같은 개수로 다시 저장되면 뱃지를 다시 그리지 않는다", () => {
-    useChristmasCardCountStore.setState({ count: 60 });
+    useSeasonalCardCountStore.setState({ counts: { christmas: 60, newyear: null } });
     const tree = createTreeHarness();
     new SeasonalTreeEffectsController(
       tree.scene as never,
@@ -506,7 +528,7 @@ describe("SeasonalTreeEffectsController", () => {
       vi.fn(),
     );
 
-    useChristmasCardCountStore.getState().setCount(60);
+    useSeasonalCardCountStore.getState().setCount("christmas", 60);
 
     expect(tree.countLabel.setText).toHaveBeenCalledOnce();
     expect(tree.countBox.clear).toHaveBeenCalledOnce();
@@ -523,7 +545,7 @@ describe("SeasonalTreeEffectsController", () => {
     );
 
     controller.destroy();
-    useChristmasCardCountStore.getState().setCount(5);
+    useSeasonalCardCountStore.getState().setCount("christmas", 5);
 
     expect(tree.countLabel.setText).not.toHaveBeenCalled();
   });
@@ -595,7 +617,7 @@ describe("SeasonalTreeEffectsController", () => {
   });
 });
 
-function createTreeHarness({ withPreFX = true } = {}) {
+function createTreeHarness({ withPreFX = true, eventType = "christmas" } = {}) {
   const handlers = new Map<string, (...args: unknown[]) => void>();
   const glow = { setActive: vi.fn().mockReturnThis() };
   const preFX = {
@@ -664,8 +686,8 @@ function createTreeHarness({ withPreFX = true } = {}) {
     scene: {
       add: {
         image: vi.fn((_x: number, _y: number, key: string) => {
-          if (key === "christmas-tree-card") return cardImages.shift();
-          return key === "christmas-tree-card-count-icon" ? countIcon : base;
+          if (key === `${eventType}-tree-card`) return cardImages.shift();
+          return key === `${eventType}-tree-card-count-icon` ? countIcon : base;
         }),
         sprite: vi.fn(() => decoration),
         text: vi.fn((_x: number, _y: number, content: string) =>

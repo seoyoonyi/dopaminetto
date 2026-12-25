@@ -7,10 +7,13 @@ import { useGuestbookDialogStore } from "@/shared/store/useGuestbookDialogStore"
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
+import { getOpeningViewedKey } from "../model/seasonalOpening";
 import { NewYearWishOpeningDialog } from "./NewYearWishOpeningDialog";
 import { SeasonalGuestbook } from "./SeasonalGuestbook";
 
-const NEW_YEAR_OPENING_VIEWED_KEY = "dopaminetto:new-year-opening:2027";
+type Opening =
+  | { mode: "first"; key: string }
+  | { mode: "replay"; key: string; position: { x: number; y: number } | null };
 
 export function NewYearWishGuestbook({
   gameAreaRef,
@@ -19,54 +22,61 @@ export function NewYearWishGuestbook({
   gameAreaRef: RefObject<HTMLDivElement | null>;
   townReady?: boolean;
 }) {
-  const { data: user, isLoading } = useUserInfo();
-  const position = useGuestbookDialogStore((state) => state.position);
+  const { data: user, isSuccess, fetchStatus } = useUserInfo();
+  // 계정 전환 중에는 이전 사용자의 정보가 캐시에 남아 있을 수 있다.
+  const viewedKey =
+    townReady && isSuccess && fetchStatus === "idle" && user?.id
+      ? getOpeningViewedKey("newyear", 2027, user.id)
+      : null;
   const setMenuOpen = useGuestbookDialogStore((state) => state.setOpen);
-  const [openingMode, setOpeningMode] = useState<"first" | "replay" | null>(null);
-  const autoOpenCheckedRef = useRef(false);
-  const replayPositionRef = useRef(position);
+  const [opening, setOpening] = useState<Opening | null>(null);
+  const viewedKeys = useRef(new Set<string>());
 
   useEffect(() => {
-    if (!townReady || isLoading || !user?.id || autoOpenCheckedRef.current) return;
     let isActive = true;
 
     queueMicrotask(() => {
-      if (!isActive || autoOpenCheckedRef.current) return;
-      autoOpenCheckedRef.current = true;
-
-      try {
-        if (window.localStorage.getItem(NEW_YEAR_OPENING_VIEWED_KEY) === "true") return;
-      } catch {
-        // 현재 페이지에서는 중복 노출을 막고, 브라우저 저장소 실패로 진입을 막지 않는다.
+      if (!isActive) return;
+      if (viewedKey && !viewedKeys.current.has(viewedKey)) {
+        try {
+          if (window.localStorage.getItem(viewedKey) === "true") viewedKeys.current.add(viewedKey);
+        } catch {
+          // 저장소를 사용할 수 없으면 현재 페이지의 시청 기록만 사용한다.
+        }
       }
-
-      setOpeningMode("first");
+      setOpening(
+        viewedKey && !viewedKeys.current.has(viewedKey) ? { mode: "first", key: viewedKey } : null,
+      );
     });
 
     return () => {
       isActive = false;
     };
-  }, [isLoading, townReady, user?.id]);
+  }, [viewedKey]);
 
   const handleReplayOpening = () => {
-    replayPositionRef.current = position;
+    if (!viewedKey) return;
+    setOpening({
+      mode: "replay",
+      key: viewedKey,
+      position: useGuestbookDialogStore.getState().position,
+    });
     setMenuOpen(false);
-    setOpeningMode("replay");
   };
 
   const handleOpeningFinish = () => {
-    const wasReplay = openingMode === "replay";
-
-    if (!wasReplay) {
-      try {
-        window.localStorage.setItem(NEW_YEAR_OPENING_VIEWED_KEY, "true");
-      } catch {
-        // 저장소 실패 시 현재 마운트에서만 자동 노출 여부를 유지한다.
-      }
+    if (!opening || opening.key !== viewedKey) return;
+    setOpening(null);
+    if (opening.mode === "replay") {
+      setMenuOpen(true, opening.position ?? undefined);
+      return;
     }
-
-    setOpeningMode(null);
-    if (wasReplay) setMenuOpen(true, replayPositionRef.current ?? undefined);
+    viewedKeys.current.add(opening.key);
+    try {
+      window.localStorage.setItem(opening.key, "true");
+    } catch {
+      // 저장에 실패해도 현재 페이지에서는 같은 계정에 다시 노출하지 않는다.
+    }
   };
 
   return (
@@ -74,10 +84,12 @@ export function NewYearWishGuestbook({
       <SeasonalGuestbook
         eventType="newyear"
         gameAreaRef={gameAreaRef}
-        onReplayOpening={handleReplayOpening}
+        onReplayOpening={viewedKey ? handleReplayOpening : undefined}
         presentation={NEW_YEAR_WISH_CARD_DESIGN}
       />
-      {openingMode ? <NewYearWishOpeningDialog onFinish={handleOpeningFinish} /> : null}
+      {opening && opening.key === viewedKey ? (
+        <NewYearWishOpeningDialog key={opening.key} onFinish={handleOpeningFinish} />
+      ) : null}
     </>
   );
 }

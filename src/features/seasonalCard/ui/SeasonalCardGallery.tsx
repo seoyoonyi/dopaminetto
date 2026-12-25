@@ -18,6 +18,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 
 import { useSeasonalCardsQuery } from "../hooks/useSeasonalCardsQuery";
+import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
+import { NEW_YEAR_WISH_CARD_DESIGN } from "../model/newYearWishCardDesign";
 import { DEFAULT_SEASONAL_CARD_THEME, SEASONAL_CARD_PAGE_SIZE } from "../model/seasonalCard";
 import type {
   SeasonalCard,
@@ -29,17 +31,20 @@ import { SeasonalCardGallerySkeleton } from "./SeasonalCardGallerySkeleton";
 import { seasonalCardButtonClassNames } from "./seasonalCardButtonStyles";
 
 interface SeasonalCardGalleryProps {
-  eventType: SeasonalCardEventType;
+  eventType: SeasonalCardEventType | "all";
   page: number;
   onPageChange: (page: number) => void;
-  onLoadCards: (page: number) => Promise<SeasonalCardPage>;
+  onLoadCards: (
+    eventType: SeasonalCardEventType | "all",
+    page: number,
+  ) => Promise<SeasonalCardPage>;
   onSelect: (card: SeasonalCard) => void;
   selectedCardId?: number;
   getScrollTop?: () => number;
   onScrollTopChange?: (scrollTop: number) => void;
   userId?: string;
   eventName?: string;
-  theme?: Pick<SeasonalCardTheme, "textSecondary" | "textStrong">;
+  theme?: Partial<SeasonalCardTheme>;
 }
 
 function setScrollTopImmediately(element: HTMLElement, top: number) {
@@ -61,7 +66,7 @@ export function SeasonalCardGallery({
   onScrollTopChange,
   userId,
   eventName = "시즌",
-  theme = DEFAULT_SEASONAL_CARD_THEME,
+  theme,
 }: SeasonalCardGalleryProps) {
   const query = useSeasonalCardsQuery(onLoadCards, eventType, page);
   const [api, setApi] = useState<CarouselApi>();
@@ -194,6 +199,15 @@ export function SeasonalCardGallery({
               >
                 {query.data.cards.map((card) => {
                   const isOwnedCard = Boolean(userId && card.user_id === userId);
+                  const cardPresentation =
+                    card.event_type === "newyear"
+                      ? NEW_YEAR_WISH_CARD_DESIGN
+                      : CHRISTMAS_CARD_DESIGN;
+                  const cardTheme = {
+                    ...DEFAULT_SEASONAL_CARD_THEME,
+                    ...cardPresentation.theme,
+                    ...(card.event_type === eventType ? theme : undefined),
+                  };
                   const cardButton = (
                     <button
                       data-owned-card={isOwnedCard ? "true" : undefined}
@@ -219,10 +233,20 @@ export function SeasonalCardGallery({
                         focus-visible:outline-[#dda65a]`,
                         isOwnedCard &&
                           "border-[#c98b65] bg-[#fff2e4] hover:border-[#a56b48] hover:bg-[#f9e3cc]",
-                        eventType === "newyear"
+                        card.event_type === "newyear"
                           ? "bg-[#fbddea] hover:bg-[#f5d5e2] before:bg-[length:100%_auto] before:bg-no-repeat before:bg-center"
                           : "bg-transparent hover:bg-[#fbefdc] before:bg-[length:512px_512px] before:bg-repeat",
                       )}
+                      style={
+                        {
+                          "--seasonal-card-background-image": `url("${cardTheme.cardBackgroundImage}")`,
+                          "--seasonal-card-accent": cardTheme.accent,
+                          "--seasonal-card-accent-hover": cardTheme.accentHover,
+                          "--seasonal-card-text": cardTheme.text,
+                          "--seasonal-card-text-strong": cardTheme.textStrong,
+                          "--seasonal-card-text-secondary": cardTheme.textSecondary,
+                        } as CSSProperties
+                      }
                       onClick={() => onSelect(card)}
                       onFocus={(event) => {
                         if (isOwnedCard && event.currentTarget.matches(":focus-visible")) {
@@ -271,8 +295,8 @@ export function SeasonalCardGallery({
                             className="border border-[var(--seasonal-card-text-strong)] bg-[var(--seasonal-card-text-secondary)] text-[#fff8ee]"
                             style={
                               {
-                                "--seasonal-card-text-secondary": theme.textSecondary,
-                                "--seasonal-card-text-strong": theme.textStrong,
+                                "--seasonal-card-text-secondary": cardTheme.textSecondary,
+                                "--seasonal-card-text-strong": cardTheme.textStrong,
                               } as CSSProperties
                             }
                             side="top"

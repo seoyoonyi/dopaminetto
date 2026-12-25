@@ -21,6 +21,8 @@ import Image from "next/image";
 
 import { useCardMenuPosition } from "../hooks/useCardMenuPosition";
 import { useSeasonalCardLimitStatus } from "../hooks/useSeasonalCardLimitStatus";
+import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
+import { NEW_YEAR_WISH_CARD_DESIGN } from "../model/newYearWishCardDesign";
 import type {
   SeasonalCard,
   SeasonalCardEventType,
@@ -48,7 +50,10 @@ interface SeasonalCardDialogProps {
   onReplayOpening?: () => void;
   nickname?: string;
   onSubmit?: (nickname: string, message: string) => Promise<void | SeasonalCard>;
-  onLoadCards?: (page: number) => Promise<SeasonalCardPage>;
+  onLoadCards?: (
+    eventType: SeasonalCardEventType | "all",
+    page: number,
+  ) => Promise<SeasonalCardPage>;
   /** 작성 가능 여부 조회. 없으면 작성하기 버튼을 막지 않고 저장 결과로만 제한을 안내한다. */
   onLoadLimitStatus?: () => Promise<SeasonalCardLimitStatus>;
   userId?: string;
@@ -56,6 +61,76 @@ interface SeasonalCardDialogProps {
   presentation: SeasonalCardPresentation;
   primaryButtonClassName?: string;
   secondaryButtonClassName?: string;
+}
+
+const seasonalCardListTabs = [
+  { eventType: "all", label: "전체" },
+  { eventType: "newyear", label: "새해 소원" },
+  { eventType: "christmas", label: "크리스마스" },
+] as const;
+
+function SeasonalCardListTabs({
+  selectedEventType,
+  onSelect,
+  idPrefix,
+}: {
+  selectedEventType: SeasonalCardEventType | "all";
+  onSelect: (eventType: SeasonalCardEventType | "all") => void;
+  idPrefix: string;
+}) {
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  return (
+    <div
+      aria-label="카드 목록 종류"
+      className="flex shrink-0 border-b border-[var(--seasonal-card-paper-line)]"
+      role="tablist"
+    >
+      {seasonalCardListTabs.map(({ eventType: tabEventType, label }, index) => {
+        const selected = selectedEventType === tabEventType;
+
+        return (
+          <button
+            aria-controls={`${idPrefix}-panel`}
+            aria-selected={selected}
+            className={cn(
+              "font-display min-h-10 w-[6.5rem] cursor-pointer border-b-2 border-transparent px-4 text-sm text-[var(--seasonal-card-text-secondary)] transition-colors hover:text-[var(--seasonal-card-text-strong)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dda65a]",
+              selected &&
+                "border-[var(--seasonal-card-accent)] font-bold text-[var(--seasonal-card-text-strong)]",
+            )}
+            id={`${idPrefix}-${tabEventType}`}
+            key={tabEventType}
+            onClick={() => onSelect(tabEventType)}
+            onKeyDown={(event) => {
+              const nextIndex =
+                event.key === "ArrowRight"
+                  ? (index + 1) % seasonalCardListTabs.length
+                  : event.key === "ArrowLeft"
+                    ? (index - 1 + seasonalCardListTabs.length) % seasonalCardListTabs.length
+                    : event.key === "Home"
+                      ? 0
+                      : event.key === "End"
+                        ? seasonalCardListTabs.length - 1
+                        : null;
+
+              if (nextIndex !== null) {
+                event.preventDefault();
+                tabRefs.current[nextIndex]?.focus();
+              }
+            }}
+            ref={(element) => {
+              tabRefs.current[index] = element;
+            }}
+            role="tab"
+            tabIndex={selected ? 0 : -1}
+            type="button"
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 export function SeasonalCardDialog({
@@ -78,21 +153,50 @@ export function SeasonalCardDialog({
   const primaryButtonClass = primaryButtonClassName ?? seasonalCardButtonClassNames.primary;
   const secondaryButtonClass = secondaryButtonClassName ?? seasonalCardButtonClassNames.secondary;
   const theme = { ...DEFAULT_SEASONAL_CARD_THEME, ...presentation.theme };
-  const themeStyle = {
-    "--seasonal-card-background-image": `url("${theme.cardBackgroundImage}")`,
-    "--seasonal-card-accent": theme.accent,
-    "--seasonal-card-accent-hover": theme.accentHover,
-    "--seasonal-card-text": theme.text,
-    "--seasonal-card-text-strong": theme.textStrong,
-    "--seasonal-card-text-secondary": theme.textSecondary,
-    "--seasonal-card-paper": theme.paper,
-    "--seasonal-card-paper-secondary": theme.paperSecondary,
-    "--seasonal-card-paper-hover": theme.paperHover,
-    "--seasonal-card-paper-line": theme.paperLine,
+  const [selectedCard, setSelectedCard] = useState<SeasonalCard | null>(null);
+  const [listEventType, setListEventType] = useState<SeasonalCardEventType | "all">(
+    eventType === "newyear" ? "all" : eventType,
+  );
+  const listPresentation =
+    listEventType === "newyear" ? NEW_YEAR_WISH_CARD_DESIGN : CHRISTMAS_CARD_DESIGN;
+  const detailPresentation =
+    selectedCard?.event_type === "newyear" ? NEW_YEAR_WISH_CARD_DESIGN : CHRISTMAS_CARD_DESIGN;
+  const detailSecondaryButtonClass =
+    selectedCard?.event_type === "christmas"
+      ? seasonalCardButtonClassNames.secondary
+      : secondaryButtonClass;
+  const detailTheme = { ...DEFAULT_SEASONAL_CARD_THEME, ...detailPresentation.theme };
+  const detailThemeStyle = {
+    "--seasonal-card-background-image": `url("${detailTheme.cardBackgroundImage}")`,
+    "--seasonal-card-accent": detailTheme.accent,
+    "--seasonal-card-accent-hover": detailTheme.accentHover,
+    "--seasonal-card-text": detailTheme.text,
+    "--seasonal-card-text-strong": detailTheme.textStrong,
+    "--seasonal-card-text-secondary": detailTheme.textSecondary,
+    "--seasonal-card-paper": detailTheme.paper,
+    "--seasonal-card-paper-secondary": detailTheme.paperSecondary,
+    "--seasonal-card-paper-hover": detailTheme.paperHover,
+    "--seasonal-card-paper-line": detailTheme.paperLine,
   } as CSSProperties;
   const [screen, setScreen] = useState<"menu" | "writing" | "complete" | "list" | "detail">("menu");
-  const [selectedCard, setSelectedCard] = useState<SeasonalCard | null>(null);
   const [page, setPage] = useState(1);
+  const visibleTheme =
+    (screen === "list" && listEventType === "christmas") ||
+    (screen === "detail" && selectedCard?.event_type === "christmas")
+      ? DEFAULT_SEASONAL_CARD_THEME
+      : theme;
+  const visibleThemeStyle = {
+    "--seasonal-card-background-image": `url("${visibleTheme.cardBackgroundImage}")`,
+    "--seasonal-card-accent": visibleTheme.accent,
+    "--seasonal-card-accent-hover": visibleTheme.accentHover,
+    "--seasonal-card-text": visibleTheme.text,
+    "--seasonal-card-text-strong": visibleTheme.textStrong,
+    "--seasonal-card-text-secondary": visibleTheme.textSecondary,
+    "--seasonal-card-paper": visibleTheme.paper,
+    "--seasonal-card-paper-secondary": visibleTheme.paperSecondary,
+    "--seasonal-card-paper-hover": visibleTheme.paperHover,
+    "--seasonal-card-paper-line": visibleTheme.paperLine,
+  } as CSSProperties;
   const galleryScrollTopRef = useRef(0);
   const getGalleryScrollTop = useCallback(() => galleryScrollTopRef.current, []);
   const saveGalleryScrollTop = useCallback((scrollTop: number) => {
@@ -107,6 +211,7 @@ export function SeasonalCardDialog({
   // 5장·3,000장·조회 실패는 작성 화면 진입부터 막는다. 작성 간격은 작성 화면에서 남은 시간으로 안내한다.
   const writeBlock = getSeasonalCardWriteBlock(limitStatus.state);
   const writeNoticeId = useId();
+  const listTabsId = useId();
   const renderWriteNotice = (className: string) =>
     writeBlock.message ? (
       <SeasonalCardLimitNotice
@@ -128,10 +233,18 @@ export function SeasonalCardDialog({
     setScreen("list");
     onViewList?.();
   };
+  const handleCompletedViewList = () => {
+    setListEventType(eventType === "newyear" ? "all" : eventType);
+    setPage(1);
+    galleryScrollTopRef.current = 0;
+    setSelectedCard(null);
+    handleViewList();
+  };
   const closeDialog = () => {
     requestVersion.current += 1;
     setScreen("menu");
     setSelectedCard(null);
+    setListEventType(eventType === "newyear" ? "all" : eventType);
     setPage(1);
     galleryScrollTopRef.current = 0;
     onOpenChange(false);
@@ -148,7 +261,7 @@ export function SeasonalCardDialog({
         : isFormScreen
           ? "카드 작성하기"
           : screen === "list"
-            ? `${presentation.eventName} 카드 목록`
+            ? `${listEventType === "all" ? "전체" : listPresentation.eventName} 카드 목록`
             : `${presentation.eventName} 카드`;
   const fullScreenDescription = (
     <DialogDescription className="sr-only">
@@ -159,7 +272,7 @@ export function SeasonalCardDialog({
           : isFormScreen
             ? `닉네임과 메시지를 입력해 ${presentation.eventName} 카드를 작성하세요.`
             : screen === "list"
-              ? `${presentation.eventName} 카드 목록을 확인하세요.`
+              ? `${listEventType === "all" ? "전체" : listPresentation.eventName} 카드 목록을 확인하세요.`
               : "방명록 메뉴를 선택하세요."}
     </DialogDescription>
   );
@@ -280,16 +393,17 @@ export function SeasonalCardDialog({
                 }
               : undefined
           }
-          onViewList={handleViewList}
+          onViewList={screen === "complete" ? handleCompletedViewList : handleViewList}
         />
       </div>
     ) : screen === "detail" && selectedCard ? (
       <div
         className="seasonal-card-scrollbar flex min-h-0 flex-col gap-3 overflow-y-auto p-6 [scrollbar-gutter:stable] sm:gap-4"
         key="detail"
+        style={detailThemeStyle}
       >
         <div className="shrink-0">
-          <SeasonalCardFace message={selectedCard.content} presentation={presentation} />
+          <SeasonalCardFace message={selectedCard.content} presentation={detailPresentation} />
         </div>
         <p className="shrink-0 border-b border-[#c8a88b] px-1 py-1 text-sm text-[var(--seasonal-card-text)] sm:px-0 sm:pt-0 sm:pb-2">
           From. {selectedCard.nickname}
@@ -302,7 +416,7 @@ export function SeasonalCardDialog({
             {formatDateTimeWithoutSeconds(selectedCard.created_at)}
           </time>
           <Button
-            className={`font-display w-full shrink-0 sm:w-32 ${secondaryButtonClass}`}
+            className={`font-display w-full shrink-0 sm:w-32 ${detailSecondaryButtonClass}`}
             onClick={() => setScreen("list")}
             type="button"
             variant="outline"
@@ -313,48 +427,86 @@ export function SeasonalCardDialog({
       </div>
     ) : screen === "list" ? (
       <div className="flex min-h-0 w-full flex-1 flex-col gap-4 p-6" key="list">
-        {onLoadCards ? (
-          <div className="seasonal-card-scrollbar min-h-0 flex-1 overflow-hidden">
-            <SeasonalCardGallery
-              eventType={eventType}
-              theme={theme}
-              userId={userId}
-              onLoadCards={onLoadCards}
-              onPageChange={setPage}
-              getScrollTop={getGalleryScrollTop}
-              onScrollTopChange={saveGalleryScrollTop}
-              onSelect={(card) => {
-                setSelectedCard(card);
-                setScreen("detail");
-              }}
-              page={page}
-              selectedCardId={selectedCard?.id}
-              eventName={presentation.eventName}
-            />
-          </div>
-        ) : (
-          <>
-            <p className="font-display text-lg font-semibold text-[var(--seasonal-card-text-strong)]">
-              아직 카드 목록을 준비하고 있어요.
-            </p>
-            <p className="text-sm text-[var(--seasonal-card-text-secondary)]">
-              카드가 모이면 이곳에서 확인할 수 있어요.
-            </p>
-          </>
-        )}
-        {/* 안내 문구는 버튼 왼쪽에 함께 우측 정렬하고, 좁은 화면에서는 버튼 위에 둔다. */}
-        <DialogFooter className="w-full shrink-0 flex-col justify-center sm:flex-row sm:items-center sm:gap-3">
-          {renderWriteNotice("min-w-0 justify-center text-center sm:justify-end sm:text-right")}
-          <Button
-            aria-describedby={writeBlock.message ? writeNoticeId : undefined}
-            className={`font-display w-full sm:w-32 ${primaryButtonClass}`}
-            disabled={writeBlock.isBlocked}
-            onClick={() => setScreen("writing")}
-            type="button"
-          >
-            <Pencil aria-hidden="true" /> 카드 작성하기
-          </Button>
-        </DialogFooter>
+        {eventType === "newyear" ? (
+          <SeasonalCardListTabs
+            idPrefix={listTabsId}
+            onSelect={(nextEventType) => {
+              if (nextEventType === listEventType) return;
+              setListEventType(nextEventType);
+              setPage(1);
+              galleryScrollTopRef.current = 0;
+              setSelectedCard(null);
+            }}
+            selectedEventType={listEventType}
+          />
+        ) : null}
+        <div
+          aria-labelledby={eventType === "newyear" ? `${listTabsId}-${listEventType}` : undefined}
+          className="flex min-h-0 flex-1 flex-col gap-4"
+          id={`${listTabsId}-panel`}
+          role={eventType === "newyear" ? "tabpanel" : undefined}
+          tabIndex={eventType === "newyear" ? 0 : undefined}
+        >
+          {onLoadCards ? (
+            <div
+              className="seasonal-card-scrollbar min-h-0 flex-1 overflow-hidden"
+              key={listEventType}
+            >
+              <SeasonalCardGallery
+                eventType={listEventType}
+                theme={listEventType === "all" ? undefined : listPresentation.theme}
+                userId={userId}
+                onLoadCards={onLoadCards}
+                onPageChange={setPage}
+                getScrollTop={getGalleryScrollTop}
+                onScrollTopChange={saveGalleryScrollTop}
+                onSelect={(card) => {
+                  setSelectedCard(card);
+                  setScreen("detail");
+                }}
+                page={page}
+                selectedCardId={selectedCard?.id}
+                eventName={listEventType === "all" ? "전체" : listPresentation.eventName}
+              />
+            </div>
+          ) : (
+            <>
+              <p className="font-display text-lg font-semibold text-[var(--seasonal-card-text-strong)]">
+                아직 카드 목록을 준비하고 있어요.
+              </p>
+              <p className="text-sm text-[var(--seasonal-card-text-secondary)]">
+                카드가 모이면 이곳에서 확인할 수 있어요.
+              </p>
+            </>
+          )}
+          {/* 안내 문구는 버튼 왼쪽에 함께 우측 정렬하고, 좁은 화면에서는 버튼 위에 둔다. */}
+          <DialogFooter className="w-full shrink-0 flex-col justify-center sm:flex-row sm:items-center sm:justify-end sm:gap-3">
+            {eventType === "newyear" ? (
+              <>
+                {renderWriteNotice(
+                  "min-w-0 justify-center text-center sm:justify-end sm:text-right",
+                )}
+                <Button
+                  aria-describedby={writeBlock.message ? writeNoticeId : undefined}
+                  className={`font-display w-full whitespace-nowrap sm:w-auto ${primaryButtonClass}`}
+                  disabled={writeBlock.isBlocked}
+                  onClick={() => setScreen("writing")}
+                  type="button"
+                >
+                  <Pencil aria-hidden="true" /> 신년 카드 작성하기
+                </Button>
+              </>
+            ) : (
+              <Button
+                className={`font-display w-full sm:w-32 ${primaryButtonClass}`}
+                onClick={() => setScreen("writing")}
+                type="button"
+              >
+                <Pencil aria-hidden="true" /> 카드 작성하기
+              </Button>
+            )}
+          </DialogFooter>
+        </div>
       </div>
     ) : (
       <div
@@ -411,25 +563,31 @@ export function SeasonalCardDialog({
         showOverlay={isFullScreen}
         style={
           isFullScreen
-            ? themeStyle
+            ? visibleThemeStyle
             : {
-                ...themeStyle,
+                ...visibleThemeStyle,
                 ...menuLayout.style,
                 visibility: menuLayout.ready ? "visible" : "hidden",
               }
         }
       >
         {isFullScreen ? (
-          <div className="pointer-events-none flex h-dvh w-full min-w-0 items-center justify-center p-4 sm:p-8">
+          <div
+            className={`pointer-events-none flex h-dvh w-full min-w-0 items-center justify-center p-4 ${
+              screen === "list" ? "sm:px-8 sm:py-4" : "sm:p-8"
+            }`}
+          >
             <section
-              className={`pointer-events-auto flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-2xl border-2 border-[var(--seasonal-card-text-secondary)] bg-[var(--seasonal-card-paper)] shadow-lg sm:max-h-[calc(100dvh-4rem)] ${
+              className={`pointer-events-auto flex max-h-[calc(100dvh-2rem)] w-full flex-col overflow-hidden rounded-2xl border-2 border-[var(--seasonal-card-text-secondary)] bg-[var(--seasonal-card-paper)] shadow-lg ${
+                screen === "list" ? "sm:max-h-[calc(100dvh-2rem)]" : "sm:max-h-[calc(100dvh-4rem)]"
+              } ${
                 screen === "writing"
                   ? // 16:9 편지지가 화면 높이 안에 들어오도록 너비를 제한한다.
                     // 17rem: 헤더·여백·닉네임·안내·버튼 높이, 5rem: 편지지 외 가로 여백.
                     // 최소 65rem: xl 메시지 입력 영역(고정 px 높이)이 편지지 안에 머무는 하한.
                     "max-w-[min(72rem,calc((100dvh-21rem)*16/9+5rem))] min-w-[min(100%,65rem)]"
                   : screen === "list"
-                    ? "h-[min(calc(100dvh-2rem),53.56rem)] max-w-6xl sm:h-[min(calc(100dvh-4rem),53.56rem)]"
+                    ? "h-[min(calc(100dvh-2rem),58.5rem)] max-w-6xl"
                     : screen === "detail"
                       ? // 작성 화면과 같은 방식. 14rem: 헤더·여백·작성자·날짜·버튼 높이, 4rem: 편지지 외 가로 여백.
                         "max-w-[min(72rem,calc((100dvh-18rem)*16/9+4rem))] min-w-[min(100%,65rem)]"

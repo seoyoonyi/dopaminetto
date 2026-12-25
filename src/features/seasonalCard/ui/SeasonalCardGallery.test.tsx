@@ -88,6 +88,7 @@ describe("SeasonalCardGallery", () => {
           onPageChange={vi.fn()}
           onSelect={vi.fn()}
           page={1}
+          theme={{ textSecondary: "#224466", textStrong: "#112233" }}
         />,
       ),
     );
@@ -158,6 +159,65 @@ describe("SeasonalCardGallery", () => {
       for (const className of absentClasses) expect(card?.className).not.toContain(className);
     },
   );
+
+  it("신년 카드 목록에서 두 이벤트 카드를 각자 디자인으로 표시한다", async () => {
+    mockUseChristmasCardsQuery.mockReturnValue({
+      data: {
+        cards: [
+          {
+            id: 1,
+            created_at: "2026-12-25",
+            nickname: "크리스마스 작성자",
+            content: "메리 크리스마스",
+            event_type: "christmas",
+            user_id: null,
+          },
+          {
+            id: 2,
+            created_at: "2026-12-25",
+            nickname: "신년 작성자",
+            content: "새해 복 많이 받으세요",
+            event_type: "newyear",
+            user_id: null,
+          },
+        ],
+        totalCount: 2,
+      },
+      isError: false,
+      isPending: false,
+      isPlaceholderData: false,
+      refetch: vi.fn(),
+    });
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () =>
+      root!.render(
+        <SeasonalCardGallery
+          eventType="newyear"
+          onLoadCards={async () => ({ cards: [], totalCount: 2 })}
+          onPageChange={vi.fn()}
+          onSelect={vi.fn()}
+          page={1}
+        />,
+      ),
+    );
+
+    const christmasCard = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="크리스마스 작성자님의 카드 보기"]',
+    );
+    const newYearCard = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="신년 작성자님의 카드 보기"]',
+    );
+    expect(christmasCard?.className).toContain("bg-transparent");
+    expect(christmasCard?.style.getPropertyValue("--seasonal-card-background-image")).toContain(
+      "christmas_card_bg.webp",
+    );
+    expect(newYearCard?.className).toContain("bg-[#fbddea]");
+    expect(newYearCard?.style.getPropertyValue("--seasonal-card-background-image")).toContain(
+      "wish_card_A.png",
+    );
+  });
 
   it("내 카드에 키보드 포커스하면 소유 설명 툴팁을 표시한다", async () => {
     mockUseChristmasCardsQuery.mockReturnValue({

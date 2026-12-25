@@ -53,11 +53,14 @@ export function SeasonalGuestbook({
       userId={user?.id}
       boundaryRef={gameAreaRef}
       onOpenChange={setOpen}
-      onLoadCards={(page) => fetchSeasonalCards(supabase, eventType, page)}
+      onLoadCards={(listEventType, page) => fetchSeasonalCards(supabase, listEventType, page)}
       onLoadLimitStatus={() => fetchSeasonalCardLimitStatus(supabase, eventType)}
       onSubmit={async (nickname, message) => {
         const card = await createSeasonalCard(supabase, eventType, nickname, message);
         void queryClient.invalidateQueries({ queryKey: ["seasonalCards", eventType] });
+        if (eventType === "newyear") {
+          void queryClient.invalidateQueries({ queryKey: ["seasonalCards", "all"] });
+        }
         return card;
       }}
       open={isOpen}

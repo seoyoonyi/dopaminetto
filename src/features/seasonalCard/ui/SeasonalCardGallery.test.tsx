@@ -65,6 +65,40 @@ afterEach(() => {
 });
 
 describe("SeasonalCardGallery", () => {
+  it.each([
+    ["christmas", "크리스마스"],
+    ["newyear", "새해 소원"],
+  ] as const)("%s 빈 목록 안내를 목록 영역 가운데에 표시한다", async (eventType, eventName) => {
+    mockUseChristmasCardsQuery.mockReturnValue({
+      data: { cards: [], totalCount: 0 },
+      isError: false,
+      isPending: false,
+      isPlaceholderData: false,
+      refetch: vi.fn(),
+    });
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () =>
+      root!.render(
+        <SeasonalCardGallery
+          eventType={eventType}
+          eventName={eventName}
+          onLoadCards={async () => ({ cards: [], totalCount: 0 })}
+          onPageChange={vi.fn()}
+          onSelect={vi.fn()}
+          page={1}
+        />,
+      ),
+    );
+
+    const emptyMessage = container.querySelector<HTMLElement>('[role="status"]');
+    expect(emptyMessage?.textContent).toBe("아직 작성된 카드가 없어요.");
+    expect(emptyMessage?.className).toContain("flex-1");
+    expect(emptyMessage?.className).toContain("text-base");
+    expect(emptyMessage?.parentElement?.className).toContain("flex-col");
+  });
+
   it("내 카드에 키보드 포커스하면 소유 설명 툴팁을 표시한다", async () => {
     mockUseChristmasCardsQuery.mockReturnValue({
       data: {

@@ -155,7 +155,10 @@ export function SeasonalCardGallery({
           <CarouselItem
             key={index}
             aria-label={`${index + 1}페이지`}
-            className="min-h-[117.75rem] sm:min-h-[58.5rem] lg:min-h-[38.75rem]"
+            className={cn(
+              "min-h-[117.75rem] sm:min-h-[58.5rem] lg:min-h-[38.75rem]",
+              query.data?.cards.length === 0 && "flex flex-col",
+            )}
             inert={index + 1 !== page}
           >
             {index + 1 !== page ? null : query.isPending || query.isPlaceholderData ? (
@@ -176,7 +179,7 @@ export function SeasonalCardGallery({
               </div>
             ) : query.data.cards.length === 0 ? (
               <p
-                className="flex min-h-64 items-center justify-center text-sm text-[var(--seasonal-card-text)]"
+                className="flex min-h-64 flex-1 items-center justify-center text-base text-[var(--seasonal-card-text)]"
                 role="status"
               >
                 아직 작성된 카드가 없어요.

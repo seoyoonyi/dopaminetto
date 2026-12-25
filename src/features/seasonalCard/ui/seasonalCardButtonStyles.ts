@@ -9,11 +9,12 @@ const secondary =
 const primaryDisabled =
   "disabled:cursor-not-allowed disabled:bg-[#e8dcdc] disabled:text-[#8c7b7b] disabled:opacity-100";
 const newYearPrimaryColor = "bg-[#c62026] hover:bg-[#a81b20]";
+const newYearSecondary = cn(secondary, "bg-[#fff1f1] hover:bg-[#f8e2e6]");
 
 export const seasonalCardButtonClassNames = { primary, secondary };
 export const newYearSeasonalCardButtonClassNames = {
   primary: cn(primary, newYearPrimaryColor, primaryDisabled),
   primaryColor: newYearPrimaryColor,
   primaryDisabled,
-  secondary,
+  secondary: newYearSecondary,
 };

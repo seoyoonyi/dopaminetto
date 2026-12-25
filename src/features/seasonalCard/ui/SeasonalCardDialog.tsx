@@ -172,7 +172,7 @@ export function SeasonalCardDialog({
       <DialogClose asChild>
         <Button
           aria-label="닫기"
-          className="absolute top-1/2 right-2 size-10 -translate-y-1/2 cursor-pointer text-[var(--seasonal-card-text-secondary)] hover:bg-[#f7e7cf] hover:text-[var(--seasonal-card-text-strong)] focus-visible:ring-2 focus-visible:ring-[#dda65a] [&_svg]:size-5!"
+          className="absolute top-1/2 right-2 size-10 -translate-y-1/2 cursor-pointer text-[var(--seasonal-card-text-secondary)] hover:bg-transparent hover:text-[var(--seasonal-card-text-strong)] focus-visible:ring-2 focus-visible:ring-[#dda65a] [&_svg]:size-5!"
           size="icon"
           type="button"
           variant="ghost"
@@ -368,7 +368,7 @@ export function SeasonalCardDialog({
         className={`${
           isFullScreen
             ? "!top-0 !left-0 !h-dvh !max-h-dvh !w-screen !max-w-none !translate-x-0 !translate-y-0 !gap-0 !overflow-visible !rounded-none !border-0 !bg-transparent !p-0 !shadow-none !pointer-events-none sm:!max-w-none"
-            : "z-40 w-76 gap-1.5 overflow-hidden outline-none rounded-2xl border-2 border-[var(--seasonal-card-text-secondary)] bg-[var(--seasonal-card-paper)] bg-linear-to-b from-[var(--seasonal-card-paper)] to-[var(--seasonal-card-paper-secondary)] p-0 shadow-lg sm:max-w-76 [&_[data-slot=dialog-close]]:text-[var(--seasonal-card-text-secondary)]"
+            : "z-40 w-76 gap-1.5 overflow-hidden outline-none rounded-2xl border-2 border-[var(--seasonal-card-text-secondary)] bg-[var(--seasonal-card-paper)] bg-linear-to-b from-[var(--seasonal-card-paper)] to-[var(--seasonal-card-paper-secondary)] p-0 shadow-lg sm:max-w-76 [&_[data-slot=dialog-close]]:text-[var(--seasonal-card-text-secondary)] [&_[data-slot=dialog-close]]:hover:bg-[var(--seasonal-card-paper)]"
         } text-slate-800 ${
           isFullScreen
             ? ""

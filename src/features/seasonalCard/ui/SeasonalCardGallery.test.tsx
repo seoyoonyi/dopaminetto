@@ -99,6 +99,66 @@ describe("SeasonalCardGallery", () => {
     expect(emptyMessage?.parentElement?.className).toContain("flex-col");
   });
 
+  it.each([
+    {
+      eventType: "christmas" as const,
+      classes: ["bg-transparent", "before:bg-[length:512px_512px]", "before:bg-repeat"],
+      absentClasses: ["bg-[var(--seasonal-card-paper)]", "before:bg-no-repeat"],
+    },
+    {
+      eventType: "newyear" as const,
+      classes: [
+        "bg-[#fbddea]",
+        "hover:bg-[#f5d5e2]",
+        "before:bg-[length:100%_auto]",
+        "before:bg-no-repeat",
+        "before:bg-center",
+      ],
+      absentClasses: ["bg-transparent", "before:bg-[length:512px_512px]", "before:bg-repeat"],
+    },
+  ])(
+    "$eventType 카드 미리보기 배경을 시즌 설정에 맞춘다",
+    async ({ eventType, classes, absentClasses }) => {
+      mockUseChristmasCardsQuery.mockReturnValue({
+        data: {
+          cards: [
+            {
+              id: 1,
+              created_at: "2026-12-25",
+              nickname: "QA",
+              content: "시즌 카드",
+              event_type: eventType,
+              user_id: null,
+            },
+          ],
+          totalCount: 1,
+        },
+        isError: false,
+        isPending: false,
+        isPlaceholderData: false,
+        refetch: vi.fn(),
+      });
+      container = document.createElement("div");
+      document.body.appendChild(container);
+      root = createRoot(container);
+      await act(async () =>
+        root!.render(
+          <SeasonalCardGallery
+            eventType={eventType}
+            onLoadCards={async () => ({ cards: [], totalCount: 1 })}
+            onPageChange={vi.fn()}
+            onSelect={vi.fn()}
+            page={1}
+          />,
+        ),
+      );
+
+      const card = container.querySelector<HTMLButtonElement>(".seasonal-card-tile");
+      for (const className of classes) expect(card?.className).toContain(className);
+      for (const className of absentClasses) expect(card?.className).not.toContain(className);
+    },
+  );
+
   it("내 카드에 키보드 포커스하면 소유 설명 툴팁을 표시한다", async () => {
     mockUseChristmasCardsQuery.mockReturnValue({
       data: {

@@ -353,6 +353,9 @@ describe("타운 시즌 카드 위젯", () => {
     expect(document.querySelector('[data-slot="dialog-overlay"]')).toBeNull();
     expect(document.body.style.pointerEvents).not.toBe("none");
     expect(dialog()?.className).toContain("bg-[var(--seasonal-card-paper)]");
+    expect(dialog()?.className).toContain(
+      "[&_[data-slot=dialog-close]]:hover:bg-[var(--seasonal-card-paper)]",
+    );
     expect(dialog()?.className).toContain("border-[var(--seasonal-card-text-secondary)]");
     expect(dialog()?.className).toContain("p-0");
     expect(dialog()?.className).toContain("w-76");
@@ -411,6 +414,10 @@ describe("타운 시즌 카드 위젯", () => {
     await vi.waitFor(() => expect(mockLoadLimitStatus).toHaveBeenCalled());
     expect(mockLoadLimitStatus.mock.calls[0]?.[1]).toBe("christmas");
     expect(dialog()?.textContent).toContain("크리스마스 카드");
+    expect(dialog()?.className).toContain(
+      "[&_[data-slot=dialog-close]]:hover:bg-[var(--seasonal-card-paper)]",
+    );
+    expect(dialog()?.style.getPropertyValue("--seasonal-card-paper")).toBe("#fff8ee");
     expect(dialog()?.querySelector("img")?.getAttribute("src")).toContain(
       "christmas-card-menu-tree.webp",
     );
@@ -427,6 +434,10 @@ describe("타운 시즌 카드 위젯", () => {
     expect(dialog()?.querySelector("video source")?.getAttribute("src")).toContain(
       "christmas_card_A.mp4",
     );
+    const christmasFormListButton = Array.from(dialog()!.querySelectorAll("button")).find(
+      (button) => button.textContent?.includes("목록 보기"),
+    );
+    expect(christmasFormListButton?.className).toContain("hover:bg-[#f7e7cf]");
   });
 
   it("현재 활성 시즌의 디자인·제한 조회·목록 조회에 신년 이벤트를 사용한다", async () => {
@@ -491,13 +502,16 @@ describe("타운 시즌 카드 위젯", () => {
       'url("/assets/images/wish_card_A.png")',
     );
     expect(dialog()?.style.getPropertyValue("--seasonal-card-paper")).toBe("#fff1f1");
+    expect(dialog()?.className).toContain(
+      "[&_[data-slot=dialog-close]]:hover:bg-[var(--seasonal-card-paper)]",
+    );
     expect(dialog()?.style.getPropertyValue("--seasonal-card-paper-line")).toBe(
       "rgb(190 125 128 / 34%)",
     );
     expect(dialog()?.textContent).toContain("새해 소원 카드");
     await act(async () => findButton("작성하기")?.click());
     expect(dialog()?.querySelector("[data-card-message-placeholder]")?.textContent).toBe(
-      "도파민또에 소원을 빌어보세요. ✨",
+      "도파민또에서 소원을 빌어보세요. ✨",
     );
   });
 
@@ -530,6 +544,7 @@ describe("타운 시즌 카드 위젯", () => {
       button.textContent?.includes("목록 보기"),
     );
     expect(formListButton?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+    expect(formListButton?.className).toContain("hover:bg-[#f8e2e6]");
     await act(async () => formListButton?.click());
     expect(dialog()?.querySelector('[data-slot="dialog-title"]')?.textContent).toBe(
       "새해 소원 카드 목록",
@@ -590,13 +605,14 @@ describe("타운 시즌 카드 위젯", () => {
     );
     expect(cardButton?.textContent).toContain("따뜻한 겨울 보내세요!");
     expect(cardButton?.className).toContain("seasonal-card-tile");
-    expect(cardButton?.className).toContain("before:bg-[length:512px_512px]");
-    expect(cardButton?.className).toContain("before:bg-repeat");
+    expect(cardButton?.className).toContain("before:bg-[length:100%_auto]");
+    expect(cardButton?.className).toContain("before:bg-no-repeat");
+    expect(cardButton?.className).toContain("before:bg-center");
     expect(cardButton?.className).toContain("before:opacity-20");
     expect(cardButton?.className).toContain("border-[#e6d3b4]");
-    expect(cardButton?.className).toContain("bg-transparent");
+    expect(cardButton?.className).toContain("bg-[#fbddea]");
     expect(cardButton?.className).toContain("shadow-[0_2px_8px_rgba(113,59,32,0.08)]");
-    expect(cardButton?.className).toContain("hover:bg-[#fbefdc]");
+    expect(cardButton?.className).toContain("hover:bg-[#f5d5e2]");
     expect(cardButton?.className).toContain("hover:border-[#c8a88b]");
     expect(cardButton?.className).toContain(
       "hover:shadow-[inset_0_0_18px_rgba(255,255,255,0.55),0_4px_18px_rgba(113,59,32,0.16)]",
@@ -855,6 +871,10 @@ describe("타운 시즌 카드 위젯", () => {
     expect(dialog()?.querySelector("section")?.className).not.toContain("lg:h-[min(");
     expect(dialog()?.querySelector("#seasonal-card-nickname")).not.toBeNull();
     expect(dialog()?.querySelector("#seasonal-card-message")).not.toBeNull();
+    const headerCloseButton =
+      dialog()?.querySelector<HTMLButtonElement>('button[aria-label="닫기"]');
+    expect(headerCloseButton?.className).toContain("hover:bg-transparent");
+    expect(headerCloseButton?.className).not.toContain("hover:bg-[#f7e7cf]");
     const formButtons = Array.from(dialog()!.querySelectorAll("form button"));
     expect(
       formButtons.every(

@@ -2,9 +2,9 @@
 import { MapLoader } from "@/entities/village";
 import { useMovementStore } from "@/features/movement/model/useMovementStore";
 import { useSettingsDialogStore } from "@/shared/store";
-import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
 import { useGuestbookDialogStore } from "@/shared/store/useGuestbookDialogStore";
 import { useNicknameDialogStore } from "@/shared/store/useNicknameDialogStore";
+import { useSeasonalCardCountStore } from "@/shared/store/useSeasonalCardCountStore";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -39,7 +39,7 @@ describe("TownScene 시즌 트리 연동", () => {
   afterEach(() => {
     shutdownScenes.splice(0).forEach((shutdown) => shutdown());
     useMovementStore.setState({ mapLoader: null, remotePlayers: {}, userId: "" });
-    useChristmasCardCountStore.setState({ count: null });
+    useSeasonalCardCountStore.setState({ counts: { christmas: null, newyear: null } });
     vi.restoreAllMocks();
   });
 
@@ -158,7 +158,7 @@ describe("TownScene 시즌 트리 연동", () => {
     const second = makeScene();
     second.scene.create();
     const secondBadge = second.labels.find((label) => label.text === "");
-    useChristmasCardCountStore.getState().setCount(7);
+    useSeasonalCardCountStore.getState().setCount("christmas", 7);
 
     expect(firstBadge?.text).toBe("");
     expect(secondBadge?.text).toBe("7");

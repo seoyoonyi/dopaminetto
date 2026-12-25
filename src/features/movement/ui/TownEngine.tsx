@@ -31,7 +31,12 @@ import type { Ref } from "react";
  * 마을 엔진 컨테이너 컴포넌트
  * Phaser 게임 인스턴스 생성 및 관리, 위치 복원(isReady) 완료 후 마운트 수행
  */
-export const TownEngine = ({ containerRef }: { containerRef?: Ref<HTMLDivElement> }) => {
+interface TownEngineProps {
+  containerRef?: Ref<HTMLDivElement>;
+  onReadyChange?: (isReady: boolean) => void;
+}
+
+export const TownEngine = ({ containerRef, onReadyChange }: TownEngineProps) => {
   const gameContainerRef = useRef<HTMLDivElement>(null);
   const gameRef = useRef<Phaser.Game | null>(null);
   const [fallbackWaitElapsed, setFallbackWaitElapsed] = useState(false);
@@ -82,6 +87,10 @@ export const TownEngine = ({ containerRef }: { containerRef?: Ref<HTMLDivElement
    * 플레이어 간 위치 및 상태 동기화 훅
    */
   useMovementSync(isTownReady);
+
+  useEffect(() => {
+    onReadyChange?.(entryGate.canMountEngine && engineVisible);
+  }, [engineVisible, entryGate.canMountEngine, onReadyChange]);
 
   /**
    * fallback spawn은 realtime presence 반영 전 잠깐 겹쳐 보일 수 있어

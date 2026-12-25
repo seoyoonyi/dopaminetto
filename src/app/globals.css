@@ -222,12 +222,83 @@
 
 .seasonal-card-message-focus {
   border: 1px solid transparent;
-  box-shadow: 0 4px 14px rgb(165 107 72 / 0%);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--seasonal-card-text-secondary) 0%, transparent);
 }
 
 .seasonal-card-message-focus:focus-within {
-  border-color: rgb(165 107 72 / 35%);
-  box-shadow: 0 4px 14px rgb(165 107 72 / 12%);
+  border-color: color-mix(in srgb, var(--seasonal-card-text-secondary) 35%, transparent);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--seasonal-card-text-secondary) 12%, transparent);
+}
+
+@keyframes seasonal-card-sunrise-year {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes seasonal-card-sunrise-greeting {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+[data-seasonal-greeting="true"] [data-card-greeting-year],
+[data-seasonal-greeting="true"] [data-card-greeting-message] {
+  opacity: 0;
+}
+
+[data-seasonal-greeting="true"] [data-card-greeting-year][data-revealed="true"] {
+  animation: seasonal-card-sunrise-year 1.2s ease-out forwards;
+}
+
+[data-seasonal-greeting="true"] [data-card-greeting-message][data-revealed="true"] {
+  animation: seasonal-card-sunrise-greeting 1.5s ease-out forwards;
+}
+
+[data-seasonal-greeting="true"][data-video-buffering="true"] [data-revealed="true"] {
+  animation-play-state: paused;
+}
+
+[data-seasonal-greeting="true"][data-greeting-fallback="true"] [data-card-greeting-year],
+[data-seasonal-greeting="true"][data-greeting-fallback="true"] [data-card-greeting-message] {
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+.seasonal-card-message-focus-newyear {
+  transform: translateY(8px);
+}
+
+.seasonal-card-greeting-lowered-newyear {
+  transform: translateY(4px);
+}
+
+@media (min-width: 921px) {
+  .seasonal-card-greeting-lowered-newyear {
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-seasonal-greeting="true"] [data-card-greeting-year],
+  [data-seasonal-greeting="true"] [data-card-greeting-message] {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
 }
 
 @utility seasonal-card-lines {
@@ -238,16 +309,20 @@
     position: absolute;
     z-index: 0;
     inset: 0;
-    border: 1px solid rgb(165 107 72 / 24%);
+    border: 1px solid color-mix(in srgb, var(--seasonal-card-paper-line) 70%, transparent);
     border-radius: inherit;
     background:
       linear-gradient(
         to bottom,
-        rgb(255 248 232 / 82%) 0 90%,
-        rgb(255 248 232 / 68%) 97%,
-        rgb(255 248 232 / 0%) 100%
+        color-mix(in srgb, var(--seasonal-card-paper) 82%, transparent) 0 90%,
+        color-mix(in srgb, var(--seasonal-card-paper) 68%, transparent) 97%,
+        transparent 100%
       ),
-      repeating-linear-gradient(135deg, rgb(165 107 72 / 2%) 0 1px, transparent 1px 4px);
+      repeating-linear-gradient(
+        135deg,
+        color-mix(in srgb, var(--seasonal-card-paper-line) 10%, transparent) 0 1px,
+        transparent 1px 4px
+      );
     box-shadow: 0 5px 16px rgb(120 75 45 / 8%);
     pointer-events: none;
     content: "";
@@ -263,7 +338,7 @@
     background-image: repeating-linear-gradient(
       to bottom,
       transparent 0 calc(1lh - 1px),
-      rgb(165 107 72 / 35%) calc(1lh - 1px) 1lh
+      var(--seasonal-card-paper-line) calc(1lh - 1px) 1lh
     );
     background-origin: content-box;
     background-repeat: repeat;

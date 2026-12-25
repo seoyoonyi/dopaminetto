@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { formatDateTimeWithoutSeconds } from "@/shared/lib/datetime";
 import { Button } from "@/shared/ui/button";
 import {
@@ -34,8 +35,8 @@ import { SeasonalCardForm } from "./SeasonalCardForm";
 import { SeasonalCardGallery } from "./SeasonalCardGallery";
 import { SeasonalCardLimitNotice } from "./SeasonalCardLimitNotice";
 import {
-  seasonalCardPrimaryButtonClassName,
-  seasonalCardSecondaryButtonClassName,
+  newYearSeasonalCardButtonClassNames,
+  seasonalCardButtonClassNames,
 } from "./seasonalCardButtonStyles";
 
 interface SeasonalCardDialogProps {
@@ -72,8 +73,8 @@ export function SeasonalCardDialog({
   primaryButtonClassName,
   secondaryButtonClassName,
 }: SeasonalCardDialogProps) {
-  const primaryButtonClass = primaryButtonClassName ?? seasonalCardPrimaryButtonClassName;
-  const secondaryButtonClass = secondaryButtonClassName ?? seasonalCardSecondaryButtonClassName;
+  const primaryButtonClass = primaryButtonClassName ?? seasonalCardButtonClassNames.primary;
+  const secondaryButtonClass = secondaryButtonClassName ?? seasonalCardButtonClassNames.secondary;
   const theme = { ...DEFAULT_SEASONAL_CARD_THEME, ...presentation.theme };
   const themeStyle = {
     "--seasonal-card-background-image": `url("${theme.cardBackgroundImage}")`,
@@ -196,27 +197,23 @@ export function SeasonalCardDialog({
   const screenContent =
     screen === "menu" ? (
       <div className="flex flex-col items-center gap-1.5 px-5 pb-5" key="menu">
-        <div className="relative">
-          <Image
-            alt=""
-            className="h-48 max-h-[25dvh] w-auto"
-            height={1402}
-            src={presentation.menuImage}
-            width={1122}
-          />
-          <Sparkle
-            aria-hidden="true"
-            className="absolute top-3 -left-7 size-3.5 fill-[#dda65a] text-[#dda65a]"
-          />
-          <Sparkle aria-hidden="true" className="absolute top-1/3 -right-8 size-4 text-[#e6d3b4]" />
-          <Sparkle
-            aria-hidden="true"
-            className="absolute bottom-6 -left-9 size-3 fill-[#e6d3b4] text-[#e6d3b4]"
-          />
-        </div>
+        <Image
+          alt=""
+          className={cn(
+            "h-48 max-h-[25dvh]",
+            presentation.menuImageFit === "contain" ? "w-64 max-w-full object-contain" : "w-auto",
+          )}
+          height={presentation.menuImageHeight}
+          src={presentation.menuImage}
+          width={presentation.menuImageWidth}
+        />
         <DialogFooter className="font-display w-full flex-row flex-wrap gap-2 sm:justify-center">
           <Button
-            className="h-12 min-w-28 flex-1 cursor-pointer gap-1.5 rounded-lg font-bold border border-transparent bg-[var(--seasonal-card-accent)] text-[13px] text-white shadow-xs hover:bg-[var(--seasonal-card-accent-hover)] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]"
+            className={cn(
+              "h-12 min-w-28 flex-1 cursor-pointer gap-1.5 rounded-lg font-bold border border-transparent bg-[var(--seasonal-card-accent)] text-[13px] text-white shadow-xs hover:bg-[var(--seasonal-card-accent-hover)] focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-[#dda65a] focus-visible:ring-offset-2 focus-visible:ring-offset-[#fff8ee]",
+              eventType === "newyear" && newYearSeasonalCardButtonClassNames.primaryColor,
+              eventType === "newyear" && newYearSeasonalCardButtonClassNames.primaryDisabled,
+            )}
             aria-describedby={writeBlock.message ? writeNoticeId : undefined}
             data-primary="true"
             disabled={writeBlock.isBlocked}

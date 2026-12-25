@@ -58,6 +58,9 @@ export const NEW_YEAR_WISH_CARD_THEME: Partial<SeasonalCardTheme> = {
 export interface SeasonalCardPresentation {
   eventName: string;
   menuImage: string;
+  menuImageWidth: number;
+  menuImageHeight: number;
+  menuImageFit: "natural" | "contain";
   menuDescription: string;
   theme?: Partial<SeasonalCardTheme>;
   image: string;

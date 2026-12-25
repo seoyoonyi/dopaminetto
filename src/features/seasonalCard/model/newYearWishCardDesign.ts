@@ -4,6 +4,9 @@ import type { SeasonalCardPresentation } from "./seasonalCard";
 export const NEW_YEAR_WISH_CARD_DESIGN: SeasonalCardPresentation = {
   eventName: "새해 소원",
   menuImage: "/assets/images/wish_card_A.png",
+  menuImageWidth: 1671,
+  menuImageHeight: 941,
+  menuImageFit: "contain",
   menuDescription: "새해에 이루고 싶은 소원을 카드에 담아보세요.",
   theme: NEW_YEAR_WISH_CARD_THEME,
   video: "/assets/media/wish_card_A.mp4",

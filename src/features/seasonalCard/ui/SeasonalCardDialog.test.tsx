@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useGuestbookDialogStore } from "@/shared/store/useGuestbookDialogStore";
-import { ChristmasGuestbook } from "@/widgets/christmasGuestbook";
+import { ChristmasGuestbook, NewYearWishGuestbook } from "@/widgets/seasonalGuestbook";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,10 +17,7 @@ import type {
 } from "../model/seasonalCard";
 import type { SeasonalCardLimitStatus } from "../model/seasonalCardLimit";
 import { SeasonalCardDialog } from "./SeasonalCardDialog";
-import {
-  seasonalCardPrimaryButtonClassName,
-  seasonalCardSecondaryButtonClassName,
-} from "./seasonalCardButtonStyles";
+import { seasonalCardButtonClassNames } from "./seasonalCardButtonStyles";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -67,8 +64,9 @@ let boundary: HTMLDivElement | null = null;
 let boundaryPosition = { left: 40, top: 20 };
 
 beforeEach(() => {
-  mockLoadCards.mockResolvedValue({ cards: [], totalCount: 0 });
+  mockLoadCards.mockReset().mockResolvedValue({ cards: [], totalCount: 0 });
   mockLoadLimitStatus.mockReset().mockResolvedValue({ reason: null, retryAfterMs: 0 });
+  mockCreateCard.mockReset();
   vi.stubGlobal(
     "matchMedia",
     vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })),
@@ -94,7 +92,7 @@ afterEach(() => {
   useGuestbookDialogStore.setState({ isOpen: false, position: null });
 });
 
-async function render() {
+async function render(Guestbook = NewYearWishGuestbook) {
   container = document.createElement("div");
   boundary = document.createElement("div");
   Object.defineProperty(boundary, "getBoundingClientRect", {
@@ -119,7 +117,7 @@ async function render() {
   await act(async () =>
     root!.render(
       <QueryClientProvider client={new QueryClient()}>
-        <ChristmasGuestbook gameAreaRef={{ current: boundary }} />
+        <Guestbook gameAreaRef={{ current: boundary }} />
       </QueryClientProvider>,
     ),
   );
@@ -149,8 +147,8 @@ function DialogHarness({
           open={open}
           position={null}
           presentation={presentation}
-          primaryButtonClassName={seasonalCardPrimaryButtonClassName}
-          secondaryButtonClassName={seasonalCardSecondaryButtonClassName}
+          primaryButtonClassName={seasonalCardButtonClassNames.primary}
+          secondaryButtonClassName={seasonalCardButtonClassNames.secondary}
         />
       </div>
     </QueryClientProvider>
@@ -172,7 +170,7 @@ async function waitForEnabled(label: string) {
   return findButton(label)!;
 }
 
-describe("ChristmasGuestbook", () => {
+describe("타운 시즌 카드 위젯", () => {
   it("첫 클릭 후 게임 영역이 준비되면 다시 클릭하지 않아도 메뉴를 표시한다", async () => {
     await render();
     Object.defineProperties(boundary, {
@@ -346,8 +344,11 @@ describe("ChristmasGuestbook", () => {
     });
     act(() => useGuestbookDialogStore.getState().setOpen(true, { x: 501, y: 301 }));
 
-    expect(dialog()?.textContent).toContain("크리스마스 카드");
-    expect(dialog()?.textContent).toContain("함께한 한 해의 추억을 카드에 남겨보세요.");
+    expect(dialog()?.textContent).toContain("새해 소원 카드");
+    expect(dialog()?.textContent).toContain("새해에 이루고 싶은 소원을 카드에 담아보세요.");
+    expect(dialog()?.querySelector("img")?.getAttribute("src")).toContain("wish_card_A.png");
+    expect(dialog()?.querySelector("img")?.className).toContain("object-contain");
+    expect(dialog()?.querySelector("img")?.className).toContain("w-64");
     expect(dialog()?.querySelector("img")?.getAttribute("alt")).toBe("");
     expect(document.querySelector('[data-slot="dialog-overlay"]')).toBeNull();
     expect(document.body.style.pointerEvents).not.toBe("none");
@@ -387,7 +388,9 @@ describe("ChristmasGuestbook", () => {
     expect(dialog()?.style.top).toBe("124px");
     const writeButton = dialog()?.querySelector<HTMLButtonElement>("button[data-primary='true']");
     expect(writeButton?.textContent).toContain("작성하기");
-    expect(writeButton?.className).toContain("bg-[var(--seasonal-card-accent)]");
+    expect(writeButton?.className).toContain("bg-[#c62026]");
+    expect(writeButton?.className).toContain("disabled:bg-[#e8dcdc]");
+    expect(writeButton?.className).toContain("disabled:opacity-100");
     expect(writeButton?.className).toContain("text-white");
     expect(document.activeElement).toBe(dialog());
     const [, listButton] = Array.from(dialog()!.querySelectorAll("button"));
@@ -399,6 +402,58 @@ describe("ChristmasGuestbook", () => {
       expect(button?.className).not.toContain("focus-visible:ring-ring/50");
     }
     expect(writeButton?.className).toContain("cursor-pointer");
+  });
+
+  it("크리스마스 위젯은 크리스마스 디자인과 이벤트를 유지한다", async () => {
+    await render(ChristmasGuestbook);
+    act(() => useGuestbookDialogStore.getState().setOpen(true));
+
+    await vi.waitFor(() => expect(mockLoadLimitStatus).toHaveBeenCalled());
+    expect(mockLoadLimitStatus.mock.calls[0]?.[1]).toBe("christmas");
+    expect(dialog()?.textContent).toContain("크리스마스 카드");
+    expect(dialog()?.querySelector("img")?.getAttribute("src")).toContain(
+      "christmas-card-menu-tree.webp",
+    );
+    expect(dialog()?.querySelector("img")?.getAttribute("width")).toBe("1122");
+    expect(dialog()?.querySelector("img")?.getAttribute("height")).toBe("1402");
+    expect(dialog()?.querySelector("img")?.className).toContain("w-auto");
+    expect(dialog()?.querySelector("img")?.className).not.toContain("object-contain");
+    expect(findButton("작성하기")?.className).toContain("bg-[var(--seasonal-card-accent)]");
+    expect(findButton("작성하기")?.className).not.toContain("bg-[#c62026]");
+    expect(findButton("작성하기")?.className).not.toContain("disabled:bg-[#e8dcdc]");
+    expect(findButton("작성하기")?.className).toContain("disabled:opacity-50");
+
+    await act(async () => (await waitForEnabled("작성하기")).click());
+    expect(dialog()?.querySelector("video source")?.getAttribute("src")).toContain(
+      "christmas_card_A.mp4",
+    );
+  });
+
+  it("현재 활성 시즌의 디자인·제한 조회·목록 조회에 신년 이벤트를 사용한다", async () => {
+    await render();
+    act(() => useGuestbookDialogStore.getState().setOpen(true));
+
+    await vi.waitFor(() => expect(mockLoadLimitStatus).toHaveBeenCalled());
+    expect(mockLoadLimitStatus.mock.calls[0]?.[1]).toBe("newyear");
+    expect(dialog()?.querySelector("img")?.className).toContain("object-contain");
+    expect(dialog()?.querySelector("img")?.getAttribute("width")).toBe("1671");
+    expect(dialog()?.querySelector("img")?.getAttribute("height")).toBe("941");
+
+    const writeButton = await waitForEnabled("작성하기");
+    expect(writeButton.className).toContain("bg-[#c62026]");
+    expect(writeButton.className).toContain("hover:bg-[#a81b20]");
+    expect(writeButton.className).toContain("disabled:bg-[#e8dcdc]");
+    await act(async () => writeButton.click());
+    expect(dialog()?.querySelector("video source")?.getAttribute("src")).toContain(
+      "wish_card_A.mp4",
+    );
+
+    const listButton = Array.from(dialog()!.querySelectorAll("button")).find((button) =>
+      button.textContent?.includes("목록 보기"),
+    );
+    await act(async () => listButton?.click());
+    await vi.waitFor(() => expect(mockLoadCards).toHaveBeenCalled());
+    expect(mockLoadCards.mock.calls[0]?.[1]).toBe("newyear");
   });
 
   it("presentation 테마 색상을 공통 카드 화면의 CSS 변수로 적용한다", async () => {
@@ -477,7 +532,7 @@ describe("ChristmasGuestbook", () => {
     expect(formListButton?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
     await act(async () => formListButton?.click());
     expect(dialog()?.querySelector('[data-slot="dialog-title"]')?.textContent).toBe(
-      "크리스마스 카드 목록",
+      "새해 소원 카드 목록",
     );
   });
 
@@ -490,7 +545,7 @@ describe("ChristmasGuestbook", () => {
           created_at: "2026-11-10T00:00:00.000Z",
           nickname: "눈사람",
           content: "따뜻한 겨울 보내세요!",
-          event_type: "christmas",
+          event_type: "newyear",
           user_id: "user-1",
         },
       ],
@@ -523,7 +578,7 @@ describe("ChristmasGuestbook", () => {
     expect(galleryActions[0]?.className).toContain("sm:w-32");
     expect(galleryActions[0]?.className).toContain("has-[>svg]:px-2");
     expect(galleryActions[0]?.className).not.toContain("has-[>svg]:px-3");
-    expect(galleryActions[0]?.className).toContain("bg-[var(--seasonal-card-accent)]");
+    expect(galleryActions[0]?.className).toContain("bg-[#c62026]");
     expect(galleryActions[0]?.querySelector("span")).toBeNull();
     expect(galleryActions[0]?.querySelector("svg")?.classList.contains("absolute")).toBe(false);
     expect(galleryActions[0]?.parentElement?.className).toContain("justify-center");
@@ -650,7 +705,7 @@ describe("ChristmasGuestbook", () => {
             created_at: "2026-11-11T00:00:00.000Z",
             nickname: "눈사람",
             content: "즐거운 크리스마스!",
-            event_type: "christmas",
+            event_type: "newyear",
             user_id: "user-1",
           },
         ],
@@ -673,7 +728,7 @@ describe("ChristmasGuestbook", () => {
           created_at: "2026-11-10T00:00:00.000Z",
           nickname: "눈사람",
           content: "따뜻한 겨울 보내세요!",
-          event_type: "christmas",
+          event_type: "newyear",
           user_id: "user-1",
         },
       ],
@@ -718,7 +773,7 @@ describe("ChristmasGuestbook", () => {
           created_at: "2026-11-10T00:00:00.000Z",
           nickname: "눈사람",
           content: "따뜻한 겨울 보내세요!",
-          event_type: "christmas",
+          event_type: "newyear",
           user_id: "user-1",
         },
       ],
@@ -984,8 +1039,8 @@ describe("ChristmasGuestbook", () => {
               open={open}
               position={null}
               presentation={CHRISTMAS_CARD_DESIGN}
-              primaryButtonClassName={seasonalCardPrimaryButtonClassName}
-              secondaryButtonClassName={seasonalCardSecondaryButtonClassName}
+              primaryButtonClassName={seasonalCardButtonClassNames.primary}
+              secondaryButtonClassName={seasonalCardButtonClassNames.secondary}
             />
           </div>
         </QueryClientProvider>
@@ -1045,9 +1100,13 @@ describe("ChristmasGuestbook", () => {
 
         await vi.waitFor(() => expect(describedText(findButton("작성하기"))).toBe(expected));
         expect(findButton("작성하기")?.disabled).toBe(true);
+        expect(findButton("작성하기")?.className).not.toContain("disabled:bg-[#e8dcdc]");
+        expect(findButton("작성하기")?.className).toContain("disabled:opacity-50");
 
         await act(async () => findButton("목록 보기")?.click());
         expect(findButton("카드 작성하기")?.disabled).toBe(true);
+        expect(findButton("카드 작성하기")?.className).not.toContain("disabled:bg-[#e8dcdc]");
+        expect(findButton("카드 작성하기")?.className).toContain("disabled:opacity-50");
         expect(describedText(findButton("카드 작성하기"))).toBe(expected);
         // 화면 전환은 같은 조회 결과를 쓰므로 다시 조회하지 않는다.
         expect(onLoadLimitStatus).toHaveBeenCalledOnce();
@@ -1203,8 +1262,9 @@ describe("ChristmasGuestbook", () => {
       await submitForm();
 
       expect(mockCreateCard).toHaveBeenCalledOnce();
+      expect(mockCreateCard.mock.calls[0]?.[1]).toBe("newyear");
       await vi.waitFor(() => expect(mockLoadLimitStatus).toHaveBeenCalledTimes(2));
-      expect(dialog()?.querySelector('[role="status"]')?.textContent).toContain("카드를 남겼어요");
+      expect(dialog()?.querySelector('[role="status"]')?.textContent).toContain("소원을 남겼어요!");
     });
   });
 });

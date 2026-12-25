@@ -16,7 +16,7 @@ export type {
   SeasonalCardTheme,
 } from "./model/seasonalCard";
 export {
-  seasonalCardPrimaryButtonClassName,
-  seasonalCardSecondaryButtonClassName,
+  newYearSeasonalCardButtonClassNames,
+  seasonalCardButtonClassNames,
 } from "./ui/seasonalCardButtonStyles";
 export { SeasonalCardDialog } from "./ui/SeasonalCardDialog";

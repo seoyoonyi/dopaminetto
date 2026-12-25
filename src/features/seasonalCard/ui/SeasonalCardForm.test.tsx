@@ -6,10 +6,7 @@ import { type Root, createRoot } from "react-dom/client";
 
 import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
 import { SeasonalCardForm } from "./SeasonalCardForm";
-import {
-  seasonalCardPrimaryButtonClassName,
-  seasonalCardSecondaryButtonClassName,
-} from "./seasonalCardButtonStyles";
+import { seasonalCardButtonClassNames } from "./seasonalCardButtonStyles";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -52,8 +49,8 @@ async function render(props: Partial<React.ComponentProps<typeof SeasonalCardFor
       <SeasonalCardForm
         nickname="눈사람"
         presentation={CHRISTMAS_CARD_DESIGN}
-        primaryButtonClassName={seasonalCardPrimaryButtonClassName}
-        secondaryButtonClassName={seasonalCardSecondaryButtonClassName}
+        primaryButtonClassName={seasonalCardButtonClassNames.primary}
+        secondaryButtonClassName={seasonalCardButtonClassNames.secondary}
         onBack={vi.fn()}
         onClose={vi.fn()}
         onComplete={vi.fn()}
@@ -1129,8 +1126,8 @@ describe("SeasonalCardForm 작성 제한 상태", () => {
         <SeasonalCardForm
           nickname="눈사람"
           presentation={CHRISTMAS_CARD_DESIGN}
-          primaryButtonClassName={seasonalCardPrimaryButtonClassName}
-          secondaryButtonClassName={seasonalCardSecondaryButtonClassName}
+          primaryButtonClassName={seasonalCardButtonClassNames.primary}
+          secondaryButtonClassName={seasonalCardButtonClassNames.secondary}
           onBack={vi.fn()}
           onClose={vi.fn()}
           onComplete={vi.fn()}

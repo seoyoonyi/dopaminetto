@@ -1,15 +1,15 @@
 "use client";
 
 import {
-  CHRISTMAS_CARD_DESIGN,
   SeasonalCardDialog,
   createSeasonalCard,
   fetchSeasonalCardLimitStatus,
   fetchSeasonalCards,
-  seasonalCardPrimaryButtonClassName,
-  seasonalCardSecondaryButtonClassName,
+  newYearSeasonalCardButtonClassNames,
+  seasonalCardButtonClassNames,
   useSeasonalCardCountSync,
 } from "@/features/seasonalCard";
+import type { SeasonalCardEventType, SeasonalCardPresentation } from "@/features/seasonalCard";
 import { supabase } from "@/shared/config/supabase.client";
 import { useUserInfo } from "@/shared/hooks/useUserInfo";
 import { useGuestbookDialogStore } from "@/shared/store/useGuestbookDialogStore";
@@ -17,44 +17,44 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import type { RefObject } from "react";
 
-async function submitChristmasCard(nickname: string, message: string) {
-  return createSeasonalCard(supabase, "christmas", nickname, message);
+interface SeasonalGuestbookProps {
+  eventType: SeasonalCardEventType;
+  gameAreaRef: RefObject<HTMLDivElement | null>;
+  presentation: SeasonalCardPresentation;
 }
 
-const loadChristmasCards = (page: number) => fetchSeasonalCards(supabase, "christmas", page);
-
-const loadChristmasCardLimitStatus = () => fetchSeasonalCardLimitStatus(supabase, "christmas");
-
-export function ChristmasGuestbook({
+export function SeasonalGuestbook({
+  eventType,
   gameAreaRef,
-}: {
-  gameAreaRef: RefObject<HTMLDivElement | null>;
-}) {
+  presentation,
+}: SeasonalGuestbookProps) {
   const queryClient = useQueryClient();
   const isOpen = useGuestbookDialogStore((state) => state.isOpen);
   const position = useGuestbookDialogStore((state) => state.position);
   const setOpen = useGuestbookDialogStore((state) => state.setOpen);
   const { data: user } = useUserInfo();
   // 모달과 무관하게 마운트 시 조회·구독해 트리 뱃지에 반영한다.
-  useSeasonalCardCountSync(supabase, user?.id, "christmas");
+  useSeasonalCardCountSync(supabase, user?.id, eventType);
   const nickname =
     typeof user?.user_metadata?.nickname === "string" ? user.user_metadata.nickname : "";
+  const buttonClassNames =
+    eventType === "newyear" ? newYearSeasonalCardButtonClassNames : seasonalCardButtonClassNames;
 
   return (
     <SeasonalCardDialog
-      eventType="christmas"
-      presentation={CHRISTMAS_CARD_DESIGN}
-      primaryButtonClassName={seasonalCardPrimaryButtonClassName}
-      secondaryButtonClassName={seasonalCardSecondaryButtonClassName}
+      eventType={eventType}
+      presentation={presentation}
+      primaryButtonClassName={buttonClassNames.primary}
+      secondaryButtonClassName={buttonClassNames.secondary}
       nickname={nickname}
       userId={user?.id}
       boundaryRef={gameAreaRef}
       onOpenChange={setOpen}
-      onLoadCards={loadChristmasCards}
-      onLoadLimitStatus={loadChristmasCardLimitStatus}
+      onLoadCards={(page) => fetchSeasonalCards(supabase, eventType, page)}
+      onLoadLimitStatus={() => fetchSeasonalCardLimitStatus(supabase, eventType)}
       onSubmit={async (nickname, message) => {
-        const card = await submitChristmasCard(nickname, message);
-        void queryClient.invalidateQueries({ queryKey: ["seasonalCards", "christmas"] });
+        const card = await createSeasonalCard(supabase, eventType, nickname, message);
+        void queryClient.invalidateQueries({ queryKey: ["seasonalCards", eventType] });
         return card;
       }}
       open={isOpen}

@@ -26,7 +26,7 @@ import type {
   SeasonalCardTheme,
 } from "../model/seasonalCard";
 import { SeasonalCardGallerySkeleton } from "./SeasonalCardGallerySkeleton";
-import { seasonalCardSecondaryButtonClassName } from "./seasonalCardButtonStyles";
+import { seasonalCardButtonClassNames } from "./seasonalCardButtonStyles";
 
 interface SeasonalCardGalleryProps {
   eventType: SeasonalCardEventType;
@@ -166,7 +166,7 @@ export function SeasonalCardGallery({
                   카드를 불러오지 못했어요.
                 </p>
                 <Button
-                  className={`font-display w-32 ${seasonalCardSecondaryButtonClassName}`}
+                  className={`font-display w-32 ${seasonalCardButtonClassNames.secondary}`}
                   onClick={() => void query.refetch()}
                   type="button"
                   variant="outline"

@@ -12,7 +12,7 @@ import { useUserInfo } from "@/shared/hooks";
 import type { ConnectionStatus } from "@/shared/lib";
 import { useUserStore } from "@/shared/store/useUserStore";
 import { ChatPanel } from "@/widgets/chatPanel";
-import { ChristmasGuestbook } from "@/widgets/christmasGuestbook";
+import { ChristmasGuestbook, NewYearWishGuestbook } from "@/widgets/seasonalGuestbook";
 import { TownSettingsButton } from "@/widgets/townSettings";
 import { TownToolbar } from "@/widgets/townToolbar";
 import { TownVoiceSection } from "@/widgets/townVoiceSection";
@@ -26,6 +26,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 
 const NETWORK_TOAST_ID = "town-network-status";
+const ACTIVE_SEASONAL_EVENT_TYPE = "newyear" as const;
 
 const CHANNEL_CONNECTION_STATUS: Record<string, ConnectionStatus> = {
   SUBSCRIBED: "connected",
@@ -169,7 +170,11 @@ function ActiveTownPage() {
           onRoleChange={setVoiceRole}
         />
       ) : null}
-      <ChristmasGuestbook gameAreaRef={gameAreaRef} />
+      {ACTIVE_SEASONAL_EVENT_TYPE === "newyear" ? (
+        <NewYearWishGuestbook gameAreaRef={gameAreaRef} />
+      ) : (
+        <ChristmasGuestbook gameAreaRef={gameAreaRef} />
+      )}
       <TownToolbar
         isSpeaker={voiceRole === "speaker"}
         leadingSlot={

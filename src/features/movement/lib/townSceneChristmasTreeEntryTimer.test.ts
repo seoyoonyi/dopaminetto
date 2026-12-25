@@ -63,7 +63,7 @@ describe("TownScene 캐롤 지연 타이머 (실제 Phaser Clock)", () => {
         getBackgroundImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
         getFrontImage: () => ({ visible: false, x: 0, y: 0, width: 1448, height: 1086 }),
         getMapBounds: () => ({ x: 0, y: 0, width: 1448, height: 1086 }),
-        getChristmasTreeEffect: () => undefined,
+        getSeasonalTreeEffect: () => undefined,
       } as never,
       position: { x: 100, y: 200 },
       nickname: "로컬 사용자",

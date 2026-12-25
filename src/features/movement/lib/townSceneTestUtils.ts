@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { vi } from "vitest";
 
+import type { SeasonalTreeConfig } from "../model/config";
 import { TownScene } from "./TownScene";
 
 const mockAmbientDestroy = vi.hoisted(() => vi.fn());
@@ -110,6 +111,7 @@ type SceneHarness = {
   update: (time: number, delta: number) => void;
   game: { canvas: HTMLCanvasElement };
   load: {
+    audio: ReturnType<typeof vi.fn>;
     image: ReturnType<typeof vi.fn>;
     spritesheet: ReturnType<typeof vi.fn>;
   };
@@ -195,7 +197,7 @@ function makeDisplayObject(x: number, y: number, text?: string): DisplayObject {
   return object;
 }
 
-export function makeScene(): {
+export function makeScene(treeConfig?: SeasonalTreeConfig): {
   scene: SceneHarness;
   events: EventEmitter;
   sprites: DisplayObject[];
@@ -239,7 +241,7 @@ export function makeScene(): {
   };
   // Phaser destroys the input and keyboard plugins before later Scene destroy handlers run.
   events.once("destroy", () => Object.assign(keyboard, { manager: null }));
-  const instance = new TownScene() as unknown as Record<string, unknown> & SceneHarness;
+  const instance = new TownScene(treeConfig) as unknown as Record<string, unknown> & SceneHarness;
   shutdownScenes.push(() => events.emit("shutdown"));
   const load = { audio: vi.fn(), image: vi.fn(), spritesheet: vi.fn() };
 

@@ -1,10 +1,10 @@
 import { PLAYABLE_VILLAGE_IDS, VILLAGE_IDS, isVillageId } from "../config/villageData";
 import {
-  ChristmasTreeEffect,
   CollisionRect,
   LOBBY_VILLAGE_ID,
   MapBounds,
   MapImageLayer,
+  SeasonalTreeEffect,
   SpawnPoint,
   VillageArea,
   VillageId,
@@ -76,7 +76,7 @@ export class MapLoader {
   private readonly collisionRects: CollisionRect[];
   private readonly villageAreas: VillageArea[];
   private readonly spawnPoints: Map<VillageId, SpawnPoint>;
-  private readonly christmasTreeEffect: ChristmasTreeEffect | undefined;
+  private readonly seasonalTreeEffect: SeasonalTreeEffect | undefined;
   private readonly backgroundImage: MapImageLayer;
   private readonly frontImage: MapImageLayer;
   private mapBounds: MapBounds;
@@ -86,7 +86,7 @@ export class MapLoader {
     this.options = options;
     this.backgroundImage = this.parseRequiredImageLayer(IMAGE_LAYER_NAMES.BACKGROUND);
     this.frontImage = this.parseRequiredImageLayer(IMAGE_LAYER_NAMES.FRONT);
-    this.christmasTreeEffect = this.parseChristmasTreeEffect();
+    this.seasonalTreeEffect = this.parseSeasonalTreeEffect();
     this.collisionRects = [...this.parseCollisionRects()];
     this.villageAreas = this.parseVillageAreas();
     this.spawnPoints = this.parseSpawnPoints();
@@ -115,8 +115,8 @@ export class MapLoader {
     return this.villageAreas.map((area) => ({ ...area }));
   }
 
-  getChristmasTreeEffect(): ChristmasTreeEffect | undefined {
-    return this.christmasTreeEffect ? { ...this.christmasTreeEffect } : undefined;
+  getSeasonalTreeEffect(): SeasonalTreeEffect | undefined {
+    return this.seasonalTreeEffect ? { ...this.seasonalTreeEffect } : undefined;
   }
 
   getSpawnPoint(name: string): SpawnPoint | undefined {
@@ -176,7 +176,7 @@ export class MapLoader {
     }));
   }
 
-  private parseChristmasTreeEffect(): ChristmasTreeEffect | undefined {
+  private parseSeasonalTreeEffect(): SeasonalTreeEffect | undefined {
     const layer = this.findLayer(OBJECT_LAYER_NAMES.EFFECTS, "objectgroup");
     const object = (layer?.objects ?? []).find(
       (candidate) =>

@@ -3,7 +3,7 @@ import type { AmbientSoundSource } from "@/features/ambientSound/model/types";
 
 /** 트리 Effects 기준점을 렌더링 위치와 공유하는 환경음 소스로 변환한다. */
 export const resolveChristmasTreeSources = (mapLoader: MapLoader): AmbientSoundSource[] => {
-  const effect = mapLoader.getChristmasTreeEffect();
+  const effect = mapLoader.getSeasonalTreeEffect();
   if (!effect) return [];
 
   return [

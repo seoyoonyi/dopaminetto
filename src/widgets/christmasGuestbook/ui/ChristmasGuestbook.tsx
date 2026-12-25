@@ -1,12 +1,15 @@
 "use client";
 
 import {
-  ChristmasCardDialog,
-  createChristmasCard,
-  fetchChristmasCardLimitStatus,
-  fetchChristmasCards,
+  CHRISTMAS_CARD_DESIGN,
+  SeasonalCardDialog,
+  createSeasonalCard,
+  fetchSeasonalCardLimitStatus,
+  fetchSeasonalCards,
+  seasonalCardPrimaryButtonClassName,
+  seasonalCardSecondaryButtonClassName,
   useChristmasCardCountSync,
-} from "@/features/christmasCard";
+} from "@/features/seasonalCard";
 import { supabase } from "@/shared/config/supabase.client";
 import { useUserInfo } from "@/shared/hooks/useUserInfo";
 import { useGuestbookDialogStore } from "@/shared/store/useGuestbookDialogStore";
@@ -15,12 +18,12 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { RefObject } from "react";
 
 async function submitChristmasCard(nickname: string, message: string) {
-  return createChristmasCard(supabase, nickname, message);
+  return createSeasonalCard(supabase, "christmas", nickname, message);
 }
 
-const loadChristmasCards = (page: number) => fetchChristmasCards(supabase, page);
+const loadChristmasCards = (page: number) => fetchSeasonalCards(supabase, "christmas", page);
 
-const loadChristmasCardLimitStatus = () => fetchChristmasCardLimitStatus(supabase);
+const loadChristmasCardLimitStatus = () => fetchSeasonalCardLimitStatus(supabase, "christmas");
 
 export function ChristmasGuestbook({
   gameAreaRef,
@@ -38,7 +41,11 @@ export function ChristmasGuestbook({
     typeof user?.user_metadata?.nickname === "string" ? user.user_metadata.nickname : "";
 
   return (
-    <ChristmasCardDialog
+    <SeasonalCardDialog
+      eventType="christmas"
+      presentation={CHRISTMAS_CARD_DESIGN}
+      primaryButtonClassName={seasonalCardPrimaryButtonClassName}
+      secondaryButtonClassName={seasonalCardSecondaryButtonClassName}
       nickname={nickname}
       userId={user?.id}
       boundaryRef={gameAreaRef}
@@ -47,7 +54,7 @@ export function ChristmasGuestbook({
       onLoadLimitStatus={loadChristmasCardLimitStatus}
       onSubmit={async (nickname, message) => {
         const card = await submitChristmasCard(nickname, message);
-        void queryClient.invalidateQueries({ queryKey: ["christmasCards"] });
+        void queryClient.invalidateQueries({ queryKey: ["seasonalCards", "christmas"] });
         return card;
       }}
       open={isOpen}

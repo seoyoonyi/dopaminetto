@@ -24,7 +24,7 @@ import {
   getLocalActionAnimationKey,
   useMovementStore,
 } from "@/features/movement";
-import { ChristmasTreeEffectsController } from "@/features/movement/lib/ChristmasTreeEffectsController";
+import { SeasonalTreeEffectsController } from "@/features/movement/lib/SeasonalTreeEffectsController";
 import { SnowfallEffectsController } from "@/features/movement/lib/SnowfallEffectsController";
 import { TownInputController } from "@/features/movement/lib/TownInputController";
 import { TownLocalPlayerController } from "@/features/movement/lib/TownLocalPlayerController";
@@ -36,6 +36,7 @@ import {
   syncCharacterDepth,
 } from "@/features/movement/lib/characterSprite";
 import { isEditableElementFocused } from "@/features/movement/lib/domFocus";
+import { CHRISTMAS_TREE_CONFIG, type SeasonalTreeConfig } from "@/features/movement/model/config";
 import { CHARACTER_ACTION_CONFIGS } from "@/shared/constants";
 import { useSettingsDialogStore } from "@/shared/store";
 import { useGuestbookDialogStore } from "@/shared/store/useGuestbookDialogStore";
@@ -56,7 +57,7 @@ export class TownScene extends Phaser.Scene {
   private localUserId: string = "";
   private localCharacterId: CharacterId = "p-boy";
   private christmasTreeAmbientController?: AmbientSoundController;
-  private christmasTreeEffectsController?: ChristmasTreeEffectsController;
+  private seasonalTreeEffectsController?: SeasonalTreeEffectsController;
   private snowfallEffectsController?: SnowfallEffectsController;
 
   /** 스프라이트 변경이 캔버스에 반영된 프레임에서 표시 상태를 공개한다. */
@@ -94,14 +95,14 @@ export class TownScene extends Phaser.Scene {
     this.remotePlayersController = undefined;
     this.christmasTreeAmbientController?.destroy();
     this.christmasTreeAmbientController = undefined;
-    this.christmasTreeEffectsController?.destroy();
-    this.christmasTreeEffectsController = undefined;
+    this.seasonalTreeEffectsController?.destroy();
+    this.seasonalTreeEffectsController = undefined;
     this.snowfallEffectsController?.destroy();
     this.snowfallEffectsController = undefined;
     useGuestbookDialogStore.getState().setOpen(false);
   };
 
-  constructor() {
+  constructor(private readonly treeConfig: SeasonalTreeConfig = CHRISTMAS_TREE_CONFIG) {
     super("TownScene");
   }
 
@@ -124,9 +125,11 @@ export class TownScene extends Phaser.Scene {
       });
     });
 
-    this.load.audio(AMBIENT_AUDIO_KEYS.CHRISTMAS_TREE, AMBIENT_AUDIO_URLS.CHRISTMAS_TREE);
+    if (this.treeConfig.eventType === "christmas") {
+      this.load.audio(AMBIENT_AUDIO_KEYS.CHRISTMAS_TREE, AMBIENT_AUDIO_URLS.CHRISTMAS_TREE);
+    }
 
-    ChristmasTreeEffectsController.preload(this);
+    SeasonalTreeEffectsController.preload(this, this.treeConfig);
   };
 
   create = () => {
@@ -219,7 +222,10 @@ export class TownScene extends Phaser.Scene {
       getComputedStyle(this.game.canvas).getPropertyValue("--winter-town-canvas-background").trim(),
     );
 
-    const christmasTreeSources = mapLoader ? resolveChristmasTreeSources(mapLoader) : [];
+    const christmasTreeSources =
+      mapLoader && this.treeConfig.eventType === "christmas"
+        ? resolveChristmasTreeSources(mapLoader)
+        : [];
     if (
       christmasTreeSources.length > 0 &&
       this.cache?.audio?.exists(AMBIENT_AUDIO_KEYS.CHRISTMAS_TREE)
@@ -241,12 +247,13 @@ export class TownScene extends Phaser.Scene {
     }
 
     if (mapLoader) {
-      const christmasTreeEffect = mapLoader.getChristmasTreeEffect();
-      if (christmasTreeEffect) {
-        this.christmasTreeEffectsController = new ChristmasTreeEffectsController(
+      const seasonalTreeEffect = mapLoader.getSeasonalTreeEffect();
+      if (seasonalTreeEffect) {
+        this.seasonalTreeEffectsController = new SeasonalTreeEffectsController(
           this,
-          christmasTreeEffect,
+          seasonalTreeEffect,
           CHARACTER_DEPTH_BASE,
+          this.treeConfig,
           (position) => {
             if (useSettingsDialogStore.getState().isOpen) return;
             useGuestbookDialogStore.getState().setOpen(true, position);

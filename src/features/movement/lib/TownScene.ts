@@ -1,18 +1,9 @@
 /**
  * 마을 화면의 Phaser Scene으로 맵·카메라 초기화와 프레임별 갱신 흐름을 조율한다.
- * 맵·카메라, 로컬 입력·캐릭터 조작, 원격 캐릭터 표시는 전용 컨트롤러에 위임하고 환경음 갱신을 연결한다.
+ * 맵·카메라, 로컬 입력·캐릭터 조작, 원격 캐릭터 표시는 전용 컨트롤러에 위임한다.
  * 캐릭터 스프라이트는 각 설정의 originY를 기준으로 정렬한다.
  */
 import { usePlayerRenderStore } from "@/entities/player";
-import { useAmbientSoundStore } from "@/features/ambientSound";
-import {
-  AMBIENT_AUDIO_KEYS,
-  AMBIENT_AUDIO_URLS,
-  AmbientSoundController,
-  CHRISTMAS_TREE_ENTRY_DELAY_MS,
-  CHRISTMAS_TREE_SOUND_CONFIG,
-  resolveChristmasTreeSources,
-} from "@/features/ambientSound/phaser";
 import {
   CHARACTER_OPTIONS,
   CharacterId,
@@ -56,7 +47,6 @@ export class TownScene extends Phaser.Scene {
   private playerNameLabel!: Phaser.GameObjects.Text;
   private localUserId: string = "";
   private localCharacterId: CharacterId = "p-boy";
-  private christmasTreeAmbientController?: AmbientSoundController;
   private seasonalTreeEffectsController?: SeasonalTreeEffectsController;
   private snowfallEffectsController?: SnowfallEffectsController;
 
@@ -93,8 +83,6 @@ export class TownScene extends Phaser.Scene {
     this.mapCameraController = undefined;
     this.remotePlayersController?.destroy();
     this.remotePlayersController = undefined;
-    this.christmasTreeAmbientController?.destroy();
-    this.christmasTreeAmbientController = undefined;
     this.seasonalTreeEffectsController?.destroy();
     this.seasonalTreeEffectsController = undefined;
     this.snowfallEffectsController?.destroy();
@@ -124,10 +112,6 @@ export class TownScene extends Phaser.Scene {
         frameHeight: actionConfig.frameHeight,
       });
     });
-
-    if (this.treeConfig.eventType === "christmas") {
-      this.load.audio(AMBIENT_AUDIO_KEYS.CHRISTMAS_TREE, AMBIENT_AUDIO_URLS.CHRISTMAS_TREE);
-    }
 
     SeasonalTreeEffectsController.preload(this, this.treeConfig);
   };
@@ -222,30 +206,6 @@ export class TownScene extends Phaser.Scene {
       getComputedStyle(this.game.canvas).getPropertyValue("--winter-town-canvas-background").trim(),
     );
 
-    const christmasTreeSources =
-      mapLoader && this.treeConfig.eventType === "christmas"
-        ? resolveChristmasTreeSources(mapLoader)
-        : [];
-    if (
-      christmasTreeSources.length > 0 &&
-      this.cache?.audio?.exists(AMBIENT_AUDIO_KEYS.CHRISTMAS_TREE)
-    ) {
-      // 지연 대기 중 blur로 AudioContext가 suspend되지 않도록 먼저 끈다.
-      this.sound.pauseOnBlur = false;
-
-      // 입장 직후 캐롤이 갑자기 들리지 않도록 컨트롤러 생성을 한 번만 지연한다.
-      // 생성 전에는 update()가 no-op이고, 생성 후에는 기존 거리·마을·음소거 조건을 그대로 따른다.
-      // 대기 중인 타이머는 Scene shutdown/destroy 시 Phaser Clock이 함께 제거한다.
-      this.time.delayedCall(CHRISTMAS_TREE_ENTRY_DELAY_MS, () => {
-        this.christmasTreeAmbientController = new AmbientSoundController(
-          this,
-          AMBIENT_AUDIO_KEYS.CHRISTMAS_TREE,
-          christmasTreeSources,
-          CHRISTMAS_TREE_SOUND_CONFIG,
-        );
-      });
-    }
-
     if (mapLoader) {
       const seasonalTreeEffect = mapLoader.getSeasonalTreeEffect();
       if (seasonalTreeEffect) {
@@ -335,7 +295,7 @@ export class TownScene extends Phaser.Scene {
     this.remotePlayersController?.update(store.remotePlayers, delta, this.localCharacterId);
 
     // 2. 로컬 플레이어 입력 처리
-    // 입력 차단은 로컬 입력에만 적용해 원격 표시와 환경음 갱신은 계속한다.
+    // 입력 차단은 로컬 입력에만 적용해 원격 표시는 계속한다.
     const isInputFocused = isEditableElementFocused();
     const isSettingsOpen = useSettingsDialogStore.getState().isOpen;
     const isNicknameOpen = useNicknameDialogStore.getState().isOpen;
@@ -359,15 +319,5 @@ export class TownScene extends Phaser.Scene {
       );
       syncCharacterDepth(this.player, this.playerNameLabel);
     }
-
-    // 4. 캐롤의 거리 기반 볼륨 갱신
-    // villageId는 이번 프레임 입력 처리(updatePosition) 이후의 최신 값을 다시 조회해 사용한다.
-    // 사용자 볼륨/음소거 설정은 매 프레임 store snapshot을 pull해 출력 배율로 반영한다(별도 구독 없음).
-    const ambientSettings = useAmbientSoundStore.getState();
-    this.christmasTreeAmbientController?.update(
-      this.player,
-      useMovementStore.getState().villageId,
-      ambientSettings.isChristmasTreeMuted ? 0 : ambientSettings.christmasTreeVolume,
-    );
   };
 }

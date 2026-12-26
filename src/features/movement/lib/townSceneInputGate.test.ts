@@ -130,7 +130,7 @@ beforeEach(() => {
   });
   useSettingsDialogStore.setState({ isOpen: false });
   useNicknameDialogStore.setState({ isOpen: false });
-  useGuestbookDialogStore.setState({ isOpen: false });
+  useGuestbookDialogStore.setState({ isOpen: false, isOpeningDialogOpen: false });
   scene = makeScene();
 });
 
@@ -202,6 +202,21 @@ describe("TownScene.update() — 입력 차단", () => {
 
     expect(updatePosition).toHaveBeenCalledWith({ x: -4, y: 0 });
     expect(updateLocalPlayer).toHaveBeenCalledOnce();
+  });
+
+  it("신년 오프닝이 열려 있는 동안 이동과 액션을 막는다", () => {
+    const updateLocalPlayer = vi.spyOn(
+      scene.scene.localPlayerController as TownLocalPlayerController,
+      "update",
+    );
+    scene.wasd.A.isDown = true;
+    useGuestbookDialogStore.setState({ isOpeningDialogOpen: true });
+
+    scene.update(0, 16);
+
+    expect(updatePosition).not.toHaveBeenCalled();
+    expect(updateLocalPlayer).not.toHaveBeenCalled();
+    expect(remotePlayersUpdate).toHaveBeenCalledTimes(1);
   });
 
   it("방명록을 닫아도 다른 입력 차단 조건이 남아 있으면 이동을 막는다", () => {

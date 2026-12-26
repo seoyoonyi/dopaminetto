@@ -29,6 +29,7 @@ export function NewYearWishGuestbook({
       ? getOpeningViewedKey("newyear", 2027, user.id)
       : null;
   const setMenuOpen = useGuestbookDialogStore((state) => state.setOpen);
+  const setOpeningDialogOpen = useGuestbookDialogStore((state) => state.setOpeningDialogOpen);
   const [opening, setOpening] = useState<Opening | null>(null);
   const viewedKeys = useRef(new Set<string>());
 
@@ -44,15 +45,19 @@ export function NewYearWishGuestbook({
           // 저장소를 사용할 수 없으면 현재 페이지의 시청 기록만 사용한다.
         }
       }
-      setOpening(
-        viewedKey && !viewedKeys.current.has(viewedKey) ? { mode: "first", key: viewedKey } : null,
-      );
+      const nextOpening =
+        viewedKey && !viewedKeys.current.has(viewedKey)
+          ? { mode: "first" as const, key: viewedKey }
+          : null;
+      setOpeningDialogOpen(nextOpening !== null);
+      setOpening(nextOpening);
     });
 
     return () => {
       isActive = false;
+      setOpeningDialogOpen(false);
     };
-  }, [viewedKey]);
+  }, [setOpeningDialogOpen, viewedKey]);
 
   const handleReplayOpening = () => {
     if (!viewedKey) return;
@@ -61,11 +66,13 @@ export function NewYearWishGuestbook({
       key: viewedKey,
       position: useGuestbookDialogStore.getState().position,
     });
+    setOpeningDialogOpen(true);
     setMenuOpen(false);
   };
 
   const handleOpeningFinish = () => {
     if (!opening || opening.key !== viewedKey) return;
+    setOpeningDialogOpen(false);
     setOpening(null);
     if (opening.mode === "replay") {
       setMenuOpen(true, opening.position ?? undefined);

@@ -299,8 +299,13 @@ export class TownScene extends Phaser.Scene {
     const isInputFocused = isEditableElementFocused();
     const isSettingsOpen = useSettingsDialogStore.getState().isOpen;
     const isNicknameOpen = useNicknameDialogStore.getState().isOpen;
-    const isGuestbookOpen = useGuestbookDialogStore.getState().isOpen;
-    const isInputBlocked = isInputFocused || isSettingsOpen || isNicknameOpen || isGuestbookOpen;
+    const guestbookState = useGuestbookDialogStore.getState();
+    const isInputBlocked =
+      isInputFocused ||
+      isSettingsOpen ||
+      isNicknameOpen ||
+      guestbookState.isOpen ||
+      guestbookState.isOpeningDialogOpen;
 
     const localInput = this.inputController?.read(isInputBlocked);
     if (localInput) {

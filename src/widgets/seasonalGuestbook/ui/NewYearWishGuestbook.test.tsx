@@ -45,7 +45,11 @@ describe("신년 오프닝 사용자별 시청 기록", () => {
     getUser.mockReset();
     vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
     vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
-    useGuestbookDialogStore.setState({ isOpen: false, position: null });
+    useGuestbookDialogStore.setState({
+      isOpen: false,
+      isOpeningDialogOpen: false,
+      position: null,
+    });
     client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     client.setQueryData(["userInfo"], userA);
     container = document.createElement("div");
@@ -101,6 +105,15 @@ describe("신년 오프닝 사용자별 시청 기록", () => {
     expect(localStorage.getItem(legacyKey)).toBe("true");
     expect(localStorage.getItem(keyA)).toBe("true");
     expect(useGuestbookDialogStore.getState().isOpen).toBe(false);
+  });
+
+  it("오프닝이 표시될 때 타운 입력을 차단하고 종료하면 해제한다", async () => {
+    await render();
+    expect(useGuestbookDialogStore.getState().isOpeningDialogOpen).toBe(true);
+
+    await click("영상 건너뛰기");
+
+    expect(useGuestbookDialogStore.getState().isOpeningDialogOpen).toBe(false);
   });
 
   it("재생 실패만으로는 기록하지 않고 Esc로 직접 닫으면 한 번만 기록한다", async () => {
@@ -227,8 +240,13 @@ describe("신년 오프닝 사용자별 시청 기록", () => {
     expect(video()).toBeNull();
     await click("새해 영상 다시 보기");
     expect(useGuestbookDialogStore.getState().isOpen).toBe(false);
+    expect(useGuestbookDialogStore.getState().isOpeningDialogOpen).toBe(true);
     await click("영상 건너뛰기");
-    expect(useGuestbookDialogStore.getState()).toMatchObject({ isOpen: true, position });
+    expect(useGuestbookDialogStore.getState()).toMatchObject({
+      isOpen: true,
+      isOpeningDialogOpen: false,
+      position,
+    });
     await click("새해 영상 다시 보기");
     await switchUser(userB);
     expect(video()).toBeNull();

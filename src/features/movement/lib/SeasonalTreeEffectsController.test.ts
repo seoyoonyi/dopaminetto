@@ -2,7 +2,7 @@ import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCount
 import * as Phaser from "phaser";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { CHRISTMAS_TREE_CONFIG } from "../model/config";
+import { CHRISTMAS_TREE_CONFIG, NEW_YEAR_TREE_CONFIG } from "../model/config";
 import { SeasonalTreeEffectsController } from "./SeasonalTreeEffectsController";
 
 // 실제 phaser는 window가 필요하므로 컨트롤러가 런타임에 쓰는 텍스처 필터 상수만 둔다.
@@ -328,6 +328,42 @@ describe("SeasonalTreeEffectsController", () => {
     expect(tree.countIcon.y).toBe(602);
   });
 
+  it("신년 메시지 개수는 왼쪽 편지 아이콘과 같은 색으로 표시한다", () => {
+    useChristmasCardCountStore.setState({ count: 3 });
+    const tree = createTreeHarness();
+    tree.countLabel.height = 14;
+    const config = { ...NEW_YEAR_TREE_CONFIG, cardUrl: "" };
+
+    new SeasonalTreeEffectsController(
+      tree.scene as never,
+      { id: 436, name: "christmas-tree", x: 734, y: 857 },
+      1000,
+      config,
+      vi.fn(),
+    );
+
+    expect(tree.scene.add.text).toHaveBeenCalledWith(
+      744,
+      625,
+      "",
+      expect.objectContaining({ color: "#92532c", fontSize: "13px" }),
+    );
+    expect(tree.scene.add.graphics).not.toHaveBeenCalledWith(
+      expect.objectContaining({ x: 752, y: 630 }),
+    );
+    expect(tree.countIcon.setDisplaySize).toHaveBeenCalledWith(15, 11);
+    expect(tree.countIconShadow.setTint).toHaveBeenCalledWith(0x2b1608);
+    expect(tree.countIconShadow.setAlpha).toHaveBeenCalledWith(0.2);
+    expect(tree.countIconShadow.setDisplaySize).toHaveBeenCalledWith(15, 11);
+    expect(tree.countIconShadow.x).toBe(tree.countIcon.x + 1);
+    expect(tree.countIconShadow.y).toBe(tree.countIcon.y + 1);
+    expect(tree.countLabel.setShadow).toHaveBeenCalledWith(1, 1, "rgba(43, 22, 8, 0.45)", 1);
+    expect(tree.countIcon.x).toBe(726);
+    expect(tree.countLabel.x).toBe(748);
+    expect(tree.countIcon.y).toBe(663);
+    expect(tree.countLabel.y).toBe(675);
+  });
+
   it("글자 높이가 홀수여도 아이콘과 숫자를 정수 좌표에 두고 세로 가운데를 맞춘다", () => {
     useChristmasCardCountStore.setState({ count: 63 });
     const tree = createTreeHarness();
@@ -632,9 +668,22 @@ function createTreeHarness({ withPreFX = true } = {}) {
     setOrigin: vi.fn().mockReturnThis(),
     setDepth: vi.fn().mockReturnThis(),
     setScale: vi.fn().mockReturnThis(),
+    setDisplaySize: vi.fn().mockReturnThis(),
     setVisible: vi.fn().mockReturnThis(),
     destroy: vi.fn(),
   };
+  const countIconShadow = {
+    x: 0,
+    y: 0,
+    setOrigin: vi.fn().mockReturnThis(),
+    setDepth: vi.fn().mockReturnThis(),
+    setTint: vi.fn().mockReturnThis(),
+    setAlpha: vi.fn().mockReturnThis(),
+    setDisplaySize: vi.fn().mockReturnThis(),
+    setVisible: vi.fn().mockReturnThis(),
+    destroy: vi.fn(),
+  };
+  let newYearCountIconCalls = 0;
   const iconTexture = { setFilter: vi.fn() };
   const decoration = {
     setOrigin: vi.fn().mockReturnThis(),
@@ -658,14 +707,18 @@ function createTreeHarness({ withPreFX = true } = {}) {
     countLabel,
     countBox,
     countIcon,
+    countIconShadow,
     iconTexture,
     input,
     emit: (event: string, ...args: unknown[]) => handlers.get(event)?.(...args),
     scene: {
       add: {
         image: vi.fn((_x: number, _y: number, key: string) => {
-          if (key === "christmas-tree-card") return cardImages.shift();
-          return key === "christmas-tree-card-count-icon" ? countIcon : base;
+          if (key.endsWith("-tree-card")) return cardImages.shift();
+          if (key === "newyear-tree-card-count-icon") {
+            return newYearCountIconCalls++ === 0 ? countIconShadow : countIcon;
+          }
+          return key.endsWith("-tree-card-count-icon") ? countIcon : base;
         }),
         sprite: vi.fn(() => decoration),
         text: vi.fn((_x: number, _y: number, content: string) =>
@@ -748,6 +801,7 @@ function createCountLabel() {
     setDepth: vi.fn().mockReturnThis(),
     setVisible: vi.fn().mockReturnThis(),
     setText: vi.fn().mockReturnThis(),
+    setShadow: vi.fn().mockReturnThis(),
     destroy: vi.fn(),
   };
 }

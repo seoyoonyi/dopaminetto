@@ -66,6 +66,9 @@ type DisplayObject = {
   };
   setTexture: (key: string, frame?: number) => DisplayObject;
   setScale: () => DisplayObject;
+  setDisplaySize: () => DisplayObject;
+  setTint: () => DisplayObject;
+  setAlpha: () => DisplayObject;
   setOrigin: () => DisplayObject;
   setFlipX: () => DisplayObject;
   setFrame: () => DisplayObject;
@@ -73,6 +76,7 @@ type DisplayObject = {
   play: (key: string) => DisplayObject;
   setPosition: (x: number, y: number) => DisplayObject;
   setText: (text: string) => DisplayObject;
+  setShadow: () => DisplayObject;
   setVisible: (visible: boolean) => DisplayObject;
   setInteractive: () => DisplayObject;
   getCenter: () => { x: number; y: number };
@@ -133,6 +137,9 @@ function makeDisplayObject(x: number, y: number, text?: string): DisplayObject {
       return this;
     },
     setScale: () => object,
+    setDisplaySize: () => object,
+    setTint: () => object,
+    setAlpha: () => object,
     setOrigin: () => object,
     setFlipX: () => object,
     setFrame: () => object,
@@ -152,6 +159,7 @@ function makeDisplayObject(x: number, y: number, text?: string): DisplayObject {
       this.text = nextText;
       return this;
     },
+    setShadow: () => object,
     setVisible: () => object,
     setInteractive: () => object,
     getCenter: () => ({ x: 734, y: 678.5 }),

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { MapLoader } from "@/entities/village";
-import { CHRISTMAS_TREE_CONFIG } from "@/features/movement/model/config";
+import { CHRISTMAS_TREE_CONFIG, NEW_YEAR_TREE_CONFIG } from "@/features/movement/model/config";
 import { useMovementStore } from "@/features/movement/model/useMovementStore";
 import { useSettingsDialogStore } from "@/shared/store";
 import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
@@ -19,6 +19,7 @@ const newYearTree = {
   decorationUrl: "/fixtures/ornaments.png",
   cardUrl: "/fixtures/wish.png",
   countIconUrl: "/fixtures/badge.png",
+  countTextColor: "#92532c",
   hoverText: "새해 소원을 남겨보세요!",
 } as const;
 
@@ -63,11 +64,11 @@ describe("TownScene 시즌 트리 연동", () => {
     );
     expect(scene.load.image).toHaveBeenCalledWith(
       "newyear-tree-card",
-      CHRISTMAS_TREE_CONFIG.cardUrl,
+      NEW_YEAR_TREE_CONFIG.cardUrl,
     );
     expect(scene.load.image).toHaveBeenCalledWith(
       "newyear-tree-card-count-icon",
-      CHRISTMAS_TREE_CONFIG.countIconUrl,
+      NEW_YEAR_TREE_CONFIG.countIconUrl,
     );
     expect(sprites.some((sprite) => sprite.texture?.key === "newyear-tree-decoration")).toBe(true);
     expect(

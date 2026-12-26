@@ -26,6 +26,8 @@ function getTreeKeys(eventType: SeasonalTreeConfig["eventType"]) {
 const CARD_OFFSET_X = 24;
 const CARD_OFFSET_Y = -223;
 const CARD_DISPLAY_WIDTH = 68;
+const NEW_YEAR_CARD_OFFSET_X = -14;
+const NEW_YEAR_CARD_OFFSET_Y = -5;
 /**
  * 개수 뱃지는 카드 가로 중심에 맞춰 카드 위에 두고, 글자가 늘면 좌우로 같은 폭만큼 넓어진다.
  * 카드 윗변 가운데까지 올라온 리본을 가리지 않도록 뱃지 아래 끝을 카드 윗변보다 이만큼 띄운다.
@@ -40,13 +42,20 @@ const COUNT_BADGE_FILL_COLOR = 0xc62026;
 const COUNT_BADGE_BORDER_COLOR = 0xfff1cc;
 const COUNT_BADGE_BORDER_WIDTH = 1;
 const COUNT_BADGE_BORDER_ALPHA = 0.7;
-const COUNT_BADGE_TEXT_COLOR = "#fff8e7";
 /** 대표 엽서보다 튀지 않으면서 13px보다 또렷하게 읽히는 크기다. stroke·그림자 없이 글꼴 크기로만 굵기를 낸다. */
 const COUNT_BADGE_FONT_SIZE = "15px";
 /** 숫자 앞 편지 아이콘 PNG의 원본 크기. 픽셀이 번지지 않도록 확대 없이 1배로 그린다. */
 const COUNT_BADGE_ICON_WIDTH = 15;
 const COUNT_BADGE_ICON_HEIGHT = 11;
 const COUNT_BADGE_ICON_GAP = 5;
+const NEW_YEAR_POUCH_COUNT_CENTER_OFFSET_Y = 39;
+const NEW_YEAR_COUNT_ICON_WIDTH = 15;
+const NEW_YEAR_COUNT_ICON_HEIGHT = 11;
+const NEW_YEAR_COUNT_ICON_OFFSET_X = -5;
+const NEW_YEAR_COUNT_ICON_GAP = 2;
+const NEW_YEAR_COUNT_FONT_SIZE = "13px";
+const NEW_YEAR_COUNT_SHADOW_COLOR = "rgba(43, 22, 8, 0.45)";
+const NEW_YEAR_COUNT_SHADOW_OFFSET = 1;
 /** 개수가 아무리 커져도 뱃지 폭이 일정 이상 늘지 않도록 이 값을 넘으면 "999+"로 줄여 표시한다. */
 const COUNT_BADGE_MAX_DISPLAY_COUNT = 999;
 /**
@@ -96,7 +105,7 @@ export class SeasonalTreeEffectsController {
       frameWidth: SEASONAL_TREE_FRAME_WIDTH,
       frameHeight: SEASONAL_TREE_FRAME_HEIGHT,
     });
-    scene.load.image(keys.card, config.cardUrl);
+    if (config.cardUrl) scene.load.image(keys.card, config.cardUrl);
     scene.load.image(keys.countIcon, config.countIconUrl);
   }
 
@@ -105,12 +114,14 @@ export class SeasonalTreeEffectsController {
   private readonly decoration: Phaser.GameObjects.Sprite;
   private readonly hint: Phaser.GameObjects.Container;
   /** 장식 전용 대표 카드와 개수 뱃지. interactive가 아니므로 트리 입력 판정을 가리지 않는다. */
-  private readonly card: Phaser.GameObjects.Image;
+  private readonly card?: Phaser.GameObjects.Image;
   private readonly cardShadow?: Phaser.GameObjects.Image;
-  private readonly countBadgeBox: Phaser.GameObjects.Graphics;
+  private readonly countBadgeBox?: Phaser.GameObjects.Graphics;
   private readonly countBadgeIcon: Phaser.GameObjects.Image;
+  private readonly countBadgeIconShadow?: Phaser.GameObjects.Image;
   private readonly countBadgeCenterX: number;
   private readonly countBadgeBottom: number;
+  private readonly countBadgeCenterY?: number;
   private readonly countBadgeText: Phaser.GameObjects.Text;
   private readonly unsubscribeMessageCount: () => void;
   /** WebGL이 아니면 preFX가 없으므로 glow 없이 기존 인터랙션만 유지한다. */
@@ -201,11 +212,12 @@ export class SeasonalTreeEffectsController {
     this.decoration.play(keys.animation);
 
     // 트리와 같은 depth로 장식 뒤에 생성해 가지에 매달린 장식처럼 트리와 장식 위에 그린다.
-    const cardX = effect.x + CARD_OFFSET_X;
-    const cardTop = effect.y + CARD_OFFSET_Y;
+    const isNewYear = config.eventType === "newyear";
+    const cardX = effect.x + CARD_OFFSET_X + (isNewYear ? NEW_YEAR_CARD_OFFSET_X : 0);
+    const cardTop = effect.y + CARD_OFFSET_Y + (isNewYear ? NEW_YEAR_CARD_OFFSET_Y : 0);
     // 같은 텍스처를 단색으로 칠해 투명 영역을 뺀 실루엣 그림자를 만들고, 카드보다 먼저 생성해 뒤에 그린다.
     // Canvas 렌더러는 tintFill을 지원하지 않아 반투명 카드 잔상이 되므로 WebGL(preFX 존재)에서만 만든다.
-    if (this.base.preFX) {
+    if (config.cardUrl && this.base.preFX) {
       this.cardShadow = scene.add
         .image(cardX + CARD_SHADOW_OFFSET_X, cardTop + CARD_SHADOW_OFFSET_Y, keys.card)
         .setOrigin(0.5, 0)
@@ -214,16 +226,29 @@ export class SeasonalTreeEffectsController {
         .setDepth(depth);
       this.cardShadow.setScale(CARD_DISPLAY_WIDTH / this.cardShadow.width);
     }
-    this.card = scene.add.image(cardX, cardTop, keys.card).setOrigin(0.5, 0).setDepth(depth);
-    this.card.setScale(CARD_DISPLAY_WIDTH / this.card.width);
+    if (config.cardUrl) {
+      this.card = scene.add.image(cardX, cardTop, keys.card).setOrigin(0.5, 0).setDepth(depth);
+      this.card.setScale(CARD_DISPLAY_WIDTH / this.card.width);
+    }
 
     const badgeBottom = cardTop - COUNT_BADGE_GAP_ABOVE_CARD;
     this.countBadgeCenterX = cardX;
     this.countBadgeBottom = badgeBottom;
-    this.countBadgeBox = scene.add.graphics({ x: cardX, y: badgeBottom }).setDepth(depth);
+    this.countBadgeCenterY = isNewYear ? cardTop + NEW_YEAR_POUCH_COUNT_CENTER_OFFSET_Y : undefined;
+    if (!isNewYear) {
+      this.countBadgeBox = scene.add.graphics({ x: cardX, y: badgeBottom }).setDepth(depth);
+    }
     // 같은 depth에서는 생성 순서대로 그려지므로 배경 → 아이콘 → 숫자 순으로 만든다.
     // 가로·세로 위치는 숫자 폭과 높이에 맞춰 setMessageCount에서 정한다.
     scene.textures.get(keys.countIcon).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    if (isNewYear) {
+      this.countBadgeIconShadow = scene.add
+        .image(cardX, badgeBottom, keys.countIcon)
+        .setOrigin(0, 0)
+        .setTint(CARD_SHADOW_COLOR)
+        .setAlpha(COUNT_BADGE_SHADOW_ALPHA)
+        .setDepth(depth);
+    }
     this.countBadgeIcon = scene.add
       .image(cardX, badgeBottom, keys.countIcon)
       .setOrigin(0, 0)
@@ -231,11 +256,19 @@ export class SeasonalTreeEffectsController {
     this.countBadgeText = scene.add
       .text(cardX, badgeBottom, "", {
         fontFamily: "galmuri9",
-        fontSize: COUNT_BADGE_FONT_SIZE,
-        color: COUNT_BADGE_TEXT_COLOR,
+        fontSize: isNewYear ? NEW_YEAR_COUNT_FONT_SIZE : COUNT_BADGE_FONT_SIZE,
+        color: config.countTextColor,
       })
       .setOrigin(0, 1)
       .setDepth(depth);
+    if (isNewYear) {
+      this.countBadgeText.setShadow(
+        NEW_YEAR_COUNT_SHADOW_OFFSET,
+        NEW_YEAR_COUNT_SHADOW_OFFSET,
+        NEW_YEAR_COUNT_SHADOW_COLOR,
+        1,
+      );
+    }
     // 오브젝트는 다시 만들지 않고, 개수가 바뀔 때 뱃지 문구와 배경만 다시 그린다.
     this.setMessageCount(useChristmasCardCountStore.getState().count);
     this.unsubscribeMessageCount = useChristmasCardCountStore.subscribe((state, previous) => {
@@ -246,7 +279,8 @@ export class SeasonalTreeEffectsController {
   /** 최초 조회 전(null)에는 뱃지를 숨기고, 개수가 있으면 숫자 폭에 맞춰 배경을 다시 그리고 아이콘·숫자를 세로 가운데에 둔다. */
   private setMessageCount(count: number | null): void {
     const visible = count !== null;
-    this.countBadgeBox.setVisible(visible);
+    this.countBadgeBox?.setVisible(visible);
+    this.countBadgeIconShadow?.setVisible(visible);
     this.countBadgeIcon.setVisible(visible);
     this.countBadgeText.setVisible(visible);
     if (!visible) return;
@@ -261,11 +295,30 @@ export class SeasonalTreeEffectsController {
     const inkWidth = Math.ceil(
       this.countBadgeText.context.measureText(label).actualBoundingBoxRight,
     );
+    if (!this.countBadgeBox && this.countBadgeCenterY !== undefined) {
+      const width = NEW_YEAR_COUNT_ICON_WIDTH + NEW_YEAR_COUNT_ICON_GAP + inkWidth;
+      const left = Math.round(this.countBadgeCenterX - width / 2);
+      this.countBadgeIcon.setDisplaySize(NEW_YEAR_COUNT_ICON_WIDTH, NEW_YEAR_COUNT_ICON_HEIGHT);
+      this.countBadgeIcon.x = left + NEW_YEAR_COUNT_ICON_OFFSET_X;
+      this.countBadgeIcon.y = Math.round(this.countBadgeCenterY - NEW_YEAR_COUNT_ICON_HEIGHT / 2);
+      if (this.countBadgeIconShadow) {
+        this.countBadgeIconShadow.setDisplaySize(
+          NEW_YEAR_COUNT_ICON_WIDTH,
+          NEW_YEAR_COUNT_ICON_HEIGHT,
+        );
+        this.countBadgeIconShadow.x = this.countBadgeIcon.x + NEW_YEAR_COUNT_SHADOW_OFFSET;
+        this.countBadgeIconShadow.y = this.countBadgeIcon.y + NEW_YEAR_COUNT_SHADOW_OFFSET;
+      }
+      this.countBadgeText.x = left + NEW_YEAR_COUNT_ICON_WIDTH + NEW_YEAR_COUNT_ICON_GAP;
+      this.countBadgeText.y = Math.round(this.countBadgeCenterY + textHeight / 2);
+      return;
+    }
+
     const width =
       COUNT_BADGE_PADDING_X * 2 + COUNT_BADGE_ICON_WIDTH + COUNT_BADGE_ICON_GAP + inkWidth;
     // 숫자가 아이콘보다 낮아도 아이콘이 상하 여백을 침범하지 않도록 둘 중 큰 높이를 기준으로 한다.
     const height = Math.max(textHeight, COUNT_BADGE_ICON_HEIGHT) + COUNT_BADGE_PADDING_Y * 2;
-    const box = this.countBadgeBox;
+    const box = this.countBadgeBox!;
     box.clear();
     box.fillStyle(CARD_SHADOW_COLOR, COUNT_BADGE_SHADOW_ALPHA);
     box.fillRoundedRect(
@@ -312,8 +365,9 @@ export class SeasonalTreeEffectsController {
     this.base.destroy();
     this.decoration.destroy();
     this.cardShadow?.destroy();
-    this.card.destroy();
-    this.countBadgeBox.destroy();
+    this.card?.destroy();
+    this.countBadgeBox?.destroy();
+    this.countBadgeIconShadow?.destroy();
     this.countBadgeIcon.destroy();
     this.countBadgeText.destroy();
   }

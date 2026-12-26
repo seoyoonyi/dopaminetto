@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { MapLoader } from "@/entities/village";
+import { CHRISTMAS_TREE_CONFIG } from "@/features/movement/model/config";
 import { useMovementStore } from "@/features/movement/model/useMovementStore";
 import { useSettingsDialogStore } from "@/shared/store";
 import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
@@ -43,16 +44,42 @@ describe("TownScene 시즌 트리 연동", () => {
     vi.restoreAllMocks();
   });
 
-  it("트리 본체와 24프레임 장식 시트를 미리 불러온다", () => {
-    const { scene } = makeScene();
+  it("기본 신년 설정으로 트리 본체와 24프레임 장식 시트를 미리 불러온다", () => {
+    useMovementStore.setState({ mapLoader: townMap });
+    const { scene, sprites, labels } = makeScene();
 
     scene.preload();
+    scene.create();
 
     expect(scene.load.audio).not.toHaveBeenCalled();
     expect(scene.load.image).toHaveBeenCalledWith(
       "christmas-tree-base",
       "/assets/images/christmas-tree-base.png",
     );
+    expect(scene.load.spritesheet).toHaveBeenCalledWith(
+      "newyear-tree-decoration",
+      "/assets/images/newyear-tree-decoration.png",
+      { frameWidth: 320, frameHeight: 357 },
+    );
+    expect(scene.load.image).toHaveBeenCalledWith(
+      "newyear-tree-card",
+      CHRISTMAS_TREE_CONFIG.cardUrl,
+    );
+    expect(scene.load.image).toHaveBeenCalledWith(
+      "newyear-tree-card-count-icon",
+      CHRISTMAS_TREE_CONFIG.countIconUrl,
+    );
+    expect(sprites.some((sprite) => sprite.texture?.key === "newyear-tree-decoration")).toBe(true);
+    expect(
+      labels.some((label) => label.text === "트리를 클릭하고\n✨ 새해 소원 카드를 남겨보세요!"),
+    ).toBe(true);
+  });
+
+  it("크리스마스 설정을 지정하면 기존 장식과 문구 설정을 유지한다", () => {
+    const { scene } = makeScene(CHRISTMAS_TREE_CONFIG);
+
+    scene.preload();
+
     expect(scene.load.spritesheet).toHaveBeenCalledWith(
       "christmas-tree-decoration",
       "/assets/images/christmas-tree-decoration.png",
@@ -96,7 +123,7 @@ describe("TownScene 시즌 트리 연동", () => {
         getSeasonalTreeEffect: () => ({ id: 436, name: "christmas-tree", x: 734, y: 857 }),
       } as never,
     });
-    const { scene } = makeScene();
+    const { scene } = makeScene(CHRISTMAS_TREE_CONFIG);
 
     scene.create();
 
@@ -113,7 +140,7 @@ describe("TownScene 시즌 트리 연동", () => {
         getSeasonalTreeEffect: () => ({ id: 436, name: "christmas-tree", x: 734, y: 857 }),
       } as never,
     });
-    const { scene, events, images, sprites } = makeScene();
+    const { scene, events, images, sprites } = makeScene(CHRISTMAS_TREE_CONFIG);
 
     scene.create();
     const treeBase = images.find((image) => image.texture?.key === "christmas-tree-base");
@@ -148,14 +175,14 @@ describe("TownScene 시즌 트리 연동", () => {
       getSeasonalTreeEffect: () => ({ id: 436, name: "christmas-tree", x: 734, y: 857 }),
     } as never;
     useMovementStore.setState({ mapLoader });
-    const first = makeScene();
+    const first = makeScene(CHRISTMAS_TREE_CONFIG);
     first.scene.create();
     // 개수 조회 전에는 뱃지 문구가 비어 있으므로 빈 Text가 개수 뱃지다.
     const firstBadge = first.labels.find((label) => label.text === "");
     first.events.emit("shutdown");
 
     useMovementStore.setState({ mapLoader });
-    const second = makeScene();
+    const second = makeScene(CHRISTMAS_TREE_CONFIG);
     second.scene.create();
     const secondBadge = second.labels.find((label) => label.text === "");
     useChristmasCardCountStore.getState().setCount(7);
@@ -177,7 +204,7 @@ describe("TownScene 시즌 트리 연동", () => {
       } as never,
     });
     useSettingsDialogStore.setState({ isOpen: true });
-    const { scene, images } = makeScene();
+    const { scene, images } = makeScene(CHRISTMAS_TREE_CONFIG);
 
     scene.create();
     const treeBase = images.find((image) => image.texture?.key === "christmas-tree-base");

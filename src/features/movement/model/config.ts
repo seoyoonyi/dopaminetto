@@ -32,6 +32,15 @@ export const CHRISTMAS_TREE_CONFIG: SeasonalTreeConfig = {
   hoverText: "트리를 클릭하고\n❤️ 크리스마스 카드를 남겨보세요!",
 };
 
+export const NEW_YEAR_TREE_CONFIG: SeasonalTreeConfig = {
+  eventType: "newyear",
+  decorationUrl: "/assets/images/newyear-tree-decoration.png",
+  // shortcut: 신년 엽서 에셋이 준비되기 전까지 기존 엽서 이미지를 유지한다.
+  cardUrl: CHRISTMAS_TREE_CONFIG.cardUrl,
+  countIconUrl: CHRISTMAS_TREE_CONFIG.countIconUrl,
+  hoverText: "트리를 클릭하고\n✨ 새해 소원 카드를 남겨보세요!",
+};
+
 export const INITIAL_POSITION: Position = {
   x: 0,
   y: 0,

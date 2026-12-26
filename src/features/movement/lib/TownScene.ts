@@ -27,7 +27,7 @@ import {
   syncCharacterDepth,
 } from "@/features/movement/lib/characterSprite";
 import { isEditableElementFocused } from "@/features/movement/lib/domFocus";
-import { CHRISTMAS_TREE_CONFIG, type SeasonalTreeConfig } from "@/features/movement/model/config";
+import { NEW_YEAR_TREE_CONFIG, type SeasonalTreeConfig } from "@/features/movement/model/config";
 import { CHARACTER_ACTION_CONFIGS } from "@/shared/constants";
 import { useSettingsDialogStore } from "@/shared/store";
 import { useGuestbookDialogStore } from "@/shared/store/useGuestbookDialogStore";
@@ -90,7 +90,7 @@ export class TownScene extends Phaser.Scene {
     useGuestbookDialogStore.getState().setOpen(false);
   };
 
-  constructor(private readonly treeConfig: SeasonalTreeConfig = CHRISTMAS_TREE_CONFIG) {
+  constructor(private readonly treeConfig: SeasonalTreeConfig = NEW_YEAR_TREE_CONFIG) {
     super("TownScene");
   }
 

@@ -29,13 +29,13 @@ describe("fetchSeasonalCards", () => {
       totalCount: 8,
     });
     const [url] = fetch.mock.calls[0];
-    expect(String(url)).toContain("event_type=eq.christmas");
+    expect(new URL(String(url)).searchParams.get("event_type")).toBe("in.(christmas)");
     expect(new URL(String(url)).searchParams.get("order")).toBe("created_at.desc,id.desc");
     expect(new URL(String(url)).searchParams.get("offset")).toBe("6");
     expect(new URL(String(url)).searchParams.get("limit")).toBe("6");
   });
 
-  it("newyear event_type만 조회한다", async () => {
+  it("요청한 이벤트 타입만 조회한다", async () => {
     const fetch = vi.fn().mockResolvedValue(
       new Response("[]", {
         status: 200,
@@ -48,7 +48,27 @@ describe("fetchSeasonalCards", () => {
     });
 
     await fetchSeasonalCards(client, "newyear", 1);
-    expect(String(fetch.mock.calls[0][0])).toContain("event_type=eq.newyear");
+    expect(new URL(String(fetch.mock.calls[0][0])).searchParams.get("event_type")).toBe(
+      "in.(newyear)",
+    );
+  });
+
+  it("전체 보기는 두 이벤트 카드를 함께 조회한다", async () => {
+    const fetch = vi.fn().mockResolvedValue(
+      new Response("[]", {
+        status: 200,
+        headers: { "Content-Range": "*/0", "Content-Type": "application/json" },
+      }),
+    );
+    const client = createClient("https://example.test", "test-key", {
+      global: { fetch },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+
+    await fetchSeasonalCards(client, "all", 1);
+    expect(new URL(String(fetch.mock.calls[0][0])).searchParams.get("event_type")).toBe(
+      "in.(christmas,newyear)",
+    );
   });
 
   it("조회 오류를 호출자에게 전달한다", async () => {

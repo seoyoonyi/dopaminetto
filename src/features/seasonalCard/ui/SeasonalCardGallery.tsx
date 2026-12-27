@@ -18,6 +18,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 
 import { useSeasonalCardsQuery } from "../hooks/useSeasonalCardsQuery";
+import { CHRISTMAS_CARD_DESIGN } from "../model/christmasCardDesign";
+import { NEW_YEAR_WISH_CARD_DESIGN } from "../model/newYearWishCardDesign";
 import { DEFAULT_SEASONAL_CARD_THEME, SEASONAL_CARD_PAGE_SIZE } from "../model/seasonalCard";
 import type {
   SeasonalCard,
@@ -26,20 +28,23 @@ import type {
   SeasonalCardTheme,
 } from "../model/seasonalCard";
 import { SeasonalCardGallerySkeleton } from "./SeasonalCardGallerySkeleton";
-import { seasonalCardSecondaryButtonClassName } from "./seasonalCardButtonStyles";
+import { seasonalCardButtonClassNames } from "./seasonalCardButtonStyles";
 
 interface SeasonalCardGalleryProps {
-  eventType: SeasonalCardEventType;
+  eventType: SeasonalCardEventType | "all";
   page: number;
   onPageChange: (page: number) => void;
-  onLoadCards: (page: number) => Promise<SeasonalCardPage>;
+  onLoadCards: (
+    eventType: SeasonalCardEventType | "all",
+    page: number,
+  ) => Promise<SeasonalCardPage>;
   onSelect: (card: SeasonalCard) => void;
   selectedCardId?: number;
   getScrollTop?: () => number;
   onScrollTopChange?: (scrollTop: number) => void;
   userId?: string;
   eventName?: string;
-  theme?: Pick<SeasonalCardTheme, "textSecondary" | "textStrong">;
+  theme?: Partial<SeasonalCardTheme>;
 }
 
 function setScrollTopImmediately(element: HTMLElement, top: number) {
@@ -61,7 +66,7 @@ export function SeasonalCardGallery({
   onScrollTopChange,
   userId,
   eventName = "시즌",
-  theme = DEFAULT_SEASONAL_CARD_THEME,
+  theme,
 }: SeasonalCardGalleryProps) {
   const query = useSeasonalCardsQuery(onLoadCards, eventType, page);
   const [api, setApi] = useState<CarouselApi>();
@@ -155,7 +160,10 @@ export function SeasonalCardGallery({
           <CarouselItem
             key={index}
             aria-label={`${index + 1}페이지`}
-            className="min-h-[117.75rem] sm:min-h-[58.5rem] lg:min-h-[38.75rem]"
+            className={cn(
+              "min-h-[117.75rem] sm:min-h-[58.5rem] lg:min-h-[38.75rem]",
+              query.data?.cards.length === 0 && "flex flex-col",
+            )}
             inert={index + 1 !== page}
           >
             {index + 1 !== page ? null : query.isPending || query.isPlaceholderData ? (
@@ -166,7 +174,7 @@ export function SeasonalCardGallery({
                   카드를 불러오지 못했어요.
                 </p>
                 <Button
-                  className={`font-display w-32 ${seasonalCardSecondaryButtonClassName}`}
+                  className={`font-display w-32 ${seasonalCardButtonClassNames.secondary}`}
                   onClick={() => void query.refetch()}
                   type="button"
                   variant="outline"
@@ -176,7 +184,7 @@ export function SeasonalCardGallery({
               </div>
             ) : query.data.cards.length === 0 ? (
               <p
-                className="flex min-h-64 items-center justify-center text-sm text-[var(--seasonal-card-text)]"
+                className="flex min-h-64 flex-1 items-center justify-center text-base text-[var(--seasonal-card-text)]"
                 role="status"
               >
                 아직 작성된 카드가 없어요.
@@ -191,6 +199,15 @@ export function SeasonalCardGallery({
               >
                 {query.data.cards.map((card) => {
                   const isOwnedCard = Boolean(userId && card.user_id === userId);
+                  const cardPresentation =
+                    card.event_type === "newyear"
+                      ? NEW_YEAR_WISH_CARD_DESIGN
+                      : CHRISTMAS_CARD_DESIGN;
+                  const cardTheme = {
+                    ...DEFAULT_SEASONAL_CARD_THEME,
+                    ...cardPresentation.theme,
+                    ...(card.event_type === eventType ? theme : undefined),
+                  };
                   const cardButton = (
                     <button
                       data-owned-card={isOwnedCard ? "true" : undefined}
@@ -200,26 +217,36 @@ export function SeasonalCardGallery({
                         `relative isolate flex h-full min-h-76 w-full cursor-pointer
                         flex-col gap-4 overflow-visible rounded-xl
                         border border-[#e6d3b4]
-                        bg-transparent
                         p-4 text-left text-[var(--seasonal-card-text)]
                         shadow-[0_2px_8px_rgba(113,59,32,0.08)]
                         transition-[background-color,border-color,box-shadow]
                         duration-300 ease-out
-                        hover:bg-[#fbefdc]
                         hover:border-[#c8a88b]
                         hover:shadow-[inset_0_0_18px_rgba(255,255,255,0.55),0_4px_18px_rgba(113,59,32,0.16)]
                         active:scale-[0.99]
                         before:pointer-events-none before:absolute before:inset-0
                         before:-z-10 before:rounded-[inherit]
                         seasonal-card-tile
-                        before:bg-[length:512px_512px]
-                        before:bg-repeat before:opacity-20
+                        before:opacity-20
                         focus-visible:outline-2
                         focus-visible:outline-offset-2
                         focus-visible:outline-[#dda65a]`,
                         isOwnedCard &&
                           "border-[#c98b65] bg-[#fff2e4] hover:border-[#a56b48] hover:bg-[#f9e3cc]",
+                        card.event_type === "newyear"
+                          ? "bg-[#fbddea] hover:bg-[#f5d5e2] before:bg-[length:100%_auto] before:bg-no-repeat before:bg-center"
+                          : "bg-transparent hover:bg-[#fbefdc] before:bg-[length:512px_512px] before:bg-repeat",
                       )}
+                      style={
+                        {
+                          "--seasonal-card-background-image": `url("${cardTheme.cardBackgroundImage}")`,
+                          "--seasonal-card-accent": cardTheme.accent,
+                          "--seasonal-card-accent-hover": cardTheme.accentHover,
+                          "--seasonal-card-text": cardTheme.text,
+                          "--seasonal-card-text-strong": cardTheme.textStrong,
+                          "--seasonal-card-text-secondary": cardTheme.textSecondary,
+                        } as CSSProperties
+                      }
                       onClick={() => onSelect(card)}
                       onFocus={(event) => {
                         if (isOwnedCard && event.currentTarget.matches(":focus-visible")) {
@@ -268,8 +295,8 @@ export function SeasonalCardGallery({
                             className="border border-[var(--seasonal-card-text-strong)] bg-[var(--seasonal-card-text-secondary)] text-[#fff8ee]"
                             style={
                               {
-                                "--seasonal-card-text-secondary": theme.textSecondary,
-                                "--seasonal-card-text-strong": theme.textStrong,
+                                "--seasonal-card-text-secondary": cardTheme.textSecondary,
+                                "--seasonal-card-text-strong": cardTheme.textStrong,
                               } as CSSProperties
                             }
                             side="top"

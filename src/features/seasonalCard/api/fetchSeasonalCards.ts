@@ -5,14 +5,14 @@ import type { SeasonalCard, SeasonalCardEventType } from "../model/seasonalCard"
 
 export async function fetchSeasonalCards(
   supabase: SupabaseClient,
-  eventType: SeasonalCardEventType,
+  eventType: SeasonalCardEventType | "all",
   page: number,
 ) {
   const start = Math.max(0, page - 1) * SEASONAL_CARD_PAGE_SIZE;
   const { data, error, count } = await supabase
     .from("seasonal_cards")
     .select("id, created_at, nickname, content, event_type, user_id", { count: "exact" })
-    .eq("event_type", eventType)
+    .in("event_type", eventType === "all" ? ["christmas", "newyear"] : [eventType])
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .range(start, start + SEASONAL_CARD_PAGE_SIZE - 1);

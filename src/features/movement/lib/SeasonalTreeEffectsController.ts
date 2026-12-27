@@ -1,5 +1,5 @@
 import type { SeasonalTreeEffect } from "@/entities/village";
-import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
+import { useSeasonalCardCountStore } from "@/shared/store/useSeasonalCardCountStore";
 import * as Phaser from "phaser";
 
 import type { SeasonalTreeConfig } from "../model/config";
@@ -237,9 +237,10 @@ export class SeasonalTreeEffectsController {
       .setOrigin(0, 1)
       .setDepth(depth);
     // 오브젝트는 다시 만들지 않고, 개수가 바뀔 때 뱃지 문구와 배경만 다시 그린다.
-    this.setMessageCount(useChristmasCardCountStore.getState().count);
-    this.unsubscribeMessageCount = useChristmasCardCountStore.subscribe((state, previous) => {
-      if (state.count !== previous.count) this.setMessageCount(state.count);
+    this.setMessageCount(useSeasonalCardCountStore.getState().counts[config.eventType]);
+    this.unsubscribeMessageCount = useSeasonalCardCountStore.subscribe((state, previous) => {
+      const count = state.counts[config.eventType];
+      if (count !== previous.counts[config.eventType]) this.setMessageCount(count);
     });
   }
 

@@ -127,6 +127,12 @@ function CountSync({
   return null;
 }
 
+function BothSeasonCountsSync({ supabase, userId }: { supabase: unknown; userId?: string }) {
+  useSeasonalCardCountSync(supabase as never, userId, "christmas");
+  useSeasonalCardCountSync(supabase as never, userId, "newyear");
+  return null;
+}
+
 async function render(ui: ReactNode) {
   await act(async () =>
     root.render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>),
@@ -158,13 +164,11 @@ afterEach(async () => {
 });
 
 describe("useSeasonalCardCountSync", () => {
-  it("활성 이벤트별로 개수 query와 Realtime 채널을 분리하고 이전 시즌 값을 보존한다", async () => {
+  it("두 시즌 개수 query와 Realtime 채널을 동시에 분리하고 각각의 값을 보존한다", async () => {
     fetchCount.mockResolvedValueOnce(60).mockResolvedValueOnce(4);
     const { supabase, channels } = createSupabase();
 
-    await render(<CountSync eventType="christmas" supabase={supabase} userId="user-1" />);
-    await advance(0);
-    await render(<CountSync eventType="newyear" supabase={supabase} userId="user-1" />);
+    await render(<BothSeasonCountsSync supabase={supabase} userId="user-1" />);
     await advance(0);
 
     expect(fetchCount.mock.calls.map(([, eventType]) => eventType)).toEqual([

@@ -300,7 +300,7 @@ describe("SeasonalTreeEffectsController", () => {
     expect(tree.countLabel.y).toBe(626);
   });
 
-  it("신년 트리 뱃지는 신년 개수만 반영하고 크리스마스 개수 변경은 무시한다", () => {
+  it("신년 트리 뱃지는 두 시즌 값이 모두 준비되기 전까지 숨긴다", () => {
     useSeasonalCardCountStore.setState({ counts: { christmas: 12, newyear: null } });
     const tree = createTreeHarness({ withPreFX: false, eventType: "newyear" });
     const newYearConfig = { ...CHRISTMAS_TREE_CONFIG, eventType: "newyear" } as const;
@@ -318,7 +318,7 @@ describe("SeasonalTreeEffectsController", () => {
     expect(tree.countLabel.setVisible).toHaveBeenLastCalledWith(false);
 
     useSeasonalCardCountStore.getState().setCount("newyear", 4);
-    expect(tree.countLabel.setText).toHaveBeenCalledWith("4");
+    expect(tree.countLabel.setText).toHaveBeenCalledWith("17");
     expect(tree.countLabel.setVisible).toHaveBeenLastCalledWith(true);
   });
 
@@ -350,8 +350,8 @@ describe("SeasonalTreeEffectsController", () => {
     expect(tree.countIcon.y).toBe(602);
   });
 
-  it("신년 메시지 개수는 왼쪽 편지 아이콘과 같은 색으로 표시한다", () => {
-    useSeasonalCardCountStore.setState({ counts: { christmas: null, newyear: 3 } });
+  it("신년 메시지 개수는 두 시즌 합계로 표시하고 양쪽 개수 변경을 반영한다", () => {
+    useSeasonalCardCountStore.setState({ counts: { christmas: 6, newyear: 3 } });
     const tree = createTreeHarness({ eventType: "newyear" });
     tree.countLabel.height = 14;
     const config = { ...NEW_YEAR_TREE_CONFIG, cardUrl: "" };
@@ -384,6 +384,14 @@ describe("SeasonalTreeEffectsController", () => {
     expect(tree.countLabel.x).toBe(748);
     expect(tree.countIcon.y).toBe(663);
     expect(tree.countLabel.y).toBe(675);
+    expect(tree.countLabel.setText).toHaveBeenLastCalledWith("9");
+    expect(tree.countLabel.setVisible).toHaveBeenLastCalledWith(true);
+
+    useSeasonalCardCountStore.getState().setCount("newyear", 5);
+    expect(tree.countLabel.setText).toHaveBeenLastCalledWith("11");
+
+    useSeasonalCardCountStore.getState().setCount("christmas", 7);
+    expect(tree.countLabel.setText).toHaveBeenLastCalledWith("12");
   });
 
   it("글자 높이가 홀수여도 아이콘과 숫자를 정수 좌표에 두고 세로 가운데를 맞춘다", () => {

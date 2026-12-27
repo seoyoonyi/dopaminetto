@@ -53,9 +53,11 @@ const NEW_YEAR_COUNT_ICON_WIDTH = 15;
 const NEW_YEAR_COUNT_ICON_HEIGHT = 11;
 const NEW_YEAR_COUNT_ICON_OFFSET_X = -5;
 const NEW_YEAR_COUNT_ICON_GAP = 2;
-const NEW_YEAR_COUNT_FONT_SIZE = "13px";
+const NEW_YEAR_COUNT_FONT_SIZE = "12px";
 const NEW_YEAR_COUNT_SHADOW_COLOR = "rgba(43, 22, 8, 0.45)";
 const NEW_YEAR_COUNT_SHADOW_OFFSET = 1;
+const NEW_YEAR_POUCH_SHINE_DURATION = 650;
+const NEW_YEAR_POUCH_SHINE_PAUSE = 5000;
 /** 개수가 아무리 커져도 뱃지 폭이 일정 이상 늘지 않도록 이 값을 넘으면 "999+"로 줄여 표시한다. */
 const COUNT_BADGE_MAX_DISPLAY_COUNT = 999;
 /**
@@ -82,6 +84,7 @@ const TOOLTIP_TAIL_WIDTH = 14;
 const TOOLTIP_TAIL_HEIGHT = 8;
 const TOOLTIP_BORDER_WIDTH = 2;
 const TOOLTIP_FILL_COLOR = 0xfff8e7;
+const NEW_YEAR_TOOLTIP_FILL_COLOR = 0xfff1f1;
 const TOOLTIP_BORDER_COLOR = 0x8b5a2b;
 const TOOLTIP_SHADOW_COLOR = 0x5a3417;
 /** 블러 대신 넓고 옅은 층 위에 좁고 조금 진한 층을 겹쳐 가장자리를 부드럽게 만든다. */
@@ -122,6 +125,10 @@ export class SeasonalTreeEffectsController {
   private readonly countBadgeCenterX: number;
   private readonly countBadgeBottom: number;
   private readonly countBadgeCenterY?: number;
+  private readonly pouchShine?: Phaser.GameObjects.Image;
+  private readonly pouchShineMask?: Phaser.Display.Masks.BitmapMask;
+  private readonly pouchShineMaskSource?: Phaser.GameObjects.Image;
+  private readonly pouchShineTween?: Phaser.Tweens.TweenChain;
   private readonly countBadgeText: Phaser.GameObjects.Text;
   private readonly unsubscribeMessageCount: () => void;
   /** WebGL이 아니면 preFX가 없으므로 glow 없이 기존 인터랙션만 유지한다. */
@@ -203,6 +210,7 @@ export class SeasonalTreeEffectsController {
       effect.x,
       effect.y - SEASONAL_TREE_FRAME_HEIGHT - TOOLTIP_GAP_ABOVE_TREE,
       config.hoverText,
+      config.eventType,
     )
       .setDepth(depth + 1)
       .setVisible(false);
@@ -235,6 +243,67 @@ export class SeasonalTreeEffectsController {
     this.countBadgeCenterX = cardX;
     this.countBadgeBottom = badgeBottom;
     this.countBadgeCenterY = isNewYear ? cardTop + NEW_YEAR_POUCH_COUNT_CENTER_OFFSET_Y : undefined;
+    if (
+      isNewYear &&
+      this.card &&
+      scene.game.renderer.type === Phaser.WEBGL &&
+      !(
+        typeof window !== "undefined" &&
+        window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      )
+    ) {
+      const pouchWidth = this.card.displayWidth;
+      const pouchHeight = this.card.displayHeight;
+      const pouchCenterX = cardX;
+      const pouchCenterY = cardTop + this.card.displayHeight / 2;
+      const shineTextureKey = "newyear-pouch-badge-shine";
+      if (!scene.textures.exists(shineTextureKey)) {
+        const texture = scene.textures.createCanvas(shineTextureKey, pouchWidth, pouchHeight);
+        if (texture) {
+          const context = texture.context;
+          const gradient = context.createLinearGradient(0, pouchHeight, pouchWidth, 0);
+          gradient.addColorStop(0, "rgba(255, 255, 245, 0)");
+          gradient.addColorStop(0.05, "rgba(255, 255, 245, 0)");
+          gradient.addColorStop(0.2, "rgba(255, 245, 208, 0.06)");
+          gradient.addColorStop(0.35, "rgba(255, 240, 190, 0.22)");
+          gradient.addColorStop(0.5, "rgba(255, 255, 245, 0.42)");
+          gradient.addColorStop(0.65, "rgba(255, 230, 166, 0.26)");
+          gradient.addColorStop(0.8, "rgba(255, 238, 180, 0.08)");
+          gradient.addColorStop(0.95, "rgba(255, 255, 245, 0)");
+          gradient.addColorStop(1, "rgba(255, 255, 245, 0)");
+          context.fillStyle = gradient;
+          context.fillRect(0, 0, pouchWidth, pouchHeight);
+          texture.refresh();
+        }
+      }
+      this.pouchShineMaskSource = scene.make
+        .image({
+          key: keys.card,
+          x: pouchCenterX,
+          y: pouchCenterY,
+          add: false,
+        })
+        .setOrigin(0.5);
+      this.pouchShineMask = this.pouchShineMaskSource.createBitmapMask();
+      this.pouchShine = scene.add
+        .image(pouchCenterX - pouchWidth, pouchCenterY, shineTextureKey)
+        .setOrigin(0.5)
+        .setDepth(depth + 0.5)
+        .setMask(this.pouchShineMask);
+      this.pouchShineTween = scene.tweens.chain({
+        targets: this.pouchShine,
+        loop: -1,
+        tweens: [
+          {
+            x: pouchCenterX + pouchWidth,
+            duration: NEW_YEAR_POUCH_SHINE_DURATION,
+            ease: "Sine.easeInOut",
+          },
+          { x: pouchCenterX + pouchWidth, duration: NEW_YEAR_POUCH_SHINE_PAUSE },
+          { x: pouchCenterX - pouchWidth, duration: 0 },
+        ],
+      });
+    }
     if (!isNewYear) {
       this.countBadgeBox = scene.add.graphics({ x: cardX, y: badgeBottom }).setDepth(depth);
     }
@@ -317,7 +386,7 @@ export class SeasonalTreeEffectsController {
         this.countBadgeIconShadow.y = this.countBadgeIcon.y + NEW_YEAR_COUNT_SHADOW_OFFSET;
       }
       this.countBadgeText.x = left + NEW_YEAR_COUNT_ICON_WIDTH + NEW_YEAR_COUNT_ICON_GAP;
-      this.countBadgeText.y = Math.round(this.countBadgeCenterY + textHeight / 2);
+      this.countBadgeText.y = this.countBadgeIcon.y + NEW_YEAR_COUNT_ICON_HEIGHT;
       return;
     }
 
@@ -368,6 +437,10 @@ export class SeasonalTreeEffectsController {
     // Container.destroy()는 말풍선 Graphics·Text 자식까지 함께 파괴한다.
     // GameObject.destroy()가 리스너·인터랙션·커서·preFX(glow) 정리를 담당하고, 중복 호출은 무시된다.
     this.unsubscribeMessageCount();
+    this.pouchShineTween?.stop();
+    this.pouchShine?.destroy();
+    this.pouchShineMask?.destroy();
+    this.pouchShineMaskSource?.destroy();
     this.hint.destroy();
     this.base.destroy();
     this.decoration.destroy();
@@ -381,10 +454,16 @@ export class SeasonalTreeEffectsController {
 }
 
 /**
- * 트리 위에 뜨는 아이보리 말풍선 안내를 만든다.
+ * 트리 위에 뜨는 시즌별 말풍선 안내를 만든다.
  * Container 원점(x, y)이 꼬리 끝이며, 말풍선은 그 위쪽으로 그려진다.
  */
-function createHoverTooltip(scene: Phaser.Scene, x: number, y: number, hoverText: string) {
+function createHoverTooltip(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  hoverText: string,
+  eventType: SeasonalTreeConfig["eventType"],
+) {
   const bottom = -TOOLTIP_TAIL_HEIGHT;
   const text = scene.add
     .text(0, bottom - TOOLTIP_PADDING_Y, hoverText, {
@@ -421,8 +500,8 @@ function createHoverTooltip(scene: Phaser.Scene, x: number, y: number, hoverText
       offsetY + spread,
     );
   }
-  // 본체: 아이보리 둥근 박스와 갈색 테두리.
-  bubble.fillStyle(TOOLTIP_FILL_COLOR, 1);
+  // 이벤트별 배경색을 쓰고 테두리와 글자색은 공유한다.
+  bubble.fillStyle(eventType === "newyear" ? NEW_YEAR_TOOLTIP_FILL_COLOR : TOOLTIP_FILL_COLOR, 1);
   bubble.lineStyle(TOOLTIP_BORDER_WIDTH, TOOLTIP_BORDER_COLOR, 1);
   bubble.fillRoundedRect(left, top, width, height, TOOLTIP_RADIUS);
   bubble.strokeRoundedRect(left, top, width, height, TOOLTIP_RADIUS);

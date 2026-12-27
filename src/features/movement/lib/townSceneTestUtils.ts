@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import * as Phaser from "phaser";
 import { vi } from "vitest";
 
 import type { SeasonalTreeConfig } from "../model/config";
@@ -22,6 +23,8 @@ vi.mock("phaser", () => ({
   __esModule: true,
   default: { Scene: class Scene {} },
   Scene: class Scene {},
+  CANVAS: 1,
+  WEBGL: 2,
   Math: {
     Clamp: (value: number, min: number, max: number) => Math.min(Math.max(value, min), max),
     Linear: (start: number, end: number, amount: number) => start + (end - start) * amount,
@@ -288,7 +291,7 @@ export function makeScene(treeConfig?: SeasonalTreeConfig): {
     events,
     scale: { width: 800, height: 600, on: vi.fn(), off: vi.fn() },
     textures: { get: vi.fn(() => ({ setFilter: vi.fn() })) },
-    game: { canvas },
+    game: { canvas, renderer: { type: Phaser.CANVAS } },
   });
 
   return {

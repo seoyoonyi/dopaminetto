@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/shared/ui/textarea";
 
-import { useCallback, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties } from "react";
 
 import Image from "next/image";
@@ -183,6 +183,8 @@ export function SeasonalCardFace({
   onComposingChange,
   onCompositionDraftChange,
 }: SeasonalCardFaceProps) {
+  const faceRef = useRef<HTMLElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const [compositionDraft, setCompositionDraftState] = useState<string | null>(null);
   const setCompositionDraft = (draft: string | null) => {
     setCompositionDraftState(draft);
@@ -211,6 +213,75 @@ export function SeasonalCardFace({
     getMotionPreference,
     getServerMotionPreference,
   );
+
+  useEffect(() => {
+    if (!presentation.greeting || isMotionReduced) return;
+
+    const face = faceRef.current;
+    const video = videoRef.current;
+    if (!face || !video) return;
+
+    let frameRequestId: number | null = null;
+    const year = face.querySelector<HTMLElement>("[data-card-greeting-year]");
+    const greeting = face.querySelector<HTMLElement>("[data-card-greeting-message]");
+    if (!year || !greeting) return;
+
+    const showFinalGreeting = () => {
+      face.dataset.greetingFallback = "true";
+    };
+    const revealFromVideoTime = () => {
+      if (video.currentTime >= 1.5) year.dataset.revealed = "true";
+      if (video.currentTime >= 1.8) greeting.dataset.revealed = "true";
+    };
+    const updateOnVideoFrame = () => {
+      revealFromVideoTime();
+      if (
+        (!year.dataset.revealed || !greeting.dataset.revealed) &&
+        video.requestVideoFrameCallback
+      ) {
+        frameRequestId = video.requestVideoFrameCallback(updateOnVideoFrame);
+      }
+    };
+    const startTracking = () => {
+      face.dataset.videoBuffering = "false";
+      revealFromVideoTime();
+      if (video.requestVideoFrameCallback && frameRequestId === null) {
+        frameRequestId = video.requestVideoFrameCallback(updateOnVideoFrame);
+      }
+    };
+    const handleTimeUpdate = () => revealFromVideoTime();
+    const handleWaiting = () => {
+      face.dataset.videoBuffering = "true";
+    };
+    const handleEnded = () => {
+      face.dataset.videoBuffering = "false";
+    };
+
+    video.addEventListener("playing", startTracking);
+    video.addEventListener("timeupdate", handleTimeUpdate);
+    video.addEventListener("seeked", handleTimeUpdate);
+    video.addEventListener("waiting", handleWaiting);
+    video.addEventListener("stalled", handleWaiting);
+    video.addEventListener("ended", handleEnded);
+
+    try {
+      void video.play().catch(showFinalGreeting);
+    } catch {
+      showFinalGreeting();
+    }
+
+    if (!video.paused) startTracking();
+
+    return () => {
+      video.removeEventListener("playing", startTracking);
+      video.removeEventListener("timeupdate", handleTimeUpdate);
+      video.removeEventListener("seeked", handleTimeUpdate);
+      video.removeEventListener("waiting", handleWaiting);
+      video.removeEventListener("stalled", handleWaiting);
+      video.removeEventListener("ended", handleEnded);
+      if (frameRequestId !== null) video.cancelVideoFrameCallback?.(frameRequestId);
+    };
+  }, [isMotionReduced, isVideoReady, presentation.greeting]);
 
   function updateMessage(
     textarea: HTMLTextAreaElement,
@@ -260,10 +331,13 @@ export function SeasonalCardFace({
     <section
       aria-label={presentation.previewLabel}
       className={cn(
-        "relative mx-auto aspect-video min-h-[180px] w-full min-w-[320px] max-w-none overflow-hidden rounded-lg border border-[#e6d3b4] bg-[#fff8ed]",
+        "relative mx-auto aspect-video min-h-[180px] w-full min-w-[320px] max-w-none overflow-hidden rounded-lg border border-[var(--seasonal-card-paper-line)] bg-[var(--seasonal-card-paper)]",
         className,
       )}
+      data-seasonal-greeting={presentation.greeting ? "true" : undefined}
+      data-video-buffering="false"
       data-card-template="true"
+      ref={faceRef}
     >
       <Image
         alt=""
@@ -277,19 +351,44 @@ export function SeasonalCardFace({
           aria-hidden="true"
           autoPlay
           className={`absolute inset-0 size-full min-h-[180px] min-w-[320px] object-contain motion-reduce:hidden ${isVideoReady ? "motion-safe:block" : "hidden"}`}
-          loop
+          loop={presentation.videoLoop ?? true}
           muted
           onCanPlay={() => setIsVideoReady(true)}
-          onError={() => setIsVideoReady(false)}
+          onError={() => {
+            setIsVideoReady(false);
+            if (faceRef.current) faceRef.current.dataset.greetingFallback = "true";
+          }}
           playsInline
           poster={presentation.image}
+          ref={videoRef}
         >
           <source src={presentation.video} type="video/mp4" />
         </video>
       ) : null}
+      {presentation.greeting ? (
+        <div className="seasonal-card-greeting seasonal-card-greeting-lowered-newyear pointer-events-none absolute inset-x-0 top-[2%] z-10 flex flex-col items-center gap-[clamp(2px,0.6vw,8px)]">
+          <Image
+            alt={presentation.greeting.year.alt}
+            className="h-auto w-[clamp(32px,6vw,69px)]"
+            data-card-greeting-year="true"
+            height={presentation.greeting.year.height}
+            src={presentation.greeting.year.src}
+            width={presentation.greeting.year.width}
+          />
+          <Image
+            alt={presentation.greeting.message.alt}
+            className="h-auto w-[min(48%,536px)]"
+            data-card-greeting-message="true"
+            height={presentation.greeting.message.height}
+            src={presentation.greeting.message.src}
+            width={presentation.greeting.message.width}
+          />
+        </div>
+      ) : null}
       <div
         className={cn(
           "seasonal-card-message-focus absolute inset-x-[12%] top-[24%] -translate-y-[clamp(8px,1.5vw,20px)] h-[calc(var(--card-message-lines)*1lh_+_18px)] flex items-start justify-center rounded-2xl p-0 leading-5 [--card-message-padding:0px] sm:h-[calc(var(--card-message-lines)*1lh_+_42px)] sm:p-3 sm:leading-6 sm:[--card-message-padding:12px] md:leading-7 lg:h-[calc(var(--card-message-lines)*1lh_+_50px)] lg:p-4 lg:leading-8 lg:[--card-message-padding:16px] xl:leading-9 min-[921px]:top-[28%] max-[920px]:top-[32%] max-[920px]:leading-5 [@media(min-width:500px)_and_(max-width:540px)]:h-[calc(var(--card-message-lines)*1lh_+_22px)] [@media(max-width:920px)]:top-[calc(32%_-_0.5lh)]",
+          presentation.greeting && "seasonal-card-message-focus-newyear",
           "seasonal-card-lines",
         )}
         style={{ "--card-message-lines": SEASONAL_CARD_MESSAGE_MAX_LINES } as CSSProperties}
@@ -453,7 +552,7 @@ export function SeasonalCardFace({
             {(compositionDraft ?? message).length === 0 ? (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-10 flex items-start justify-center px-1 pt-0 pb-0 text-center text-sm leading-5 text-[#8a8075] sm:px-1.5 sm:pt-3 sm:text-base sm:leading-6 md:text-lg md:leading-7 lg:px-2 lg:pt-4 lg:text-xl lg:leading-8 xl:leading-9 max-[920px]:text-sm max-[920px]:leading-5 max-[501px]:!text-[0.8125rem] [@media(min-width:501px)_and_(max-width:540px)]:!text-[0.84375rem] [@media(min-width:541px)_and_(max-width:711px)]:!text-[0.875rem] [@media(min-width:712px)_and_(max-width:920px)]:!text-[1rem]"
+                className="pointer-events-none absolute inset-0 z-10 flex items-start justify-center px-1 pt-0 pb-0 text-center text-sm leading-5 text-[var(--seasonal-card-text-secondary)] sm:px-1.5 sm:pt-3 sm:text-base sm:leading-6 md:text-lg md:leading-7 lg:px-2 lg:pt-4 lg:text-xl lg:leading-8 xl:leading-9 max-[920px]:text-sm max-[920px]:leading-5 max-[501px]:!text-[0.8125rem] [@media(min-width:501px)_and_(max-width:540px)]:!text-[0.84375rem] [@media(min-width:541px)_and_(max-width:711px)]:!text-[0.875rem] [@media(min-width:712px)_and_(max-width:920px)]:!text-[1rem]"
                 data-card-message-placeholder
               >
                 {presentation.messagePlaceholder}

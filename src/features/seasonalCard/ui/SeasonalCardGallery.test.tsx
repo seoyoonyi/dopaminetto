@@ -65,6 +65,160 @@ afterEach(() => {
 });
 
 describe("SeasonalCardGallery", () => {
+  it.each([
+    ["christmas", "크리스마스"],
+    ["newyear", "새해 소원"],
+  ] as const)("%s 빈 목록 안내를 목록 영역 가운데에 표시한다", async (eventType, eventName) => {
+    mockUseChristmasCardsQuery.mockReturnValue({
+      data: { cards: [], totalCount: 0 },
+      isError: false,
+      isPending: false,
+      isPlaceholderData: false,
+      refetch: vi.fn(),
+    });
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () =>
+      root!.render(
+        <SeasonalCardGallery
+          eventType={eventType}
+          eventName={eventName}
+          onLoadCards={async () => ({ cards: [], totalCount: 0 })}
+          onPageChange={vi.fn()}
+          onSelect={vi.fn()}
+          page={1}
+          theme={{ textSecondary: "#224466", textStrong: "#112233" }}
+        />,
+      ),
+    );
+
+    const emptyMessage = container.querySelector<HTMLElement>('[role="status"]');
+    expect(emptyMessage?.textContent).toBe("아직 작성된 카드가 없어요.");
+    expect(emptyMessage?.className).toContain("flex-1");
+    expect(emptyMessage?.className).toContain("text-base");
+    expect(emptyMessage?.parentElement?.className).toContain("flex-col");
+  });
+
+  it.each([
+    {
+      eventType: "christmas" as const,
+      classes: ["bg-transparent", "before:bg-[length:512px_512px]", "before:bg-repeat"],
+      absentClasses: ["bg-[var(--seasonal-card-paper)]", "before:bg-no-repeat"],
+    },
+    {
+      eventType: "newyear" as const,
+      classes: [
+        "bg-[#fbddea]",
+        "hover:bg-[#f5d5e2]",
+        "before:bg-[length:100%_auto]",
+        "before:bg-no-repeat",
+        "before:bg-center",
+      ],
+      absentClasses: ["bg-transparent", "before:bg-[length:512px_512px]", "before:bg-repeat"],
+    },
+  ])(
+    "$eventType 카드 미리보기 배경을 시즌 설정에 맞춘다",
+    async ({ eventType, classes, absentClasses }) => {
+      mockUseChristmasCardsQuery.mockReturnValue({
+        data: {
+          cards: [
+            {
+              id: 1,
+              created_at: "2026-12-25",
+              nickname: "QA",
+              content: "시즌 카드",
+              event_type: eventType,
+              user_id: null,
+            },
+          ],
+          totalCount: 1,
+        },
+        isError: false,
+        isPending: false,
+        isPlaceholderData: false,
+        refetch: vi.fn(),
+      });
+      container = document.createElement("div");
+      document.body.appendChild(container);
+      root = createRoot(container);
+      await act(async () =>
+        root!.render(
+          <SeasonalCardGallery
+            eventType={eventType}
+            onLoadCards={async () => ({ cards: [], totalCount: 1 })}
+            onPageChange={vi.fn()}
+            onSelect={vi.fn()}
+            page={1}
+          />,
+        ),
+      );
+
+      const card = container.querySelector<HTMLButtonElement>(".seasonal-card-tile");
+      for (const className of classes) expect(card?.className).toContain(className);
+      for (const className of absentClasses) expect(card?.className).not.toContain(className);
+    },
+  );
+
+  it("신년 카드 목록에서 두 이벤트 카드를 각자 디자인으로 표시한다", async () => {
+    mockUseChristmasCardsQuery.mockReturnValue({
+      data: {
+        cards: [
+          {
+            id: 1,
+            created_at: "2026-12-25",
+            nickname: "크리스마스 작성자",
+            content: "메리 크리스마스",
+            event_type: "christmas",
+            user_id: null,
+          },
+          {
+            id: 2,
+            created_at: "2026-12-25",
+            nickname: "신년 작성자",
+            content: "새해 복 많이 받으세요",
+            event_type: "newyear",
+            user_id: null,
+          },
+        ],
+        totalCount: 2,
+      },
+      isError: false,
+      isPending: false,
+      isPlaceholderData: false,
+      refetch: vi.fn(),
+    });
+    container = document.createElement("div");
+    document.body.appendChild(container);
+    root = createRoot(container);
+    await act(async () =>
+      root!.render(
+        <SeasonalCardGallery
+          eventType="newyear"
+          onLoadCards={async () => ({ cards: [], totalCount: 2 })}
+          onPageChange={vi.fn()}
+          onSelect={vi.fn()}
+          page={1}
+        />,
+      ),
+    );
+
+    const christmasCard = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="크리스마스 작성자님의 카드 보기"]',
+    );
+    const newYearCard = container.querySelector<HTMLButtonElement>(
+      'button[aria-label="신년 작성자님의 카드 보기"]',
+    );
+    expect(christmasCard?.className).toContain("bg-transparent");
+    expect(christmasCard?.style.getPropertyValue("--seasonal-card-background-image")).toContain(
+      "christmas_card_bg.webp",
+    );
+    expect(newYearCard?.className).toContain("bg-[#fbddea]");
+    expect(newYearCard?.style.getPropertyValue("--seasonal-card-background-image")).toContain(
+      "wish_card_A.png",
+    );
+  });
+
   it("내 카드에 키보드 포커스하면 소유 설명 툴팁을 표시한다", async () => {
     mockUseChristmasCardsQuery.mockReturnValue({
       data: {

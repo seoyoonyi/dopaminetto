@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { useChristmasCardCountStore } from "@/shared/store/useChristmasCardCountStore";
+import { useSeasonalCardCountStore } from "@/shared/store/useSeasonalCardCountStore";
 import { type RealtimeChannel, RealtimeClient } from "@supabase/supabase-js";
 import {
   QueryClient,
@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 import { type Root, createRoot } from "react-dom/client";
 
 import { fetchSeasonalCardCount } from "../api/fetchSeasonalCardCount";
-import { useChristmasCardCountSync } from "./useChristmasCardCountSync";
+import { useSeasonalCardCountSync } from "./useSeasonalCardCountSync";
 
 vi.mock("../api/fetchSeasonalCardCount", () => ({ fetchSeasonalCardCount: vi.fn() }));
 
@@ -114,8 +114,16 @@ let root: Root;
 let container: HTMLDivElement;
 let queryClient: QueryClient;
 
-function CountSync({ supabase, userId }: { supabase: unknown; userId?: string }) {
-  useChristmasCardCountSync(supabase as never, userId);
+function CountSync({
+  supabase,
+  userId,
+  eventType = "christmas",
+}: {
+  supabase: unknown;
+  userId?: string;
+  eventType?: "christmas" | "newyear";
+}) {
+  useSeasonalCardCountSync(supabase as never, userId, eventType);
   return null;
 }
 
@@ -126,14 +134,15 @@ async function render(ui: ReactNode) {
 }
 
 const advance = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
-const count = () => useChristmasCardCountStore.getState().count;
+const count = (eventType: "christmas" | "newyear" = "christmas") =>
+  useSeasonalCardCountStore.getState().counts[eventType];
 
 beforeEach(() => {
   vi.useFakeTimers();
   fetchCount.mockReset();
   ensureFreshRealtimeAuthOnce.mockReset();
   ensureFreshRealtimeAuthOnce.mockResolvedValue("access-token");
-  useChristmasCardCountStore.setState({ count: null });
+  useSeasonalCardCountStore.setState({ counts: { christmas: null, newyear: null } });
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -148,7 +157,45 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-describe("useChristmasCardCountSync", () => {
+describe("useSeasonalCardCountSync", () => {
+  it("활성 이벤트별로 개수 query와 Realtime 채널을 분리하고 이전 시즌 값을 보존한다", async () => {
+    fetchCount.mockResolvedValueOnce(60).mockResolvedValueOnce(4);
+    const { supabase, channels } = createSupabase();
+
+    await render(<CountSync eventType="christmas" supabase={supabase} userId="user-1" />);
+    await advance(0);
+    await render(<CountSync eventType="newyear" supabase={supabase} userId="user-1" />);
+    await advance(0);
+
+    expect(fetchCount.mock.calls.map(([, eventType]) => eventType)).toEqual([
+      "christmas",
+      "newyear",
+    ]);
+    expect(channels.map((channel) => channel.topic)).toEqual([
+      "realtime:seasonal-card-count:christmas:1",
+      "realtime:seasonal-card-count:newyear:2",
+    ]);
+    expect(count("christmas")).toBe(60);
+    expect(count("newyear")).toBe(4);
+  });
+
+  it("이전 시즌 조회가 늦게 끝나도 활성 시즌의 개수를 덮어쓰지 않는다", async () => {
+    const christmasCount = deferred<number>();
+    fetchCount.mockReturnValueOnce(christmasCount.promise).mockResolvedValueOnce(4);
+    const { supabase } = createSupabase();
+
+    await render(<CountSync eventType="christmas" supabase={supabase} userId="user-1" />);
+    await advance(0);
+    await render(<CountSync eventType="newyear" supabase={supabase} userId="user-1" />);
+    await advance(0);
+    expect(count("newyear")).toBe(4);
+
+    await act(async () => christmasCount.resolve(60));
+    await advance(0);
+
+    expect(count("newyear")).toBe(4);
+  });
+
   it("인증 사용자 확인 전에는 조회·구독하지 않고 개수를 null로 둔다", async () => {
     const { supabase } = createSupabase();
 

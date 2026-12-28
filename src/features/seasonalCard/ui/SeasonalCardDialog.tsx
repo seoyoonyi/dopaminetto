@@ -312,16 +312,35 @@ export function SeasonalCardDialog({
   const screenContent =
     screen === "menu" ? (
       <div className="flex flex-col items-center gap-1.5 px-5 pb-5" key="menu">
-        <Image
-          alt=""
-          className={cn(
-            "h-48 max-h-[25dvh]",
-            presentation.menuImageFit === "contain" ? "w-64 max-w-full object-contain" : "w-auto",
-          )}
-          height={presentation.menuImageHeight}
-          src={presentation.menuImage}
-          width={presentation.menuImageWidth}
-        />
+        <div className="relative my-4">
+          <Image
+            alt=""
+            className="h-40 max-h-[22dvh] w-64 max-w-full object-contain"
+            height={presentation.menuImageHeight}
+            src={presentation.menuImage}
+            width={presentation.menuImageWidth}
+          />
+          <Sparkle
+            aria-hidden="true"
+            className="absolute fill-current opacity-50 top-3 left-12 size-5 text-[#dda65a]"
+          />
+          <Sparkle
+            aria-hidden="true"
+            className="absolute fill-current opacity-50 top-14 left-6 size-3 text-[var(--seasonal-card-accent)]"
+          />
+          <Sparkle
+            aria-hidden="true"
+            className="absolute fill-current opacity-50 bottom-6 left-14 size-3.5 text-[#dda65a]"
+          />
+          <Sparkle
+            aria-hidden="true"
+            className="absolute fill-current opacity-50 top-1 right-14 size-3.5 text-[var(--seasonal-card-accent)]"
+          />
+          <Sparkle
+            aria-hidden="true"
+            className="absolute fill-current opacity-50 top-16 right-8 size-4 text-[#dda65a]"
+          />
+        </div>
         <DialogFooter className="font-display w-full flex-row flex-wrap gap-2 sm:justify-center">
           <Button
             className={cn(

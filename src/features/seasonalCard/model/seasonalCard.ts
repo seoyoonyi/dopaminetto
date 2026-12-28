@@ -60,7 +60,6 @@ export interface SeasonalCardPresentation {
   menuImage: string;
   menuImageWidth: number;
   menuImageHeight: number;
-  menuImageFit: "natural" | "contain";
   menuDescription: string;
   theme?: Partial<SeasonalCardTheme>;
   image: string;
@@ -83,6 +82,8 @@ export interface SeasonalCardPresentation {
   previewLabel: string;
   messagePlaceholder: string;
   completionImage: string;
+  completionImageWidth: number;
+  completionImageHeight: number;
   completionTitle: string;
   completionDescription: string;
 }

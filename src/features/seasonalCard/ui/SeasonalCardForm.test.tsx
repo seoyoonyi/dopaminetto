@@ -921,6 +921,7 @@ describe("SeasonalCardForm", () => {
     ["CARD_RATE_LIMIT", "잠시 후 다시 써 주세요."],
     ["CARD_EVENT_LIMIT", "이 이벤트에서 작성할 수 있는 카드 수를 모두 사용했어요."],
     ["CARD_GLOBAL_LIMIT", "카드 작성이 마감되었어요."],
+    ["CARD_EVENT_CLOSED", "이 이벤트의 카드 작성이 마감되었어요."],
   ])("등록 제한(%s) 시 제한 안내를 표시하고 작성 내용을 유지한다", async (code, expected) => {
     // PostgREST가 트리거 예외를 돌려주는 형태 그대로 전달한다.
     const onSubmit = vi.fn().mockRejectedValueOnce({ code: "P0001", message: code });

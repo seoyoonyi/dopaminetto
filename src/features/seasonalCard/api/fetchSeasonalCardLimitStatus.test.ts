@@ -62,6 +62,10 @@ describe("fetchSeasonalCardLimitStatus", () => {
       { reason: "CARD_GLOBAL_LIMIT", retry_after_ms: null },
       { reason: "CARD_GLOBAL_LIMIT", retryAfterMs: 0 },
     ],
+    [
+      { reason: "CARD_EVENT_CLOSED", retry_after_ms: null },
+      { reason: "CARD_EVENT_CLOSED", retryAfterMs: 0 },
+    ],
   ])("제한 사유와 남은 시간을 변환한다: %o", async (body, expected) => {
     const { client } = setup(200, body);
 

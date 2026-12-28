@@ -1,4 +1,5 @@
 import { EventEmitter } from "node:events";
+import * as Phaser from "phaser";
 import { vi } from "vitest";
 
 import type { SeasonalTreeConfig } from "../model/config";
@@ -22,6 +23,8 @@ vi.mock("phaser", () => ({
   __esModule: true,
   default: { Scene: class Scene {} },
   Scene: class Scene {},
+  CANVAS: 1,
+  WEBGL: 2,
   Math: {
     Clamp: (value: number, min: number, max: number) => Math.min(Math.max(value, min), max),
     Linear: (start: number, end: number, amount: number) => start + (end - start) * amount,
@@ -66,6 +69,9 @@ type DisplayObject = {
   };
   setTexture: (key: string, frame?: number) => DisplayObject;
   setScale: () => DisplayObject;
+  setDisplaySize: () => DisplayObject;
+  setTint: () => DisplayObject;
+  setAlpha: () => DisplayObject;
   setOrigin: () => DisplayObject;
   setFlipX: () => DisplayObject;
   setFrame: () => DisplayObject;
@@ -73,6 +79,7 @@ type DisplayObject = {
   play: (key: string) => DisplayObject;
   setPosition: (x: number, y: number) => DisplayObject;
   setText: (text: string) => DisplayObject;
+  setShadow: () => DisplayObject;
   setVisible: (visible: boolean) => DisplayObject;
   setInteractive: () => DisplayObject;
   getCenter: () => { x: number; y: number };
@@ -133,6 +140,9 @@ function makeDisplayObject(x: number, y: number, text?: string): DisplayObject {
       return this;
     },
     setScale: () => object,
+    setDisplaySize: () => object,
+    setTint: () => object,
+    setAlpha: () => object,
     setOrigin: () => object,
     setFlipX: () => object,
     setFrame: () => object,
@@ -152,6 +162,7 @@ function makeDisplayObject(x: number, y: number, text?: string): DisplayObject {
       this.text = nextText;
       return this;
     },
+    setShadow: () => object,
     setVisible: () => object,
     setInteractive: () => object,
     getCenter: () => ({ x: 734, y: 678.5 }),
@@ -280,7 +291,7 @@ export function makeScene(treeConfig?: SeasonalTreeConfig): {
     events,
     scale: { width: 800, height: 600, on: vi.fn(), off: vi.fn() },
     textures: { get: vi.fn(() => ({ setFilter: vi.fn() })) },
-    game: { canvas },
+    game: { canvas, renderer: { type: Phaser.CANVAS } },
   });
 
   return {

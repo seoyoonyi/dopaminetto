@@ -36,7 +36,8 @@ export function SeasonalGuestbook({
   const setOpen = useGuestbookDialogStore((state) => state.setOpen);
   const { data: user } = useUserInfo();
   // 모달과 무관하게 마운트 시 조회·구독해 트리 뱃지에 반영한다.
-  useSeasonalCardCountSync(supabase, user?.id, eventType);
+  useSeasonalCardCountSync(supabase, user?.id, "christmas");
+  useSeasonalCardCountSync(supabase, user?.id, "newyear");
   const nickname =
     typeof user?.user_metadata?.nickname === "string" ? user.user_metadata.nickname : "";
   const buttonClassNames =

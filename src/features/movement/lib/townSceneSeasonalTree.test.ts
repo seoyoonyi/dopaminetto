@@ -41,7 +41,7 @@ describe("TownScene 시즌 트리 연동", () => {
   afterEach(() => {
     shutdownScenes.splice(0).forEach((shutdown) => shutdown());
     useMovementStore.setState({ mapLoader: null, remotePlayers: {}, userId: "" });
-    useSeasonalCardCountStore.setState({ counts: { christmas: null, newyear: null } });
+    useSeasonalCardCountStore.setState({ count: null });
     vi.restoreAllMocks();
   });
 
@@ -186,7 +186,7 @@ describe("TownScene 시즌 트리 연동", () => {
     const second = makeScene(CHRISTMAS_TREE_CONFIG);
     second.scene.create();
     const secondBadge = second.labels.find((label) => label.text === "");
-    useSeasonalCardCountStore.getState().setCount("christmas", 7);
+    useSeasonalCardCountStore.getState().setCount(7);
 
     expect(firstBadge?.text).toBe("");
     expect(secondBadge?.text).toBe("7");

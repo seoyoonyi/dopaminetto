@@ -114,22 +114,8 @@ let root: Root;
 let container: HTMLDivElement;
 let queryClient: QueryClient;
 
-function CountSync({
-  supabase,
-  userId,
-  eventType = "christmas",
-}: {
-  supabase: unknown;
-  userId?: string;
-  eventType?: "christmas" | "newyear";
-}) {
-  useSeasonalCardCountSync(supabase as never, userId, eventType);
-  return null;
-}
-
-function BothSeasonCountsSync({ supabase, userId }: { supabase: unknown; userId?: string }) {
-  useSeasonalCardCountSync(supabase as never, userId, "christmas");
-  useSeasonalCardCountSync(supabase as never, userId, "newyear");
+function CountSync({ supabase, userId }: { supabase: unknown; userId?: string }) {
+  useSeasonalCardCountSync(supabase as never, userId);
   return null;
 }
 
@@ -140,15 +126,14 @@ async function render(ui: ReactNode) {
 }
 
 const advance = (ms: number) => act(async () => vi.advanceTimersByTimeAsync(ms));
-const count = (eventType: "christmas" | "newyear" = "christmas") =>
-  useSeasonalCardCountStore.getState().counts[eventType];
+const count = () => useSeasonalCardCountStore.getState().count;
 
 beforeEach(() => {
   vi.useFakeTimers();
   fetchCount.mockReset();
   ensureFreshRealtimeAuthOnce.mockReset();
   ensureFreshRealtimeAuthOnce.mockResolvedValue("access-token");
-  useSeasonalCardCountStore.setState({ counts: { christmas: null, newyear: null } });
+  useSeasonalCardCountStore.setState({ count: null });
   queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -164,40 +149,17 @@ afterEach(async () => {
 });
 
 describe("useSeasonalCardCountSync", () => {
-  it("두 시즌 개수 query와 Realtime 채널을 동시에 분리하고 각각의 값을 보존한다", async () => {
-    fetchCount.mockResolvedValueOnce(60).mockResolvedValueOnce(4);
+  it("크리스마스·신년 합산 개수 하나를 조회·구독해 트리 뱃지 스토어에 반영한다", async () => {
+    fetchCount.mockResolvedValueOnce(64);
     const { supabase, channels } = createSupabase();
 
-    await render(<BothSeasonCountsSync supabase={supabase} userId="user-1" />);
+    await render(<CountSync supabase={supabase} userId="user-1" />);
     await advance(0);
 
-    expect(fetchCount.mock.calls.map(([, eventType]) => eventType)).toEqual([
-      "christmas",
-      "newyear",
-    ]);
-    expect(channels.map((channel) => channel.topic)).toEqual([
-      "realtime:seasonal-card-count:christmas:1",
-      "realtime:seasonal-card-count:newyear:2",
-    ]);
-    expect(count("christmas")).toBe(60);
-    expect(count("newyear")).toBe(4);
-  });
-
-  it("이전 시즌 조회가 늦게 끝나도 활성 시즌의 개수를 덮어쓰지 않는다", async () => {
-    const christmasCount = deferred<number>();
-    fetchCount.mockReturnValueOnce(christmasCount.promise).mockResolvedValueOnce(4);
-    const { supabase } = createSupabase();
-
-    await render(<CountSync eventType="christmas" supabase={supabase} userId="user-1" />);
-    await advance(0);
-    await render(<CountSync eventType="newyear" supabase={supabase} userId="user-1" />);
-    await advance(0);
-    expect(count("newyear")).toBe(4);
-
-    await act(async () => christmasCount.resolve(60));
-    await advance(0);
-
-    expect(count("newyear")).toBe(4);
+    expect(fetchCount).toHaveBeenCalledTimes(1);
+    expect(fetchCount).toHaveBeenCalledWith(supabase);
+    expect(channels.map((channel) => channel.topic)).toEqual(["realtime:seasonal-card-count:1"]);
+    expect(count()).toBe(64);
   });
 
   it("인증 사용자 확인 전에는 조회·구독하지 않고 개수를 null로 둔다", async () => {
@@ -332,15 +294,13 @@ describe("useSeasonalCardCountSync", () => {
     expect(count()).toBe(60);
   });
 
-  it("크리스마스 카드 작성 성공 시 이벤트 query key 무효화로 개수를 다시 조회한다", async () => {
+  it("신년 카드 작성 성공 시 전체 목록 query key 무효화로 합산 개수를 다시 조회한다", async () => {
     fetchCount.mockResolvedValueOnce(60).mockResolvedValueOnce(61);
     const { supabase } = createSupabase();
     await render(<CountSync supabase={supabase} userId="user-1" />);
     await advance(0);
 
-    await act(async () =>
-      queryClient.invalidateQueries({ queryKey: ["seasonalCards", "christmas"] }),
-    );
+    await act(async () => queryClient.invalidateQueries({ queryKey: ["seasonalCards", "all"] }));
     await advance(0);
 
     expect(fetchCount).toHaveBeenCalledTimes(2);

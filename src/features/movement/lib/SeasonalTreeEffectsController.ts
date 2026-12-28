@@ -339,16 +339,10 @@ export class SeasonalTreeEffectsController {
       );
     }
     // 오브젝트는 다시 만들지 않고, 개수가 바뀔 때 뱃지 문구와 배경만 다시 그린다.
-    const getMessageCount = (counts: { christmas: number | null; newyear: number | null }) => {
-      if (config.eventType !== "newyear") return counts.christmas;
-      if (counts.christmas === null || counts.newyear === null) return null;
-      return counts.christmas + counts.newyear;
-    };
-
-    this.setMessageCount(getMessageCount(useSeasonalCardCountStore.getState().counts));
+    // 뱃지는 트리 이벤트 설정과 관계없이 크리스마스·신년 카드 합산 개수를 표시한다.
+    this.setMessageCount(useSeasonalCardCountStore.getState().count);
     this.unsubscribeMessageCount = useSeasonalCardCountStore.subscribe((state, previous) => {
-      const count = getMessageCount(state.counts);
-      if (count !== getMessageCount(previous.counts)) this.setMessageCount(count);
+      if (state.count !== previous.count) this.setMessageCount(state.count);
     });
   }
 

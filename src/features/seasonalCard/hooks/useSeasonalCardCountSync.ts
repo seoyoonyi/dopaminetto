@@ -7,14 +7,9 @@ import { focusManager, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 
 import { fetchSeasonalCardCount } from "../api/fetchSeasonalCardCount";
-import type { SeasonalCardEventType } from "../model/seasonalCard";
 
-/** 카드 작성 성공 시 갤러리 query key prefix와 함께 무효화한다. */
-const getSeasonalCardCountQueryKey = (eventType: SeasonalCardEventType) => [
-  "seasonalCards",
-  eventType,
-  "count",
-];
+/** 카드 작성 성공 시 "전체" 목록 query key prefix(["seasonalCards", "all"])와 함께 무효화된다. */
+const SEASONAL_CARD_COUNT_QUERY_KEY = ["seasonalCards", "all", "count"];
 /** Realtime 이벤트가 몰려도 개수 재조회는 이 간격에 한 번으로 묶는다. */
 const SEASONAL_CARD_COUNT_REFETCH_THROTTLE_MS = 2_500;
 /** Realtime 이벤트가 누락되거나 채널이 끊긴 경우를 대비한 안전망 조회 간격이다. */
@@ -24,18 +19,14 @@ const SEASONAL_CARD_COUNT_SAFETY_REFETCH_MS = 60_000;
 let channelSequence = 0;
 
 /**
- * 이벤트별 카드 개수를 조회하고 Realtime 변경 시 다시 조회해 Phaser 트리 뱃지 스토어에 동기화한다.
+ * 크리스마스·신년 카드 합산 개수를 조회하고 Realtime 변경 시 다시 조회해 Phaser 트리 뱃지 스토어에 동기화한다.
  * 스토어는 성공한 조회 결과(data)로만 갱신하므로 재조회가 실패해도 마지막 정상 개수가 유지된다.
  */
-export function useSeasonalCardCountSync(
-  supabase: SupabaseClient,
-  userId: string | undefined,
-  eventType: SeasonalCardEventType,
-) {
+export function useSeasonalCardCountSync(supabase: SupabaseClient, userId: string | undefined) {
   const queryClient = useQueryClient();
   const { data } = useQuery({
-    queryKey: getSeasonalCardCountQueryKey(eventType),
-    queryFn: () => fetchSeasonalCardCount(supabase, eventType),
+    queryKey: SEASONAL_CARD_COUNT_QUERY_KEY,
+    queryFn: () => fetchSeasonalCardCount(supabase),
     // 세션 확인 전 anon 권한으로 조회하면 RLS에 따라 0개나 오류가 될 수 있어 인증 사용자 확인 뒤에 조회한다.
     enabled: Boolean(userId),
     refetchInterval: SEASONAL_CARD_COUNT_SAFETY_REFETCH_MS,
@@ -47,8 +38,8 @@ export function useSeasonalCardCountSync(
 
   // Phaser가 읽는 외부 스토어와 동기화하므로 effect에서 반영한다.
   useEffect(() => {
-    if (data !== undefined) useSeasonalCardCountStore.getState().setCount(eventType, data);
-  }, [data, eventType]);
+    if (data !== undefined) useSeasonalCardCountStore.getState().setCount(data);
+  }, [data]);
 
   useEffect(() => {
     if (!userId) return;
@@ -68,7 +59,7 @@ export function useSeasonalCardCountSync(
       // 진행 중인 조회는 이벤트 전에 DB를 읽었을 수 있으므로 끝난 뒤 한 번 더 조회한다.
       // 취소하고 다시 조회하면 조회가 throttle 간격보다 느릴 때 매번 끊겨 완료되지 못한다.
       const options = { cancelRefetch: false };
-      const queryKey = getSeasonalCardCountQueryKey(eventType);
+      const queryKey = SEASONAL_CARD_COUNT_QUERY_KEY;
       const wasFetching = queryClient.isFetching({ queryKey }) > 0;
       await queryClient.invalidateQueries({ queryKey }, options);
       if (wasFetching && active && !isBackground()) {
@@ -92,10 +83,10 @@ export function useSeasonalCardCountSync(
 
     const subscribeChannel = () => {
       channelSequence += 1;
-      const name = `seasonal-card-count:${eventType}:${channelSequence}`;
+      const name = `seasonal-card-count:${channelSequence}`;
       const channel: RealtimeChannel = supabase
         .channel(name)
-        // DELETE 이벤트에는 서버 filter가 적용되지 않으므로 event_type filter 없이 받고 실제 개수를 다시 조회한다.
+        // 합산 개수라 event_type filter 없이 받고(DELETE에는 서버 filter도 적용되지 않는다) 실제 개수를 다시 조회한다.
         .on("postgres_changes", { event: "*", schema: "public", table: "seasonal_cards" }, () => {
           // 교체된 이전 채널의 늦은 콜백은 무시한다.
           if (channel === current?.channel) requestRefetch();
@@ -160,5 +151,5 @@ export function useSeasonalCardCountSync(
       window.removeEventListener("online", recoverLostChannel);
       if (current) removeChannel(current.name);
     };
-  }, [eventType, queryClient, supabase, userId]);
+  }, [queryClient, supabase, userId]);
 }

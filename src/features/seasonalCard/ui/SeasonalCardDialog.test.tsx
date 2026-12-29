@@ -357,7 +357,9 @@ describe("타운 시즌 카드 위젯", () => {
 
     expect(dialog()?.textContent).toContain("새해 소원 카드");
     expect(dialog()?.textContent).toContain("새해에 이루고 싶은 소원을 카드에 담아보세요.");
-    expect(dialog()?.querySelector("img")?.getAttribute("src")).toContain("wish_card_A.png");
+    expect(dialog()?.querySelector("img")?.getAttribute("src")).toContain(
+      "newyear-card-menu-tree.webp",
+    );
     expect(dialog()?.querySelector("img")?.className).toContain("object-contain");
     expect(dialog()?.querySelector("img")?.className).toContain("w-64");
     expect(dialog()?.querySelector("img")?.getAttribute("alt")).toBe("");
@@ -429,13 +431,10 @@ describe("타운 시즌 카드 위젯", () => {
       "[&_[data-slot=dialog-close]]:hover:bg-[var(--seasonal-card-paper)]",
     );
     expect(dialog()?.style.getPropertyValue("--seasonal-card-paper")).toBe("#fff8ee");
-    expect(dialog()?.querySelector("img")?.getAttribute("src")).toContain(
-      "christmas-card-menu-tree.webp",
-    );
-    expect(dialog()?.querySelector("img")?.getAttribute("width")).toBe("1122");
-    expect(dialog()?.querySelector("img")?.getAttribute("height")).toBe("1402");
-    expect(dialog()?.querySelector("img")?.className).toContain("w-auto");
-    expect(dialog()?.querySelector("img")?.className).not.toContain("object-contain");
+    expect(dialog()?.querySelector("img")?.getAttribute("src")).toContain("christmas_card_A.png");
+    expect(dialog()?.querySelector("img")?.getAttribute("width")).toBe("1672");
+    expect(dialog()?.querySelector("img")?.getAttribute("height")).toBe("941");
+    expect(dialog()?.querySelector("img")?.className).toContain("object-contain");
     expect(findButton("작성하기")?.className).toContain("bg-[var(--seasonal-card-accent)]");
     expect(findButton("작성하기")?.className).not.toContain("bg-[#c62026]");
     expect(findButton("작성하기")?.className).not.toContain("disabled:bg-[#e8dcdc]");
@@ -458,8 +457,8 @@ describe("타운 시즌 카드 위젯", () => {
     await vi.waitFor(() => expect(mockLoadLimitStatus).toHaveBeenCalled());
     expect(mockLoadLimitStatus.mock.calls[0]?.[1]).toBe("newyear");
     expect(dialog()?.querySelector("img")?.className).toContain("object-contain");
-    expect(dialog()?.querySelector("img")?.getAttribute("width")).toBe("1671");
-    expect(dialog()?.querySelector("img")?.getAttribute("height")).toBe("941");
+    expect(dialog()?.querySelector("img")?.getAttribute("width")).toBe("372");
+    expect(dialog()?.querySelector("img")?.getAttribute("height")).toBe("512");
 
     const writeButton = await waitForEnabled("작성하기");
     expect(writeButton.className).toContain("bg-[#c62026]");
@@ -1498,6 +1497,10 @@ describe("타운 시즌 카드 위젯", () => {
       expect(mockCreateCard.mock.calls[0]?.[1]).toBe("newyear");
       await vi.waitFor(() => expect(mockLoadLimitStatus).toHaveBeenCalledTimes(2));
       expect(dialog()?.querySelector('[role="status"]')?.textContent).toContain("소원을 남겼어요!");
+      const completionImage = dialog()?.querySelector("img");
+      expect(completionImage?.getAttribute("src")).toContain("newyear-card-complete-sheep.webp");
+      expect(completionImage?.getAttribute("width")).toBe("500");
+      expect(completionImage?.getAttribute("height")).toBe("512");
     });
   });
 });

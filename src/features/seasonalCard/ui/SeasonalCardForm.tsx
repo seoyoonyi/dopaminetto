@@ -156,14 +156,14 @@ export function SeasonalCardForm({
   if (isComplete) {
     return (
       <div className="flex flex-col items-center gap-6 px-3 pt-5 pb-3">
-        <div className="flex flex-col items-center gap-4">
+        <div className="flex flex-col items-center gap-6">
           <Image
             alt=""
-            className="h-auto w-43"
-            height={1024}
-            sizes="172px"
+            className="mt-2 h-auto w-32"
+            height={presentation.completionImageHeight}
+            sizes="128px"
             src={presentation.completionImage}
-            width={1536}
+            width={presentation.completionImageWidth}
           />
           <div className="flex flex-col items-center gap-1 text-center" role="status">
             <p className="font-display text-lg font-bold text-[var(--seasonal-card-text-strong)]">

@@ -14,6 +14,9 @@
 --   새 환경: 2026-12-08 적용 SQL → 2026-12-09 후속 SQL → 이 파일
 -- 실행
 --   1. 2026-12-08-...-precheck.sql 결과를 기록한다. 12번·17번(함수 본문 md5)과 15번(행 개수)이 롤백 비교 기준이다.
+--      md5 기대값: 적용 전(2026-12-09) trigger=4cc0e6b2fead6d28577af63a13de405a rpc=b9c7eaaa89303b4bf6abdfa7e32eda8b
+--                  적용 후(2026-12-27) trigger=ead8b1c776ae113dba7aec492aee6df1 rpc=2abd28f1316d69f3108abaaf0c928fd6
+--      함수 본문을 고치면 로컬 DB에서 md5를 다시 산출해 이 파일과 롤백 SQL의 기대값을 함께 바꾼다.
 --   2. 대시보드 SQL 에디터에서 postgres로 이 파일 전체를 한 번에 실행한다.
 --      전제 조건이나 적용 후 검증이 실패하면 트랜잭션 전체가 롤백되어 아무것도 바뀌지 않는다.
 --   3. precheck.sql을 다시 실행해 15번 행 개수가 그대로인지 확인한다.
@@ -57,19 +60,13 @@ begin
     raise exception '[268] 함수 보안 속성 또는 소유자(current_user=%)가 예상과 다르다', current_user;
   end if;
 
-  -- 2026-12-09 본문(10초, 마감 검사 없음)을 교체하는지 확인한다. 이미 바뀐 본문을 덮어쓰지 않는다.
-  if not exists (
-    select 1 from pg_proc
-    where oid = v_fn
-      and position($q$interval '10 seconds'$q$ in prosrc) > 0
-      and position('CARD_EVENT_CLOSED' in prosrc) = 0
-  ) or not exists (
-    select 1 from pg_proc
-    where oid = v_rpc
-      and position($q$interval '10 seconds'$q$ in prosrc) > 0
-      and position('CARD_EVENT_CLOSED' in prosrc) = 0
-  ) then
-    raise exception '[268] 함수 본문이 2026-12-09 버전이 아니다 (이미 적용된 DB에서는 다시 실행하지 않는다)';
+  -- 두 함수 본문이 2026-12-09 버전과 정확히 같은지 md5로 확인한다 (precheck 12번·17번과 같은 md5(prosrc)).
+  -- 기대값은 로컬 DB에 2026-12-08 → 2026-12-09 SQL을 적용해 산출했다. 다른 본문(이미 적용됨 포함)은 덮어쓰지 않는다.
+  if (select md5(prosrc) from pg_proc where oid = v_fn) <> '4cc0e6b2fead6d28577af63a13de405a'
+     or (select md5(prosrc) from pg_proc where oid = v_rpc) <> 'b9c7eaaa89303b4bf6abdfa7e32eda8b' then
+    raise exception '[268] 함수 본문 md5가 2026-12-09 버전과 다르다 (trigger=%, rpc=%). 이미 적용됐거나 다른 변경이 있다',
+      (select md5(prosrc) from pg_proc where oid = v_fn),
+      (select md5(prosrc) from pg_proc where oid = v_rpc);
   end if;
 end;
 $$;
@@ -230,24 +227,15 @@ begin
     raise exception '[268] 트리거 연결이 바뀌었다';
   end if;
 
-  -- 기존 제한(전역 잠금, 3000, 5, 10초)이 그대로인지 본문으로 확인한다.
+  -- 두 함수 본문이 이 파일의 2026-12-27 버전과 정확히 같은지 md5로 확인한다 (보안 속성도 함께).
   if not exists (
     select 1 from pg_proc
-    where oid = v_fn and prosecdef
-      and position('pg_advisory_xact_lock' in prosrc) > 0
-      and position('>= 3000' in prosrc) > 0
-      and position('>= 5' in prosrc) > 0
-      and position($q$interval '10 seconds'$q$ in prosrc) > 0
-      and position('CARD_EVENT_CLOSED' in prosrc) > 0
+    where oid = v_fn and prosecdef and md5(prosrc) = 'ead8b1c776ae113dba7aec492aee6df1'
   ) or not exists (
     select 1 from pg_proc
-    where oid = v_rpc and not prosecdef
-      and position('>= 3000' in prosrc) > 0
-      and position('>= 5' in prosrc) > 0
-      and position($q$interval '10 seconds'$q$ in prosrc) > 0
-      and position('CARD_EVENT_CLOSED' in prosrc) > 0
+    where oid = v_rpc and not prosecdef and md5(prosrc) = '2abd28f1316d69f3108abaaf0c928fd6'
   ) then
-    raise exception '[268] 함수 본문이 예상과 다르다 (CARD_EVENT_CLOSED가 반영되지 않았다거나 기존 제한이 바뀌었다)';
+    raise exception '[268] 적용 후 함수 본문 md5 또는 보안 속성이 2026-12-27 버전과 다르다';
   end if;
 
   if has_function_privilege('anon', v_fn, 'EXECUTE')

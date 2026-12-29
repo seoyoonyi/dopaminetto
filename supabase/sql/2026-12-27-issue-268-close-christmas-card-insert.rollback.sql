@@ -6,6 +6,8 @@
 --
 -- 실행: 대시보드 SQL 에디터에서 postgres로 이 파일 전체를 한 번에 실행한다.
 -- 실행 후 ...precheck.sql의 12번·17번 md5가 적용 전 기록과 같은지, 15번 행 개수가 그대로인지 확인한다.
+-- md5 기대값: 롤백 전(2026-12-27) trigger=ead8b1c776ae113dba7aec492aee6df1 rpc=2abd28f1316d69f3108abaaf0c928fd6
+--             롤백 후(2026-12-09) trigger=4cc0e6b2fead6d28577af63a13de405a rpc=b9c7eaaa89303b4bf6abdfa7e32eda8b
 -- 더 되돌리려면 이어서 2026-12-09-...-followup.rollback.sql → 2026-12-08-...-rate-limit.rollback.sql
 
 begin;
@@ -45,12 +47,13 @@ begin
     raise exception '[268 rollback] 함수 보안 속성 또는 소유자(current_user=%)가 예상과 다르다', current_user;
   end if;
 
-  if not exists (
-    select 1 from pg_proc where oid = v_fn and position('CARD_EVENT_CLOSED' in prosrc) > 0
-  ) or not exists (
-    select 1 from pg_proc where oid = v_rpc and position('CARD_EVENT_CLOSED' in prosrc) > 0
-  ) then
-    raise exception '[268 rollback] 2026-12-27 적용 SQL이 적용된 상태가 아니다';
+  -- 두 함수 본문이 2026-12-27 적용 버전과 정확히 같은지 md5로 확인한다 (precheck 12번·17번과 같은 md5(prosrc)).
+  -- 적용 이후 다른 변경이 더해졌다면 그 변경을 덮어쓰지 않도록 중단한다.
+  if (select md5(prosrc) from pg_proc where oid = v_fn) <> 'ead8b1c776ae113dba7aec492aee6df1'
+     or (select md5(prosrc) from pg_proc where oid = v_rpc) <> '2abd28f1316d69f3108abaaf0c928fd6' then
+    raise exception '[268 rollback] 함수 본문 md5가 2026-12-27 적용 버전과 다르다 (trigger=%, rpc=%). 미적용이거나 적용 후 다른 변경이 있다',
+      (select md5(prosrc) from pg_proc where oid = v_fn),
+      (select md5(prosrc) from pg_proc where oid = v_rpc);
   end if;
 end;
 $$;
@@ -196,24 +199,15 @@ begin
     raise exception '[268 rollback] 트리거 연결이 바뀌었다';
   end if;
 
-  -- 기존 제한(전역 잠금, 3000, 5, 10초)이 그대로인지 본문으로 확인한다.
+  -- 두 함수 본문이 2026-12-09 버전과 정확히 같은지 md5로 확인한다 (보안 속성도 함께).
   if not exists (
     select 1 from pg_proc
-    where oid = v_fn and prosecdef
-      and position('pg_advisory_xact_lock' in prosrc) > 0
-      and position('>= 3000' in prosrc) > 0
-      and position('>= 5' in prosrc) > 0
-      and position($q$interval '10 seconds'$q$ in prosrc) > 0
-      and position('CARD_EVENT_CLOSED' in prosrc) = 0
+    where oid = v_fn and prosecdef and md5(prosrc) = '4cc0e6b2fead6d28577af63a13de405a'
   ) or not exists (
     select 1 from pg_proc
-    where oid = v_rpc and not prosecdef
-      and position('>= 3000' in prosrc) > 0
-      and position('>= 5' in prosrc) > 0
-      and position($q$interval '10 seconds'$q$ in prosrc) > 0
-      and position('CARD_EVENT_CLOSED' in prosrc) = 0
+    where oid = v_rpc and not prosecdef and md5(prosrc) = 'b9c7eaaa89303b4bf6abdfa7e32eda8b'
   ) then
-    raise exception '[268 rollback] 함수 본문이 예상과 다르다 (CARD_EVENT_CLOSED가 남아 있다거나 기존 제한이 바뀌었다)';
+    raise exception '[268 rollback] 롤백 후 함수 본문 md5 또는 보안 속성이 2026-12-09 버전과 다르다';
   end if;
 
   if has_function_privilege('anon', v_fn, 'EXECUTE')

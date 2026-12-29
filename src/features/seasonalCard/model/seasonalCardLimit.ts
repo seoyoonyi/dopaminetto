@@ -1,7 +1,8 @@
-// seasonal_cards 등록 제한(#259)의 거부 코드와 사용자 안내 문구를 매핑한다.
+// seasonal_cards 등록 제한(#259, 이벤트 마감 #268)의 거부 코드와 사용자 안내 문구를 매핑한다.
 // Map 조회라 "toString" 같은 prototype 키를 제한 코드로 오인하지 않는다.
 const SEASONAL_CARD_LIMIT_MESSAGES = new Map([
   ["CARD_GLOBAL_LIMIT", "카드 작성이 마감되었어요."],
+  ["CARD_EVENT_CLOSED", "이 이벤트의 카드 작성이 마감되었어요."],
   ["CARD_EVENT_LIMIT", "이 이벤트에서 작성할 수 있는 카드 수를 모두 사용했어요."],
   ["CARD_RATE_LIMIT", "잠시 후 다시 써 주세요."],
 ]);
@@ -9,7 +10,11 @@ const SEASONAL_CARD_LIMIT_MESSAGES = new Map([
 const SEASONAL_CARD_LIMIT_CHECK_FAILED_MESSAGE =
   "작성 가능 여부를 확인하지 못했어요. 잠시 후 다시 시도해 주세요.";
 
-export type SeasonalCardLimitReason = "CARD_GLOBAL_LIMIT" | "CARD_EVENT_LIMIT" | "CARD_RATE_LIMIT";
+export type SeasonalCardLimitReason =
+  | "CARD_GLOBAL_LIMIT"
+  | "CARD_EVENT_CLOSED"
+  | "CARD_EVENT_LIMIT"
+  | "CARD_RATE_LIMIT";
 
 /** 작성 가능 여부 조회 RPC 결과. reason이 null이면 작성할 수 있다. */
 export interface SeasonalCardLimitStatus<TReason extends string = SeasonalCardLimitReason> {
@@ -58,7 +63,7 @@ export function getSeasonalCardWriteBlock(state: SeasonalCardLimitState | undefi
   if (state.status === "error") {
     return { isBlocked: true, message: SEASONAL_CARD_LIMIT_CHECK_FAILED_MESSAGE };
   }
-  if (state.reason === "CARD_GLOBAL_LIMIT" || state.reason === "CARD_EVENT_LIMIT") {
+  if (state.reason !== null && state.reason !== "CARD_RATE_LIMIT") {
     return { isBlocked: true, message: SEASONAL_CARD_LIMIT_MESSAGES.get(state.reason) ?? null };
   }
   return { isBlocked: false, message: null };

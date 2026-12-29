@@ -1,16 +1,13 @@
 import { create } from "zustand";
 
-type SeasonalCardEventType = "christmas" | "newyear";
-
-/** React에서 조회한 시즌별 카드 개수를 Phaser 트리 뱃지에 전달한다. */
+/** React에서 조회한 크리스마스·신년 카드 합산 개수를 Phaser 트리 뱃지에 전달한다. */
 interface SeasonalCardCountState {
-  /** 시즌별 최초 조회가 성공하기 전에는 해당 값이 null이다. */
-  counts: Record<SeasonalCardEventType, number | null>;
-  setCount: (eventType: SeasonalCardEventType, count: number) => void;
+  /** 최초 조회가 성공하기 전에는 null이다. */
+  count: number | null;
+  setCount: (count: number) => void;
 }
 
 export const useSeasonalCardCountStore = create<SeasonalCardCountState>((set) => ({
-  counts: { christmas: null, newyear: null },
-  setCount: (eventType, count) =>
-    set((state) => ({ counts: { ...state.counts, [eventType]: count } })),
+  count: null,
+  setCount: (count) => set({ count }),
 }));

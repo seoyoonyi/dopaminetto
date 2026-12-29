@@ -1324,6 +1324,7 @@ describe("타운 시즌 카드 위젯", () => {
     it.each([
       ["CARD_EVENT_LIMIT", "이 이벤트에서 작성할 수 있는 카드 수를 모두 사용했어요."],
       ["CARD_GLOBAL_LIMIT", "카드 작성이 마감되었어요."],
+      ["CARD_EVENT_CLOSED", "이 이벤트의 카드 작성이 마감되었어요."],
     ] as const)(
       "%s이면 메뉴와 목록의 작성하기 버튼을 잠그고 미리 안내한다",
       async (reason, expected) => {
